@@ -1,0 +1,24 @@
+name: Build the apps
+
+# Starts the Android APK build (it does not start by itself in this repository). The iPhone IPA starts by itself on a push, the Windows app starts when .release/exe.txt changes,
+# and the website starts on every push. Runs once when .release/apps.txt changes, or by hand (Actions > Build the apps > Run workflow).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.release/apps.txt'
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the Android APK build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run build-apk.yml --ref main

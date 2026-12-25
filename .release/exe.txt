@@ -1,1 +1,1 @@
-Windows release requested: Vesalio 1.7.0, installer and portable, GPU and cache settings (second build)
+Windows release requested: Vesalio 1.7.0, installer and portable, Move mode, dots only on the selection, nerve and vessel colours (third build)
