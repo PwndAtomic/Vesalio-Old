@@ -8,8 +8,9 @@ import { startUpdates } from './updates';
 import { installGuards } from './guards';
 import './styles.css';
 import './tools2.css'; // the Tools panel: grouped cards and switches (after every other style sheet)
-import './align.css'; // alignment pass over the whole interface
-import './align2.css'; // alignment round 2: tools panel, scrollbars, right dock shadows (last)
+import './align.css'; // alignment pass over the whole interface (last)
+
+declare const __OSTEO_BUILD__: string | undefined;
 
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
 installGuards(); // a pinch zooms the 3D window, not the page
@@ -22,3 +23,9 @@ createRoot(container).render(
 );
 startProfile(); // anonymous statistics (see profile.ts)
 startUpdates(); // looks for a newer version every 90 seconds (see updates.ts)
+
+// Website only (https): keep the app and the models for offline use. Not in the Windows app or the phone apps (they carry everything themselves).
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !navigator.userAgent.includes('Electron')) {
+  const build = typeof __OSTEO_BUILD__ === 'string' ? __OSTEO_BUILD__ : 'dev';
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js?b=' + encodeURIComponent(build)).catch(() => undefined); });
+}

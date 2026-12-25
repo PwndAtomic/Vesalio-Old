@@ -1,0 +1,13 @@
+{
+  "name": "Vesalio",
+  "short_name": "Vesalio",
+  "description": "Free 3D human anatomy atlas for study",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12151a",
+  "theme_color": "#1a1d22",
+  "icons": [
+    { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
