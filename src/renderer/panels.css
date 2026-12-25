@@ -16,10 +16,15 @@
 .left-panel .tree-btn span, .left-panel .preset-row .chip, .left-panel .tabs button { overflow-wrap: break-word; word-break: normal; min-width: 0; }
 .left-panel .preset-row { flex-wrap: wrap; }
 
-/* info panel: title with its buttons, the Dutch-name box, the two-column facts */
-.info-panel .title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.info-panel .title-row > div:first-child { flex: 1 1 0; }
-.info-panel .title-actions { flex: none; display: flex; gap: 2px; }
+/* info panel: the buttons (favourite, learned, speak) sit in a row above the name, so the name has the whole width: written out horizontally, left-aligned, wrapping only between words */
+.info-panel .title-row { display: flex !important; flex-direction: column; align-items: stretch !important; justify-content: flex-start; gap: 6px; }
+.info-panel .title-actions { order: 1; align-self: flex-end; flex: none; display: flex; gap: 2px; }
+.info-panel .title-row > div:first-child { order: 2; flex: none; width: 100%; text-align: left; }
+.info-panel .latin-name, .info-panel .dutch-name { writing-mode: horizontal-tb !important; text-orientation: mixed; text-align: left !important; white-space: normal; hyphens: none; overflow-wrap: break-word; word-break: normal; margin-left: 0; margin-right: 0; line-height: 1.15; }
+.info-panel .latin-name { font-size: clamp(20px, 1.9vw, 26px); }
+.info-panel .dutch-name { font-size: clamp(15px, 1.4vw, 18px); }
+
+/* info panel: the Dutch-name box, the two-column facts */
 .info-panel .dutch-edit-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .info-panel .dutch-edit-row input { flex: 1 1 0; min-width: 0; width: auto; box-sizing: border-box; text-overflow: ellipsis; }
 .info-panel .dutch-edit-row .chip { flex: none; white-space: nowrap; }
