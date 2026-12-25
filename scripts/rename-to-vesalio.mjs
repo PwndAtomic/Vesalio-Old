@@ -1,11 +1,11 @@
-// One-time clean-up: changes the old name OsteoAtlas into Vesalio in every text file of the repository (documents, data, scripts, workflows, configuration).
+// One-time clean-up: changes the old name OsteoAtlas into Vesalio in every text file of the repository (documents, data, scripts, configuration).
 // Run by .github/workflows/rename-to-vesalio.yml when this file is pushed. Safe to run again: it only changes what still has the old name.
-// Kept as they are because they are the names of other repositories and services: osteoatlas-anatomystandard, osteoatlas-stats, osteoatlas-ios.
+// Not touched: .github (a workflow may not change workflow files), and the names of other repositories and services: osteoatlas-anatomystandard, osteoatlas-stats, osteoatlas-ios.
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SKIP_DIRS = new Set(['.git', 'node_modules', 'models', 'data-as', 'www', 'www-web', 'dist', 'dist-electron', 'release', 'LICENSES', 'ios', 'android']);
-const SKIP_FILES = new Set(['package-lock.json', 'rename-to-vesalio.mjs', 'rename-to-vesalio.yml']);
+const SKIP_DIRS = new Set(['.git', '.github', 'node_modules', 'models', 'data-as', 'www', 'www-web', 'dist', 'dist-electron', 'release', 'LICENSES', 'ios', 'android']);
+const SKIP_FILES = new Set(['package-lock.json', 'rename-to-vesalio.mjs']);
 const EXT = /\.(md|txt|json|ts|tsx|mjs|cjs|js|css|html|yml|yaml|bat|py|csv|xml|nsh)$/i;
 const KEEP = ['osteoatlas-anatomystandard', 'osteoatlas-stats', 'osteoatlas-ios'];
 const REPO = 'Vesalio-Old';
