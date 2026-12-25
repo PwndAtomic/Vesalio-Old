@@ -61,36 +61,59 @@ function applyLinkWhenReady(): void {
 }
 
 // ---------------------------------------------------------------- ruler
+// Clicks are caught on the window (the click does not have to land exactly on the canvas), only visible meshes are tested,
+// and a bar at the top says what to do and shows the distance. Esc or the Stop button ends it.
 class Measure {
   private pts: THREE.Vector3[] = [];
   private svg: SVGSVGElement | null = null;
+  private chip: HTMLDivElement | null = null;
+  private label: HTMLSpanElement | null = null;
   private raf = 0;
   private down: { x: number; y: number; t: number } | null = null;
   private el: HTMLCanvasElement | null = null;
   private upHandler: ((ev: Event) => void) | null = null;
+  private readonly ray = new THREE.Raycaster();
   active = false;
+  onStop: (() => void) | null = null;
 
+  private distanceText(): string {
+    const m = this.pts[0]!.distanceTo(this.pts[1]!) * 100; // world units are metres
+    return m < 1 ? (m * 10).toFixed(1) + ' mm' : m < 100 ? m.toFixed(1) + ' cm' : (m / 100).toFixed(2) + ' m';
+  }
+  private status(note = ''): void {
+    if (!this.label) return;
+    if (this.pts.length === 0) this.label.innerHTML = note || T('Meten: klik op het eerste punt', 'Measure: click the first point');
+    else if (this.pts.length === 1) this.label.innerHTML = note || T('Klik op het tweede punt', 'Click the second point');
+    else this.label.innerHTML = T('Afstand', 'Distance') + ': <b>\u2248 ' + this.distanceText() + '</b> \u00b7 ' + T('klik voor een nieuwe meting', 'click for a new measurement');
+  }
+  private inside(ev: PointerEvent): boolean {
+    if (!this.el) return false;
+    const t = ev.target as HTMLElement | null;
+    if (t?.closest?.('button, input, select, textarea, a, label, .ex-menu, .ex-ruler-chip, [role="dialog"], .web-rail, .web-right, .web-dock, .web-controls, .web-studio, .web-pop, .info-wrap, .sidebar, .navbar, .tools-wrap, .modal')) return false;
+    const r = this.el.getBoundingClientRect();
+    return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+  }
   private pick(ev: PointerEvent): THREE.Vector3 | null {
     const e = eng();
     if (!e || !this.el) return null;
     const r = this.el.getBoundingClientRect();
-    e.raycaster.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), e.camera);
-    for (const h of e.raycaster.intersectObject(e.modelRoot, true)) {
-      let o: any = h.object, ok = !!h.object.isMesh;
-      while (o && ok) { if (o.visible === false) ok = false; o = o.parent; }
-      if (ok) return (h.point as THREE.Vector3).clone();
-    }
-    return null;
+    const meshes: THREE.Object3D[] = [];
+    e.modelRoot.traverseVisible((o: any) => { if (o.isMesh) meshes.push(o); });
+    this.ray.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), e.camera);
+    const hit = this.ray.intersectObjects(meshes, false)[0];
+    return hit ? hit.point.clone() : null;
   }
-  private onDown = (ev: PointerEvent): void => { this.down = { x: ev.clientX, y: ev.clientY, t: performance.now() }; };
+  private onDown = (ev: PointerEvent): void => { this.down = this.inside(ev) ? { x: ev.clientX, y: ev.clientY, t: performance.now() } : null; };
   private onUp = (ev: PointerEvent): void => {
     const d = this.down; this.down = null;
-    if (!d || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 5 || performance.now() - d.t > 500) return;
+    if (!d || !this.inside(ev) || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 6 || performance.now() - d.t > 600) return;
     const p = this.pick(ev);
-    if (!p) return;
+    if (!p) { this.status(T('Geen onderdeel geraakt: klik op het model', 'Nothing hit: click on the model')); return; }
     if (this.pts.length >= 2) this.pts = [];
     this.pts.push(p);
+    this.status();
   };
+  private onKey = (ev: KeyboardEvent): void => { if (ev.key === 'Escape') { this.stop(); this.onStop?.(); } };
   private draw = (): void => {
     const e = eng();
     if (!this.active || !e || !this.svg || !this.el) return;
@@ -98,8 +121,7 @@ class Measure {
     const sc = this.pts.map((p) => { const v = p.clone().project(e.camera); return { x: (v.x * 0.5 + 0.5) * r.width + r.left - host.left, y: (-v.y * 0.5 + 0.5) * r.height + r.top - host.top, behind: v.z > 1 }; });
     let s = '';
     if (sc.length === 2 && !sc[0]!.behind && !sc[1]!.behind) {
-      const m = this.pts[0]!.distanceTo(this.pts[1]!) * 100; // world units are metres
-      const text = m < 1 ? (m * 10).toFixed(1) + ' mm' : m < 100 ? m.toFixed(1) + ' cm' : (m / 100).toFixed(2) + ' m';
+      const text = this.distanceText();
       const mx = (sc[0]!.x + sc[1]!.x) / 2, my = (sc[0]!.y + sc[1]!.y) / 2;
       s += `<line x1="${sc[0]!.x}" y1="${sc[0]!.y}" x2="${sc[1]!.x}" y2="${sc[1]!.y}" stroke="#ffd23f" stroke-width="2"/>`;
       s += `<rect x="${mx - 38}" y="${my - 28}" width="76" height="22" rx="11" fill="#14161b" fill-opacity=".85"/><text x="${mx}" y="${my - 13}" fill="#ffd23f" font-size="12" font-weight="700" text-anchor="middle">${text}</text>`;
@@ -111,28 +133,41 @@ class Measure {
   start(): boolean {
     const e = eng();
     const stage = document.querySelector('.stage') as HTMLElement | null;
-    if (!e || !stage) return false;
+    if (!e || !stage || !e.modelRoot) return false;
     this.el = e.renderer.domElement as HTMLCanvasElement;
     this.upHandler = e.onPointerUp ?? null;
     if (this.upHandler) this.el.removeEventListener('pointerup', this.upHandler); // a click measures, it does not select
-    this.el.addEventListener('pointerdown', this.onDown);
-    this.el.addEventListener('pointerup', this.onUp);
+    window.addEventListener('pointerdown', this.onDown, true);
+    window.addEventListener('pointerup', this.onUp, true);
+    window.addEventListener('keydown', this.onKey);
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.svg.setAttribute('class', 'ex-measure');
     stage.appendChild(this.svg);
+    const chip = document.createElement('div');
+    chip.className = 'ex-ruler-chip glass';
+    this.label = document.createElement('span');
+    const stop = document.createElement('button');
+    stop.type = 'button'; stop.className = 'chip'; stop.textContent = T('Stop', 'Stop');
+    stop.addEventListener('click', () => { this.stop(); this.onStop?.(); });
+    chip.append(this.label, stop);
+    document.body.appendChild(chip);
+    this.chip = chip;
     this.pts = []; this.active = true;
+    this.status();
     this.raf = requestAnimationFrame(this.draw);
     return true;
   }
   stop(): void {
+    if (!this.active) return;
     this.active = false;
     cancelAnimationFrame(this.raf);
-    if (this.el) {
-      this.el.removeEventListener('pointerdown', this.onDown);
-      this.el.removeEventListener('pointerup', this.onUp);
-      if (this.upHandler) this.el.addEventListener('pointerup', this.upHandler);
-    }
-    this.svg?.remove(); this.svg = null; this.pts = [];
+    window.removeEventListener('pointerdown', this.onDown, true);
+    window.removeEventListener('pointerup', this.onUp, true);
+    window.removeEventListener('keydown', this.onKey);
+    if (this.el && this.upHandler) this.el.addEventListener('pointerup', this.upHandler);
+    this.svg?.remove(); this.svg = null;
+    this.chip?.remove(); this.chip = null; this.label = null;
+    this.pts = [];
   }
 }
 
@@ -279,7 +314,7 @@ function startInfoShare(): void {
 }
 
 // ---------------------------------------------------------------- menu
-interface Pos { left: number; top: number }
+interface Pos { left: number }
 function Menu() {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<Pos | null>(null);
@@ -291,7 +326,7 @@ function Menu() {
   useEffect(() => {
     const toggle = (): void => {
       const l = document.querySelector('.ex-launch') as HTMLElement | null;
-      if (l) { const r = l.getBoundingClientRect(); setPos({ left: Math.min(window.innerWidth - 290, r.right + 12), top: Math.max(8, Math.min(window.innerHeight - 330, r.top)) }); }
+      if (l) setPos({ left: Math.max(8, Math.min(window.innerWidth - 290, l.getBoundingClientRect().right + 12)) });
       setMsg('');
       setOpen((o) => !o);
     };
@@ -300,11 +335,18 @@ function Menu() {
   }, []);
   useEffect(() => {
     draw.onClose = () => setDrw(false);
+    measure.onStop = () => setMeas(false);
+  }, []);
+  useEffect(() => {
     if (!open) return;
+    const el = ref.current;
+    // the wheel scrolls the menu: nothing above it may swallow the event
+    const wheel = (ev: WheelEvent): void => { ev.stopPropagation(); };
+    el?.addEventListener('wheel', wheel, { passive: true });
     const away = (ev: Event): void => { const t = ev.target as HTMLElement; if (ref.current && !ref.current.contains(t) && !t.closest?.('.ex-launch')) setOpen(false); };
-    const esc = (ev: KeyboardEvent): void => { if (ev.key === 'Escape') { setOpen(false); if (measure.active) { measure.stop(); setMeas(false); } } };
+    const esc = (ev: KeyboardEvent): void => { if (ev.key === 'Escape') setOpen(false); };
     document.addEventListener('pointerdown', away, true); window.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', esc); };
+    return () => { el?.removeEventListener('wheel', wheel); document.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', esc); };
   }, [open]);
   if (!open) return null;
   const phone = !!document.querySelector('.app.phone');
@@ -318,7 +360,7 @@ function Menu() {
     if (measure.active) { measure.stop(); setMeas(false); return; }
     if (!need()) return;
     if (draw.active) { draw.stop(); setDrw(false); }
-    if (measure.start()) { setMeas(true); setOpen(false); }
+    if (measure.start()) { setMeas(true); setOpen(false); } else setMsg(T('Meten is hier niet beschikbaar.', 'Measuring is not available here.'));
   };
   const toggleDraw = (): void => {
     if (draw.active) { draw.stop(); setDrw(false); return; }
@@ -332,7 +374,8 @@ function Menu() {
     setStep(n);
     if (!(await applyPeel(n))) setMsg(T('Lagen wisselen is hier niet mogelijk.', 'Switching layers is not possible here.'));
   };
-  const style = !phone && pos ? { left: pos.left, top: pos.top } : !phone ? { left: 84, top: 20 } : undefined;
+  // on a computer the menu starts at the top and is as tall as the window; what does not fit scrolls
+  const style = phone ? undefined : { left: pos?.left ?? 84, top: 12, maxHeight: 'calc(100vh - 24px)' };
   return (
     <div ref={ref} className={'ex-menu glass' + (phone ? ' phone' : '')} style={style} role="menu">
       <button className="chip" role="menuitem" onClick={() => { setOpen(false); window.dispatchEvent(new Event('vesalio:study')); }}>Study+ <small>Ctrl+Shift+L</small></button>
