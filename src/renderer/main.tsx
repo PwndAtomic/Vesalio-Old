@@ -8,7 +8,8 @@ import { startUpdates } from './updates';
 import { installGuards } from './guards';
 import './styles.css';
 import './tools2.css'; // the Tools panel: grouped cards and switches (after every other style sheet)
-import './align.css'; // alignment pass over the whole interface (last)
+import './align.css'; // alignment pass over the whole interface
+import './align2.css'; // alignment round 2: tools panel, scrollbars, right dock shadows (last)
 
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
 installGuards(); // a pinch zooms the 3D window, not the page
