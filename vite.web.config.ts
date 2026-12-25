@@ -31,6 +31,7 @@ import './scripts/web-patch6.mjs'; // browser version: compass in the right dock
 import './scripts/ios-patch22.mjs'; // credit line in About (last, over every file)
 import './scripts/ios-patch23.mjs'; // turning: no cursor parallax, no pull back to the middle on a grab
 import './scripts/ios-patch25.mjs'; // a click on empty space clears the selection
+import './scripts/ios-patch26.mjs'; // phone: zoom in Study mode, closer Study fit, start view of the whole body
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
