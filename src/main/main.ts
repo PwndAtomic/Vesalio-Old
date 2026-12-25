@@ -30,6 +30,8 @@ if (process.platform === 'win32') app.setAppUserModelId(appConfig.appId);
 
 const windowsBuild = process.platform === 'win32' ? Number(os.release().split('.')[2] ?? 0) : 0;
 const micaSupported = windowsBuild >= 22621; // Windows 11 22H2 or newer
+const OPAQUE = '#14171c';
+const CLEAR = '#00000000';
 
 let mainWindow: BrowserWindow | null = null;
 let splashWindow: BrowserWindow | null = null;
@@ -99,7 +101,8 @@ function buildBootstrap(): Bootstrap {
   const settings = loadSettings();
   return {
     config: appConfig, settings, layers: loadLayers(), regions: loadRegions(),
-    micaActive: micaSupported && settings.backdrop !== 'none', windowsBuild, presentationMode,
+    // true = this Windows can show Mica or Acrylic; the saved choice is applied live by the page (the 'mica' class) and by applyBackdrop below
+    micaActive: micaSupported, windowsBuild, presentationMode,
     smokeTest, userModelsDir: dirs.models, dataRoot: dirs.root,
     landmarks: loadLandmarks(), landmarkAnchors: loadAnchors(),
     progress: getProgress(), session: getSession(), modelSignatures: modelSignatures(),
@@ -118,9 +121,12 @@ function createSplash(): void {
   void splashWindow.loadURL('osteo://app/splash.html');
 }
 
+/** Mica, Acrylic or off, while the app runs: the material and the window colour change together (a clear window shows the material, a solid one hides it). */
 function applyBackdrop(win: BrowserWindow, backdrop: Settings['backdrop']): void {
-  if (!micaSupported) return;
-  win.setBackgroundMaterial(backdrop === 'none' ? 'none' : backdrop);
+  if (!micaSupported || win.isDestroyed()) return;
+  const on = backdrop !== 'none';
+  win.setBackgroundMaterial(on ? backdrop : 'none');
+  win.setBackgroundColor(on ? CLEAR : OPAQUE);
 }
 
 function createMainWindow(): void {
@@ -133,7 +139,7 @@ function createMainWindow(): void {
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#00000000', symbolColor: '#e8eaf0', height: 48 },
     backgroundMaterial: useMaterial ? settings.backdrop : 'none',
-    backgroundColor: useMaterial ? '#00000000' : '#14171c',
+    backgroundColor: useMaterial ? CLEAR : OPAQUE,
     webPreferences: {
       preload: path.join(app.getAppPath(), 'dist-electron', 'preload.cjs'),
       contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, devTools: !app.isPackaged,
