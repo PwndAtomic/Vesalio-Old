@@ -1,0 +1,45 @@
+name: Restore original models
+
+# Puts the original (uncompressed) vessels.glb and nerves.glb back, from commit 73d4299 (the last commit before "Compress models"), commits them to main
+# and starts the website build. Runs once when this file is pushed, or by hand (Actions > Restore original models).
+# The compressed versions stay in the history (commit d9cb9ea) and can be made again with the workflow "Compress models".
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/restore-models.yml
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: restore-models
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Restore the originals
+        id: restore
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout 73d4299030e583381f321d81514c7ef6d2617670 -- models/z-anatomy/vessels.glb models/z-anatomy/nerves.glb
+          ls -l models/z-anatomy/vessels.glb models/z-anatomy/nerves.glb
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Restore original vessels and nerves models (uncompressed)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Publish the website (a push by this workflow does not start it by itself)
+        if: steps.restore.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run web-pages.yml --ref main
