@@ -1,0 +1,114 @@
+// More tools for the Extra menu: saved views (with a slideshow), turntable, clean view without panels, transparent PNG, brightness and floor shadow.
+// Everything goes through window.__vesalioEngine (scripts/web-patch8.mjs); the engine file itself is not changed.
+import { useEffect, useState } from 'react';
+import './more.css';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const eng = (): any => (window as any).__vesalioEngine ?? null;
+const isNl = (): boolean => (document.documentElement.lang || navigator.language || 'en').toLowerCase().startsWith('nl');
+const T = (a: string, b: string): string => (isNl() ? a : b);
+
+interface View { name: string; session: unknown }
+const K_VIEWS = 'osteo.views';
+const K_EXPO = 'osteo.exposure';
+function loadViews(): View[] { try { const v = JSON.parse(localStorage.getItem(K_VIEWS) || '[]'); return Array.isArray(v) ? v.slice(0, 12) : []; } catch { return []; } }
+function saveViews(v: View[]): void { try { localStorage.setItem(K_VIEWS, JSON.stringify(v)); } catch { /* storage full */ } }
+
+let playTimer = 0;
+let rotRaf = 0;
+
+function setRotate(on: boolean): void {
+  const e = eng();
+  if (!e?.controls) return;
+  e.controls.autoRotate = on;
+  e.controls.autoRotateSpeed = 1.6;
+  cancelAnimationFrame(rotRaf);
+  if (on) { const tick = (): void => { e.invalidate?.(); rotRaf = requestAnimationFrame(tick); }; rotRaf = requestAnimationFrame(tick); }
+  else e.invalidate?.();
+}
+
+function setClean(on: boolean): void {
+  document.documentElement.classList.toggle('ex-clean', on);
+  if (on && !document.querySelector('.ex-unclean')) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip ex-unclean'; b.textContent = T('Menu tonen', 'Show interface');
+    b.addEventListener('click', () => setClean(false));
+    document.body.appendChild(b);
+  }
+  if (!on) document.querySelector('.ex-unclean')?.remove();
+}
+
+/** Applies the saved brightness once the viewer exists. */
+export function startMore(): void {
+  window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && document.documentElement.classList.contains('ex-clean')) setClean(false); });
+  let tries = 0;
+  const t = window.setInterval(() => {
+    const e = eng();
+    if (++tries > 120) { window.clearInterval(t); return; }
+    if (!e?.renderer) return;
+    window.clearInterval(t);
+    const v = Number(localStorage.getItem(K_EXPO));
+    if (v > 0.3 && v < 3) { e.renderer.toneMappingExposure = v; e.invalidate?.(); }
+  }, 500);
+}
+
+export function MoreTools({ setMsg, need, close }: { setMsg: (m: string) => void; need: () => any; close: () => void }) {
+  const [views, setViews] = useState<View[]>(loadViews);
+  const [rotate, setRot] = useState<boolean>(() => !!eng()?.controls?.autoRotate);
+  const [clean, setCl] = useState<boolean>(() => document.documentElement.classList.contains('ex-clean'));
+  const [bright, setBright] = useState<number>(() => Number(localStorage.getItem(K_EXPO)) || eng()?.renderer?.toneMappingExposure || 1);
+  const [floor, setFloor] = useState<boolean>(() => eng()?.floor?.visible !== false);
+  const [playing, setPlaying] = useState<boolean>(playTimer !== 0);
+  useEffect(() => () => undefined, []);
+
+  const addView = (): void => {
+    const e = need(); if (!e) return;
+    if (views.length >= 12) { setMsg(T('Maximaal 12 weergaven.', 'At most 12 views.')); return; }
+    const name = window.prompt(T('Naam van deze weergave', 'Name of this view'), T('Weergave ', 'View ') + (views.length + 1));
+    if (!name) return;
+    const next = [...views, { name: name.slice(0, 40), session: e.exportSession() }];
+    setViews(next); saveViews(next); setMsg(T('Weergave opgeslagen.', 'View saved.'));
+  };
+  const applyView = (v: View): void => { const e = need(); if (!e) return; try { void e.applySession({ version: 1, ...(v.session as object) }); } catch { setMsg(T('Deze weergave kon niet worden toegepast.', 'This view could not be applied.')); } };
+  const removeView = (i: number): void => { const next = views.filter((_, j) => j !== i); setViews(next); saveViews(next); };
+  const togglePlay = (): void => {
+    if (playTimer) { window.clearInterval(playTimer); playTimer = 0; setPlaying(false); return; }
+    if (views.length < 2) { setMsg(T('Sla minstens twee weergaven op.', 'Save at least two views.')); return; }
+    const e = need(); if (!e) return;
+    let i = 0;
+    const step = (): void => { try { void e.applySession({ version: 1, ...(views[i % views.length]!.session as object) }); } catch { /* skip */ } i++; };
+    step(); playTimer = window.setInterval(step, 6500); setPlaying(true); close();
+    const stop = (): void => { if (playTimer) { window.clearInterval(playTimer); playTimer = 0; } };
+    e.renderer?.domElement?.addEventListener('pointerdown', stop, { once: true });
+  };
+  const pngTransparent = async (): Promise<void> => {
+    const e = need(); if (!e?.captureImage) return;
+    const r = await (window as any).osteo.saveScreenshot(e.captureImage(true, 2));
+    setMsg(r ? T('PNG opgeslagen (transparant).', 'PNG saved (transparent).') : T('Opslaan mislukt.', 'Saving failed.'));
+  };
+
+  return (
+    <div className="ex-more">
+      <h5>{T('Weergaven', 'Views')}</h5>
+      <div className="ex-views">
+        {views.map((v, i) => (
+          <div key={i} className="ex-view">
+            <button className="chip" onClick={() => applyView(v)}>{v.name}</button>
+            <button className="chip ex-x" aria-label={T('Verwijder', 'Delete')} onClick={() => removeView(i)}>×</button>
+          </div>
+        ))}
+      </div>
+      <div className="ex-two">
+        <button className="chip" onClick={addView}>{T('Deze weergave opslaan', 'Save this view')}</button>
+        <button className={'chip' + (playing ? ' selected' : '')} onClick={togglePlay}>{playing ? T('Stop', 'Stop') : T('Afspelen', 'Play')}</button>
+      </div>
+      <h5>{T('Beeld', 'Display')}</h5>
+      <button className={'chip' + (rotate ? ' selected' : '')} onClick={() => { if (!need()) return; setRotate(!rotate); setRot(!rotate); }}>{T('Draaitafel', 'Turntable')}</button>
+      <button className="chip" onClick={() => { setClean(true); setCl(true); close(); }}>{clean ? T('Menu tonen', 'Show interface') : T('Schone weergave (zonder panelen)', 'Clean view (no panels)')}</button>
+      <button className={'chip' + (floor ? ' selected' : '')} onClick={() => { const e = need(); if (!e?.floor) return; e.floor.visible = !floor; e.invalidate?.(); setFloor(!floor); }}>{T('Schaduw op de vloer', 'Floor shadow')}</button>
+      <label className="ex-slide"><span>{T('Helderheid', 'Brightness')}: {bright.toFixed(1)}</span>
+        <input type="range" min={0.5} max={2} step={0.1} value={bright} onChange={(ev) => { const v = Number(ev.target.value); setBright(v); const e = eng(); if (e?.renderer) { e.renderer.toneMappingExposure = v; e.invalidate?.(); } try { localStorage.setItem(K_EXPO, String(v)); } catch { /* ignore */ } }} /></label>
+      <button className="chip" onClick={() => { void pngTransparent(); }}>{T('PNG zonder achtergrond', 'PNG without background')}</button>
+    </div>
+  );
+}

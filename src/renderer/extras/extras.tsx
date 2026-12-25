@@ -1,10 +1,11 @@
-// Extra menu: share link, ruler, drawing (saved as PNG), and peeling the layers one by one.
+// Extra menu: share link, ruler, drawing (saved as PNG), and peeling the layers one by one; more tools live in more.tsx.
 // A Share button also appears right at a structure when you click it.
 // It reaches the viewer through window.__vesalioEngine (see scripts/web-patch8.mjs) and never changes the engine itself.
 // The button sits in the left rail (computer) or in the top bar (phone). Study+ opens from here too.
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as THREE from 'three';
+import { MoreTools, startMore } from './more';
 import './extras.css';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -366,6 +367,7 @@ function Menu() {
         <span>{T('Lagen afpellen', 'Peel layers')}<small>{T(STEP_NAMES[step]![0], STEP_NAMES[step]![1])}</small></span>
         <button className="chip" aria-label={T('Volgende', 'Next')} onClick={() => { void peel(1); }}>▶</button>
       </div>
+      <MoreTools setMsg={setMsg} need={need} close={() => setOpen(false)} />
       {msg && <p className="ex-msg" role="status">{msg}</p>}
     </div>
   );
@@ -409,4 +411,5 @@ export function mountExtras(): void {
   }, 6000);
   applyLinkWhenReady();
   startSelectionShare();
+  startMore();
 }
