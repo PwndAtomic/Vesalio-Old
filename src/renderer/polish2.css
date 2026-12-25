@@ -47,6 +47,24 @@ kbd { font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   .chip, .primary, .icon-btn, .glass, .modal { border: 1px solid CanvasText; }
 }
 
+/* ===== phone dialogs and panels: ONE row design =====
+   Two older phone style sheets disagree about these rows (padding 12px 14px with a card background in one, 8px 2px with a bottom line in the other),
+   so the text ended up against the edge of its card and long labels pushed the switch onto a second line. These rules decide it, for every dialog
+   (Settings, Tools, quiz setup, ...): a card with side padding, label on the left, switch or control on the right, always on one line. */
+.app.phone .modal .form-row, .app.phone .modal label.form-row, .app.phone .tools-panel .row, .app.phone .quiz-setup > label.row {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; box-sizing: border-box;
+  padding: 12px 16px !important; margin: 0 0 6px !important; min-height: 54px; border: 0 !important; border-radius: 16px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.app.phone .modal .form-row:has(input[type="checkbox"]), .app.phone .tools-panel .row:has(input[type="checkbox"]) { flex-direction: row !important; flex-wrap: nowrap !important; }
+.app.phone .modal .form-row:has(.segmented), .app.phone .modal .form-row:has(.swatches), .app.phone .modal .form-row:has(.accent-row) { flex-direction: column !important; align-items: stretch !important; gap: 10px !important; }
+.app.phone .modal .form-row > span, .app.phone .modal label.form-row > span { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.app.phone .modal .form-row > input[type="checkbox"], .app.phone .tools-panel label > input[type="checkbox"] { flex: none; margin-left: auto; }
+.app.phone .modal .form-row .btn-row { flex: none; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.app.phone .modal .muted.small { margin: 0 8px 10px; }
+.app.phone .modal { padding-inline: 14px; }
+html.compact .app.phone .modal .form-row, html.compact .app.phone .modal label.form-row { padding-block: 8px !important; min-height: 46px; }
+
 /* settings: compact layout and OLED black (see extras/appearance.ts) */
 html.compact { --ctl-h: 30px; --row-h: 38px; }
 html.compact .form-row { padding-block: 4px; }

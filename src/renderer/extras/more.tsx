@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import './more.css';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+declare const __OSTEO_BUILD__: string | undefined;
+
 const eng = (): any => (window as any).__vesalioEngine ?? null;
 const isNl = (): boolean => (document.documentElement.lang || navigator.language || 'en').toLowerCase().startsWith('nl');
 const T = (a: string, b: string): string => (isNl() ? a : b);
@@ -109,6 +111,7 @@ export function MoreTools({ setMsg, need, close }: { setMsg: (m: string) => void
       <label className="ex-slide"><span>{T('Helderheid', 'Brightness')}: {bright.toFixed(1)}</span>
         <input type="range" min={0.5} max={2} step={0.1} value={bright} onChange={(ev) => { const v = Number(ev.target.value); setBright(v); const e = eng(); if (e?.renderer) { e.renderer.toneMappingExposure = v; e.invalidate?.(); } try { localStorage.setItem(K_EXPO, String(v)); } catch { /* ignore */ } }} /></label>
       <button className="chip" onClick={() => { void pngTransparent(); }}>{T('PNG zonder achtergrond', 'PNG without background')}</button>
+      <p className="ex-build">{T('Versie van deze pagina', 'Version of this page')}: {typeof __OSTEO_BUILD__ === 'string' ? __OSTEO_BUILD__ : 'dev'}</p>
     </div>
   );
 }
