@@ -1,20 +1,15 @@
 name: Release Windows
 
-# Builds the Windows app (installer and portable EXE) from the same build as the website, and ADDS both files to the EXISTING release in PwndAtomic/Vesalio:
-# the newest release, or the tag you fill in when you start it by hand. Only when there is no release at all, a new one (tag v<version>) is made.
+# Builds the Windows app (installer and portable EXE) from the same build as the website and puts both files in THE release of this version in PwndAtomic/Vesalio (tag v<version>).
+# The APK and the IPA of the same version go into the same release, always.
 # Runs by hand, or together with the other apps through "Build the apps" (change .release/apps.txt).
 # Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases).
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Release tag to add the EXE files to (empty = the newest release, for example v1.7.0)'
-        required: false
-        default: ''
 
 concurrency:
   group: release-exe
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   web:
@@ -78,18 +73,11 @@ jobs:
           name: Vesalio-windows
           path: release/*.exe
           if-no-files-found: error
-      - name: Add to the existing release in Vesalio
+      - name: Put in the release of this version (v<version>)
         shell: bash
-        env:
-          INPUT_TAG: ${{ inputs.tag }}
         run: |
           VER=$(node -p "require('./app.config.json').version")
-          TAG="$INPUT_TAG"
-          if [ -z "$TAG" ]; then TAG=$(gh release list --repo PwndAtomic/Vesalio --limit 1 --json tagName --jq '.[0].tagName'); fi
-          if [ -z "$TAG" ]; then
-            TAG="v$VER"
-            gh release create "$TAG" --repo PwndAtomic/Vesalio --title "Vesalio $VER" --notes "Vesalio $VER, free 3D human anatomy atlas for study (education only). Windows may warn about an unknown publisher (the app is not code-signed): More info > Run anyway. Website: https://pwndatomic.github.io/Vesalio/"
-          fi
-          gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null
+          TAG="v$VER"
+          gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null 2>&1 || gh release create "$TAG" --repo PwndAtomic/Vesalio --title "Vesalio $VER" --notes "Vesalio $VER, free 3D human anatomy atlas for study (education only). Windows: Setup and Portable. Android: the .apk. iPhone: the .ipa (unsigned, see the README). Windows may warn about an unknown publisher (the app is not code-signed): More info > Run anyway. Website: https://pwndatomic.github.io/Vesalio/" || gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null
           gh release upload "$TAG" release/*.exe --repo PwndAtomic/Vesalio --clobber
           echo "Added the EXE files to https://github.com/PwndAtomic/Vesalio/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

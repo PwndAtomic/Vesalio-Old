@@ -2,17 +2,12 @@ name: Build Android APK
 
 # Same renderer, data and models as the iPhone app (scripts/ios-prepare.mjs, vite.ios.config.ts), wrapped by Capacitor for Android.
 # Runs by hand, or together with the other apps through "Build the apps" (change .release/apps.txt).
-# Result: the file Vesalio-<version>.apk is ADDED TO THE EXISTING RELEASE in PwndAtomic/Vesalio: the newest release, or the tag you fill in when you start it by hand.
-# Only when there is no release at all, a new one (tag v<version>) is made. The artifact "Vesalio-apk" is a debug-signed APK that installs on any Android 7+ device.
+# Result: Vesalio-<version>.apk in THE release of this version in PwndAtomic/Vesalio (tag v<version>). The Windows files and the IPA of the same version go into the same release, always.
+# The artifact "Vesalio-apk" is a debug-signed APK that installs on any Android 7+ device.
 # Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases).
 
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Release tag to add the APK to (empty = the newest release, for example v1.7.0)'
-        required: false
-        default: ''
 
 concurrency:
   group: android-apk
@@ -101,18 +96,11 @@ jobs:
           path: out/Vesalio.apk
           if-no-files-found: error
 
-      - name: Add to the existing release in Vesalio
-        env:
-          INPUT_TAG: ${{ inputs.tag }}
+      - name: Put in the release of this version (v<version>)
         run: |
           VER=$(node -p "require('./app.config.json').version")
-          TAG="$INPUT_TAG"
-          if [ -z "$TAG" ]; then TAG=$(gh release list --repo PwndAtomic/Vesalio --limit 1 --json tagName --jq '.[0].tagName'); fi
-          if [ -z "$TAG" ]; then
-            TAG="v$VER"
-            gh release create "$TAG" --repo PwndAtomic/Vesalio --title "Vesalio $VER" --notes "Vesalio $VER, free 3D human anatomy atlas for study (education only). Website: https://pwndatomic.github.io/Vesalio/"
-          fi
-          gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null
+          TAG="v$VER"
+          gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null 2>&1 || gh release create "$TAG" --repo PwndAtomic/Vesalio --title "Vesalio $VER" --notes "Vesalio $VER, free 3D human anatomy atlas for study (education only). Windows: Setup and Portable. Android: the .apk. iPhone: the .ipa (unsigned, see the README). Website: https://pwndatomic.github.io/Vesalio/" || gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null
           cp out/Vesalio.apk "out/Vesalio-$VER.apk"
           gh release upload "$TAG" "out/Vesalio-$VER.apk" --repo PwndAtomic/Vesalio --clobber
           echo "Added Vesalio-$VER.apk to https://github.com/PwndAtomic/Vesalio/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

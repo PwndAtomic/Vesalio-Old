@@ -1,7 +1,7 @@
 name: Build iPhone IPA
 
 # Runs by hand, or together with the other apps through "Build the apps" (change .release/apps.txt).
-# Result: the file Vesalio-<version>.ipa (unsigned) in the Releases of PwndAtomic/Vesalio (tag v<version>), and the artifact "Vesalio-ipa".
+# Result: Vesalio-<version>.ipa (unsigned) in THE release of this version in PwndAtomic/Vesalio (tag v<version>), together with the APK and the Windows files of the same version.
 # Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases).
 on:
   workflow_dispatch:
@@ -87,11 +87,11 @@ jobs:
           path: out/Vesalio.ipa
           if-no-files-found: error
 
-      - name: Publish in the Vesalio releases
+      - name: Put in the release of this version (v<version>)
         run: |
           VER=$(node -p "require('./app.config.json').version")
           TAG="v$VER"
-          cp out/Vesalio.ipa "out/Vesalio-$VER.ipa"
           gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null 2>&1 || gh release create "$TAG" --repo PwndAtomic/Vesalio --title "Vesalio $VER" --notes "Vesalio $VER, free 3D human anatomy atlas for study (education only). Windows: Setup and Portable. Android: the .apk. iPhone: the .ipa (unsigned, see the README). Website: https://pwndatomic.github.io/Vesalio/" || gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null
+          cp out/Vesalio.ipa "out/Vesalio-$VER.ipa"
           gh release upload "$TAG" "out/Vesalio-$VER.ipa" --repo PwndAtomic/Vesalio --clobber
-          echo "Published: https://github.com/PwndAtomic/Vesalio/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "Added Vesalio-$VER.ipa to https://github.com/PwndAtomic/Vesalio/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

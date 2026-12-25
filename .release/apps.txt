@@ -1,1 +1,1 @@
-Apps build requested: Android APK, Windows EXE (installer and portable) and iPhone IPA, version 1.7.2: medium quality and Latin names at the first start
+Apps build requested again: APK, EXE (installer and portable) and IPA, all three into the one release v1.7.2
