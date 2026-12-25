@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as THREE from 'three';
 import { MoreTools, startMore } from './more';
+import { encodeSession, decodeSession } from './shareCodec';
 import './extras.css';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -14,18 +15,18 @@ const isNl = (): boolean => (document.documentElement.lang || navigator.language
 const T = (a: string, b: string): string => (isNl() ? a : b);
 
 // ---------------------------------------------------------------- share link
-function makeLink(): string | null {
+// Compact: numbers are rounded and the session is deflated (see shareCodec.ts); old #v= links still work.
+async function makeLink(): Promise<string | null> {
   const e = eng();
   if (!e?.exportSession) return null;
-  const json = JSON.stringify(e.exportSession());
-  const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const token = await encodeSession(e.exportSession());
   const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://pwndatomic.github.io/Vesalio-Old/';
-  return base + '#v=' + b64;
+  return base + '#' + token;
 }
 
 /** Copies the link (on a touch screen the share sheet is tried first). Returns what happened. */
 async function shareCurrent(): Promise<'shared' | 'copied' | 'prompt' | null> {
-  const link = makeLink();
+  const link = await makeLink();
   if (!link) return null;
   const touch = !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   if (touch && (navigator as any).share) {
@@ -35,29 +36,28 @@ async function shareCurrent(): Promise<'shared' | 'copied' | 'prompt' | null> {
   catch { window.prompt(T('Kopieer deze link', 'Copy this link'), link); return 'prompt'; }
 }
 
-function readLink(): unknown | null {
-  const m = /[#&]v=([A-Za-z0-9_-]+)/.exec(location.hash);
+async function readLink(): Promise<unknown | null> {
+  const m = /[#&](v|z)=([A-Za-z0-9_-]+)/.exec(location.hash);
   if (!m) return null;
-  try {
-    const b64 = m[1]!.replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(decodeURIComponent(escape(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)))));
-  } catch { return null; }
+  return decodeSession(m[1]!, m[2]!);
 }
 
 function applyLinkWhenReady(): void {
-  const session = readLink();
-  if (!session) return;
-  let tries = 0;
-  const timer = window.setInterval(() => {
-    const e = eng();
-    if (++tries > 200) { window.clearInterval(timer); return; }
-    if (!e || !e.ready) return;
-    window.clearInterval(timer);
-    window.setTimeout(() => {
-      try { void e.applySession({ version: 1, ...(session as object) }); } catch { /* an old or damaged link */ }
-      try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
-    }, 1500);
-  }, 300);
+  if (!/[#&][vz]=/.test(location.hash)) return;
+  void readLink().then((session) => {
+    if (!session) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const e = eng();
+      if (++tries > 200) { window.clearInterval(timer); return; }
+      if (!e || !e.ready) return;
+      window.clearInterval(timer);
+      window.setTimeout(() => {
+        try { void e.applySession({ version: 1, ...(session as object) }); } catch { /* an old or damaged link */ }
+        try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+      }, 1500);
+    }, 300);
+  });
 }
 
 // ---------------------------------------------------------------- ruler
