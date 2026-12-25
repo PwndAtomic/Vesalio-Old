@@ -1,4 +1,5 @@
 // Extra menu: share link, ruler, drawing (saved as PNG), and peeling the layers one by one.
+// A Share button also appears right at a structure when you click it.
 // It reaches the viewer through window.__vesalioEngine (see scripts/web-patch8.mjs) and never changes the engine itself.
 // The button sits in the left rail (computer) or in the top bar (phone). Study+ opens from here too.
 import { useEffect, useRef, useState } from 'react';
@@ -19,6 +20,18 @@ function makeLink(): string | null {
   const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : 'https://pwndatomic.github.io/Vesalio-Old/';
   return base + '#v=' + b64;
+}
+
+/** Copies the link (on a touch screen the share sheet is tried first). Returns what happened. */
+async function shareCurrent(): Promise<'shared' | 'copied' | 'prompt' | null> {
+  const link = makeLink();
+  if (!link) return null;
+  const touch = !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (touch && (navigator as any).share) {
+    try { await (navigator as any).share({ title: 'Vesalio', url: link }); return 'shared'; } catch { /* cancelled: copy instead */ }
+  }
+  try { await navigator.clipboard.writeText(link); return 'copied'; }
+  catch { window.prompt(T('Kopieer deze link', 'Copy this link'), link); return 'prompt'; }
 }
 
 function readLink(): unknown | null {
@@ -233,45 +246,101 @@ async function applyPeel(step: number): Promise<boolean> {
   return true;
 }
 
-// ---------------------------------------------------------------- menu
+// ---------------------------------------------------------------- share button right at a clicked structure
 const measure = new Measure();
 const draw = new Draw();
 
+function startSelectionShare(): void {
+  let pin: HTMLButtonElement | null = null;
+  let hideTimer = 0;
+  let attached: HTMLElement | null = null;
+  let down: { x: number; y: number } | null = null;
+
+  const hide = (): void => { window.clearTimeout(hideTimer); pin?.remove(); pin = null; };
+  const show = (x: number, y: number): void => {
+    hide();
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip ex-pin';
+    b.textContent = T('Delen', 'Share');
+    b.setAttribute('aria-label', T('Deel dit onderdeel', 'Share this part'));
+    b.style.left = Math.max(8, Math.min(window.innerWidth - 110, x + 14)) + 'px';
+    b.style.top = Math.max(8, Math.min(window.innerHeight - 50, y - 18)) + 'px';
+    b.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      void shareCurrent().then((r) => {
+        b.textContent = r === 'copied' ? T('Link gekopieerd', 'Link copied') : r === 'shared' ? T('Gedeeld', 'Shared') : T('Delen', 'Share');
+        window.clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(hide, 1600);
+      });
+    });
+    document.body.appendChild(b);
+    pin = b;
+    hideTimer = window.setTimeout(hide, 7000);
+  };
+
+  const onDown = (ev: PointerEvent): void => { down = { x: ev.clientX, y: ev.clientY }; };
+  const onUp = (ev: PointerEvent): void => {
+    const d = down; down = null;
+    if (!d || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 5 || measure.active || draw.active) return;
+    const x = ev.clientX, y = ev.clientY;
+    window.setTimeout(() => {
+      const e = eng();
+      if (e?.selectionId) show(x, y); else hide();
+    }, 120);
+  };
+  const attach = (): void => {
+    const el = eng()?.renderer?.domElement as HTMLElement | undefined;
+    if (!el || el === attached) return;
+    attached?.removeEventListener('pointerdown', onDown); attached?.removeEventListener('pointerup', onUp);
+    el.addEventListener('pointerdown', onDown); el.addEventListener('pointerup', onUp);
+    attached = el;
+  };
+  window.setInterval(() => { attach(); if (pin && !eng()?.selectionId) hide(); }, 600);
+  window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') hide(); });
+}
+
+// ---------------------------------------------------------------- menu
+interface Pos { left: number; top: number }
 function Menu() {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<Pos | null>(null);
   const [msg, setMsg] = useState('');
   const [meas, setMeas] = useState(false);
   const [drw, setDrw] = useState(false);
   const [step, setStep] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const toggle = (): void => setOpen((o) => !o);
+    const toggle = (): void => {
+      const l = document.querySelector('.ex-launch') as HTMLElement | null;
+      if (l) { const r = l.getBoundingClientRect(); setPos({ left: Math.min(window.innerWidth - 290, r.right + 12), top: Math.max(8, Math.min(window.innerHeight - 330, r.top)) }); }
+      setMsg('');
+      setOpen((o) => !o);
+    };
     window.addEventListener('vesalio:extra', toggle);
     return () => window.removeEventListener('vesalio:extra', toggle);
   }, []);
   useEffect(() => {
     draw.onClose = () => setDrw(false);
     if (!open) return;
-    const away = (ev: MouseEvent): void => { const t = ev.target as HTMLElement; if (ref.current && !ref.current.contains(t) && !t.closest('.ex-launch')) setOpen(false); };
+    const away = (ev: Event): void => { const t = ev.target as HTMLElement; if (ref.current && !ref.current.contains(t) && !t.closest?.('.ex-launch')) setOpen(false); };
     const esc = (ev: KeyboardEvent): void => { if (ev.key === 'Escape') { setOpen(false); if (measure.active) { measure.stop(); setMeas(false); } } };
-    document.addEventListener('mousedown', away); window.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', away); window.removeEventListener('keydown', esc); };
+    document.addEventListener('pointerdown', away, true); window.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away, true); window.removeEventListener('keydown', esc); };
   }, [open]);
   if (!open) return null;
   const phone = !!document.querySelector('.app.phone');
   const need = (): any => { const e = eng(); if (!e) setMsg(T('Het 3D-venster is hier nog niet beschikbaar.', 'The 3D view is not available here yet.')); return e; };
   const share = async (): Promise<void> => {
     if (!need()) return;
-    const link = makeLink();
-    if (!link) { setMsg(T('Delen is hier niet mogelijk.', 'Sharing is not possible here.')); return; }
-    try { await navigator.clipboard.writeText(link); setMsg(T('Link gekopieerd: plak hem waar je wilt.', 'Link copied: paste it anywhere.')); }
-    catch { window.prompt(T('Kopieer deze link', 'Copy this link'), link); }
+    const r = await shareCurrent();
+    setMsg(r === 'copied' ? T('Link gekopieerd: plak hem waar je wilt.', 'Link copied: paste it anywhere.') : r === 'shared' ? T('Gedeeld.', 'Shared.') : r === null ? T('Delen is hier niet mogelijk.', 'Sharing is not possible here.') : '');
   };
   const toggleMeasure = (): void => {
     if (measure.active) { measure.stop(); setMeas(false); return; }
     if (!need()) return;
     if (draw.active) { draw.stop(); setDrw(false); }
-    if (measure.start()) { setMeas(true); setMsg(T('Tik twee punten op het model. Esc stopt.', 'Click two points on the model. Esc stops.')); setOpen(false); }
+    if (measure.start()) { setMeas(true); setOpen(false); }
   };
   const toggleDraw = (): void => {
     if (draw.active) { draw.stop(); setDrw(false); return; }
@@ -285,8 +354,9 @@ function Menu() {
     setStep(n);
     if (!(await applyPeel(n))) setMsg(T('Lagen wisselen is hier niet mogelijk.', 'Switching layers is not possible here.'));
   };
+  const style = !phone && pos ? { left: pos.left, top: pos.top } : !phone ? { left: 84, top: 20 } : undefined;
   return (
-    <div ref={ref} className={'ex-menu glass' + (phone ? ' phone' : '')} role="menu">
+    <div ref={ref} className={'ex-menu glass' + (phone ? ' phone' : '')} style={style} role="menu">
       <button className="chip" role="menuitem" onClick={() => { setOpen(false); window.dispatchEvent(new Event('vesalio:study')); }}>Study+ <small>Ctrl+Shift+L</small></button>
       <button className="chip" role="menuitem" onClick={() => { void share(); }}>{T('Link delen (huidige weergave)', 'Share link (current view)')}</button>
       <button className={'chip' + (meas ? ' selected' : '')} role="menuitem" onClick={toggleMeasure}>{T('Meten (liniaal)', 'Measure (ruler)')}</button>
@@ -314,7 +384,6 @@ function inject(): boolean {
   b.textContent = rail ? '+' : T('Extra', 'Extra');
   b.setAttribute('data-tip', 'Extra');
   b.setAttribute('aria-label', 'Extra');
-  b.addEventListener('click', () => window.dispatchEvent(new Event('vesalio:extra')));
   host.appendChild(b);
   return true;
 }
@@ -324,15 +393,20 @@ export function mountExtras(): void {
   el.id = 'extras-root';
   document.body.appendChild(el);
   createRoot(el).render(<Menu />);
+  // one click listener for every launcher button (works even if the page re-creates the rail)
+  document.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (t?.closest?.('.ex-launch, .ex-fab')) { ev.stopPropagation(); window.dispatchEvent(new Event('vesalio:extra')); }
+  }, true);
   let timer = 0;
   new MutationObserver(() => { if (!timer && !document.querySelector('.ex-launch')) timer = window.setTimeout(() => { timer = 0; inject(); }, 400); }).observe(document.body, { childList: true, subtree: true });
   window.setTimeout(() => {
     if (!inject() && !document.querySelector('.ex-fab')) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'chip ex-fab'; b.textContent = 'Extra';
-      b.addEventListener('click', () => window.dispatchEvent(new Event('vesalio:extra')));
       document.body.appendChild(b);
     }
   }, 6000);
   applyLinkWhenReady();
+  startSelectionShare();
 }
