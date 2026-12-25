@@ -18,11 +18,12 @@ button:disabled { cursor: default; }
 .icon-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text, #fff) 9%, transparent); }
 .chip:active:not(:disabled), .primary:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: scale(.97); }
 
-/* dialogs and messages: soft entrance, blurred backdrop, scroll inside the dialog */
+/* dialogs and messages: soft entrance, blurred backdrop, scroll inside the dialog (dvh = the part of the screen that is really visible on a phone) */
 @keyframes shFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes shPop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 .modal-backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: shFade .18s ease both; }
 .modal { max-height: min(92vh, 920px); overflow-y: auto; overscroll-behavior: contain; animation: shPop .22s cubic-bezier(.2, .9, .3, 1.1) both; }
+@supports (height: 100dvh) { .modal { max-height: min(calc(100dvh - 24px), 920px); } }
 .toast { animation: shPop .22s ease both; }
 
 /* form fields and small parts */
@@ -31,11 +32,10 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
 kbd { font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line, rgba(127, 127, 127, .35)); border-bottom-width: 2px; background: color-mix(in srgb, var(--text, #fff) 6%, transparent); }
 .tag { border-radius: 999px; }
 
-/* touch screens: bigger targets for the main buttons */
+/* touch screens: bigger targets for the main buttons (switches keep the size their own style gives them) */
 @media (pointer: coarse) {
   .primary, .icon-btn, .segmented button, .tabs button { min-height: 44px; }
   .icon-btn { min-width: 44px; }
-  input[type="checkbox"] { width: 22px; height: 22px; }
 }
 
 /* people who ask for less transparency or forced colours */

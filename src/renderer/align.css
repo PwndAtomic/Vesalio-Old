@@ -36,9 +36,14 @@ button > .icon, a > .icon, .icon { flex: none; vertical-align: -0.125em; }
 .modal-head h3, .info-head h3 { margin: 0; font-size: 18px; }
 .modal-foot { align-items: center; }
 
-/* rows: label on the left, control on the right, same height */
-.form-row { min-height: var(--row-h); padding: 8px 0; gap: 12px; align-items: center; }
+/* rows: label on the left, control on the right, same height. Only the vertical padding is set here: the sides keep the padding the style sheets give them. */
+.form-row { min-height: var(--row-h); padding-block: 8px; gap: 12px; align-items: center; }
 .form-row > :first-child { flex: 1 1 auto; min-width: 0; }
+/* a label with a switch or checkbox: text left, switch right, always on one line (long texts wrap inside their own space) */
+label:has(> input[type="checkbox"]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap !important; }
+label:has(> input[type="checkbox"]) > :not(input) { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+label:has(> input[type="checkbox"]) > input[type="checkbox"] { flex: none; margin-left: auto; }
+.form-row > input[type="range"] { flex: 1 1 140px; min-width: 0; }
 .shortcut-list > div { align-items: center; min-height: 36px; }
 .meta-grid { gap: 4px var(--s2); }
 .layer-head { align-items: center; gap: 8px; }
