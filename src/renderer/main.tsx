@@ -9,6 +9,7 @@ import { installGuards } from './guards';
 import { mountExtras } from './extras/extras';
 import { startZoomSettings } from './extras/zoomSettings';
 import { startAppearance } from './extras/appearance';
+import { startThemeBoot } from './extras/themeBoot';
 import './styles.css';
 import './tools2.css'; // the Tools panel: grouped cards and switches (after every other style sheet)
 import './align.css'; // alignment pass over the whole interface
@@ -18,6 +19,7 @@ import './switches.css'; // one on/off switch design (last)
 declare const __OSTEO_BUILD__: string | undefined;
 
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
+startThemeBoot(); // follow the system theme on a first start, accent colour on every element (before the app reads its settings)
 startAppearance(); // OLED black and compact layout, before the first picture
 installGuards(); // a pinch zooms the 3D window, not the page
 const container = document.getElementById('root');
