@@ -12,7 +12,8 @@ import { startAppearance } from './extras/appearance';
 import './styles.css';
 import './tools2.css'; // the Tools panel: grouped cards and switches (after every other style sheet)
 import './align.css'; // alignment pass over the whole interface
-import './polish2.css'; // polish pass: shared rules, themes, accessibility (last)
+import './polish2.css'; // polish pass: shared rules, themes, accessibility
+import './sliders.css'; // one slider style everywhere (last)
 
 declare const __OSTEO_BUILD__: string | undefined;
 
