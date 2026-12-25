@@ -1,14 +1,16 @@
-// Twenty-sixth set of patches: phone camera and the close button of the selection card.
+// Twenty-sixth set of patches: phone camera, the close button of the selection card, and the Anatomy Standard message.
 // 1. Study mode (Studie) can zoom: pinch and the wheel work again, one finger moves the picture (it still does not turn, so the labelled directions stay true).
 // 2. Study mode fits the part a little closer (0.84 instead of 0.95 of the free height).
 // 3. phoneStart(): the whole body from the front, fitted by its height in the free part of the screen. The phone layout calls it once when the skeleton has loaded.
 // 4. The close button of the selection card also shows everything again and returns to the whole body.
+// 5. When the Anatomy Standard pages cannot be loaded, the page says what went wrong at each place (jsDelivr, GitHub, the copy in the app).
 import fs from 'node:fs';
 
 const NL = String.fromCharCode(10);
 const L = (...lines) => lines.join(NL);
 const ENGINE = 'src/renderer/viewer/engine.ts';
 const CHROME = 'src/renderer/ui/PhoneChrome.tsx';
+const AS = 'src/renderer/ui/AnatomyStandard.tsx';
 
 const PHONE_START = L(
   '  /** Phone start: the whole body seen from the front, fitted by its height in the free part of the screen (between the top bar and the tab bar or sheet). */',
@@ -32,6 +34,9 @@ const PHONE_START = L(
   '',
   '  private rigUnlisten(): void {');
 
+const AS_OLD = "{data === null && <div className=\"atlas-empty\">{nl ? 'De Anatomy Standard-pagina\u2019s zijn nog niet in de app gezet. Gebruik de workflow \u201cAnatomy Standard import\u201d en bouw de app opnieuw.' : 'The Anatomy Standard pages are not in the app yet. Run the workflow \u201cAnatomy Standard import\u201d and build the app again.'}</div>}";
+const AS_NEW = "{data === null && <div className=\"atlas-empty\">{nl ? 'De Anatomy Standard-pagina\u2019s konden niet worden geladen.' : 'The Anatomy Standard pages could not be loaded.'}{asProblem() && <small style={{ display: 'block', marginTop: 8, opacity: 0.7 }}>{asProblem()}</small>}</div>}";
+
 const PATCHES = [
   { file: ENGINE, marker: "if (ev.pointerType === 'mouse' && ev.button > 2) return;", find: "    if (this.studyOn || (ev.pointerType === 'mouse' && ev.button > 2)) return;", replace: "    if (ev.pointerType === 'mouse' && ev.button > 2) return;" },
   { file: ENGINE, marker: 'ev.preventDefault();\n    const k = ev.deltaMode', find: L('    if (this.studyOn) return;', '    ev.preventDefault();', '    const k = ev.deltaMode'), replace: L('    ev.preventDefault();', '    const k = ev.deltaMode') },
@@ -39,6 +44,8 @@ const PATCHES = [
   { file: ENGINE, marker: '/ free) * 0.84;', find: '/ free) * 0.95;', replace: '/ free) * 0.84;' },
   { file: ENGINE, marker: 'phoneStart(): void', find: '  private rigUnlisten(): void {', replace: PHONE_START },
   { file: CHROME, marker: 'engine.deselect(); if (p.vs.isolated)', find: '{ e.stopPropagation(); engine.deselect(); }', replace: '{ e.stopPropagation(); engine.deselect(); if (p.vs.isolated) engine.showAll(); engine.backToBody(); }' },
+  { file: AS, marker: 'asProblem }', find: "import { loadAS } from './asData';", replace: "import { loadAS, asProblem } from './asData';" },
+  { file: AS, marker: 'asProblem() &&', find: AS_OLD, replace: AS_NEW },
 ];
 
 let applied = 0, skipped = 0;

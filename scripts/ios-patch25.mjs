@@ -1,6 +1,7 @@
-// Twenty-fifth set of patches: a short click on empty space clears the selection (the same as Esc) and goes back to the whole body, for the camera rig of patch 18.
-// A click counts when the primary button goes down and up within 6 px and 450 ms, with no Shift, Ctrl or Cmd. It does nothing in a quiz or when nothing is selected.
-// After clearing, everything that was hidden or dimmed comes back and the camera returns to the whole body (a part alone is only shown on the second click).
+// Twenty-fifth set of patches: leaving a selection.
+// - A short click on empty space (primary button, within 6 px and 450 ms, no Shift, Ctrl or Cmd) and the Esc key both clear the selection AND go back to the whole body:
+//   everything that was hidden or dimmed comes back and the camera returns to Skeleton humanum. A part alone is only shown on the second click.
+// - Nothing happens in a quiz, with a dialog open, while typing, or when nothing is selected.
 import fs from 'node:fs';
 
 const NL = String.fromCharCode(10);
@@ -8,7 +9,17 @@ const L = (...lines) => lines.join(NL);
 const ENGINE = 'src/renderer/viewer/engine.ts';
 
 const METHOD = L(
-  '  /** A short click on empty space clears the selection, like Esc, and shows the whole body again. */',
+  '  /** Clears the selection and shows the whole body again (camera included). */',
+  '  private goHome(dispatchEsc: boolean): void {',
+  '    const self = this as unknown as Record<string, unknown>;',
+  '    let cleared = false;',
+  "    for (const name of ['clearSelection', 'deselect']) { const f = self[name]; if (typeof f === 'function') { (f as () => void).call(this); cleared = true; break; } }",
+  "    if (!cleared && dispatchEsc) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));",
+  '    if (this.isolatedIds) this.showAll();',
+  "    if (this.focus.kind !== 'body') this.backToBody();",
+  '  }',
+  '',
+  '  /** A short click on empty space, or Esc, clears the selection and shows the whole body again. */',
   '  private deselectListen(el: HTMLElement): void {',
   '    let d: { x: number; y: number; t: number; id: number } | null = null;',
   "    el.addEventListener('pointerdown', (ev: PointerEvent) => {",
@@ -22,13 +33,18 @@ const METHOD = L(
   "        if (this.disposed || this.quizMode || (this.selectionId === null && this.focus.kind !== 'structure')) return;",
   '        const hit = this.pick(x, y) as unknown as Record<string, unknown> | null;',
   '        if (hit && Object.values(hit).some((v) => v !== null && v !== undefined && v !== false)) return;',
-  '        const self = this as unknown as Record<string, unknown>;',
-  '        let cleared = false;',
-  "        for (const name of ['clearSelection', 'deselect']) { const f = self[name]; if (typeof f === 'function') { (f as () => void).call(this); cleared = true; break; } }",
-  "        if (!cleared) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));",
-  '        if (this.isolatedIds) this.showAll();',
-  "        if (this.focus.kind !== 'body') this.backToBody();",
+  '        this.goHome(true);',
   '      }, 30);',
+  '    });',
+  "    window.addEventListener('keydown', (ev: KeyboardEvent) => {",
+  "      if (ev.key !== 'Escape' || !ev.isTrusted || this.disposed) return;",
+  '      const tag = (ev.target as HTMLElement | null)?.tagName;',
+  "      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;",
+  '      window.setTimeout(() => {',
+  "        if (this.disposed || this.quizMode || document.querySelector('.modal-backdrop')) return;",
+  "        if (this.selectionId === null && this.focus.kind !== 'structure' && !this.isolatedIds) return;",
+  '        this.goHome(false);',
+  '      }, 20);',
   '    });',
   '  }',
   '',

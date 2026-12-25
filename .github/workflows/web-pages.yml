@@ -1,7 +1,7 @@
 name: Browser version (GitHub Pages)
 
 # Builds the browser version and puts it on GitHub Pages, after every push to main and by hand.
-# The folder data-as/ (Anatomy Standard pages and pictures) is not in this repository, so the build runs without it.
+# Anatomy Standard: data-as/pages.json goes into the site (pictures come from the public repository osteoatlas-anatomystandard).
 
 on:
   workflow_dispatch:
@@ -30,9 +30,7 @@ jobs:
       - name: Install the project (without the Electron download)
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Build the browser version
-        run: |
-          export VITE_NO_AS=1
-          node scripts/web-prepare.mjs
+        run: node scripts/web-prepare.mjs
       - uses: actions/configure-pages@v5
         with:
           enablement: true

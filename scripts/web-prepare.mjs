@@ -1,5 +1,6 @@
 // Prepares the browser version: builds the renderer into www-web/ and copies the data, models and legal files next to it (same inputs as the iPhone build).
 // Run by .github/workflows/web-pages.yml. Set VITE_NO_AS=1 to leave Anatomy Standard out.
+// Anatomy Standard: only data-as/pages.json goes into the site (a few hundred KB); the pictures come from the public repository (see src/renderer/ui/asData.ts).
 // Also writes version.json (the id of this build and the app version): the page and the apps look at it every 90 seconds to find out whether there is something newer.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -31,8 +32,13 @@ try {
   const dataFiles = copyDir('data', OUT + '/data', (f) => f.endsWith('.json'));
   // the separate BodyParts3D model: its data files are made while the build starts (scripts/bodyparts3d-model.mjs, from ios-patch2)
   const bpFiles = copyDir('data-bp', OUT + '/data-bp', (f) => f.endsWith('.json'));
-  // Anatomy Standard: the app reads the public data repository first and falls back to this copy
-  const asFiles = process.env.VITE_NO_AS ? 0 : copyDir('data-as', OUT + '/data-as', () => true);
+  // Anatomy Standard: the page list and terms go into the site as a fallback; pictures are read from the public data repository
+  let asFiles = 0;
+  if (!process.env.VITE_NO_AS && fs.existsSync('data-as/pages.json')) {
+    fs.mkdirSync(OUT + '/data-as', { recursive: true });
+    fs.copyFileSync('data-as/pages.json', OUT + '/data-as/pages.json');
+    asFiles = 1;
+  }
   // the models, and the source.json of each model folder (the Source line of the info panel reads it)
   const modelFiles = copyDir('models', OUT + '/models', (f) => f.endsWith('.glb') || f === 'source.json');
   copyDir('build/legal', OUT + '/legal', () => true);
@@ -48,8 +54,8 @@ try {
   try { appVersion = String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { /* no version in app.config.json */ }
   fs.writeFileSync(OUT + '/version.json', JSON.stringify({ build: BUILD_ID, app: appVersion, at: new Date().toISOString() }));
   const bpModels = files.filter((f) => f.includes('bodyparts3d-set')).length;
-  console.log(`Browser folder ready: ${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${asFiles} Anatomy Standard files, ${files.length} models (${bpModels} BodyParts3D, ${modelFiles - files.length} source files), ${(bytes / 1048576).toFixed(0)} MB.`);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Browser build\n${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${asFiles} Anatomy Standard files, ${files.length} models (${bpModels} BodyParts3D), ${(bytes / 1048576).toFixed(0)} MB. Anatomy Standard: ${process.env.VITE_NO_AS ? 'left out' : 'included'}. Build id ${BUILD_ID}, app version ${appVersion}.\n`);
+  console.log(`Browser folder ready: ${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${asFiles} Anatomy Standard file, ${files.length} models (${bpModels} BodyParts3D, ${modelFiles - files.length} source files), ${(bytes / 1048576).toFixed(0)} MB.`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Browser build\n${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${files.length} models (${bpModels} BodyParts3D), ${(bytes / 1048576).toFixed(0)} MB. Anatomy Standard pages.json: ${asFiles ? 'included' : 'not included'}. Build id ${BUILD_ID}, app version ${appVersion}.\n`);
   if (bytes > 900 * 1048576) fail('site too large', `The models are ${(bytes / 1048576).toFixed(0)} MB; GitHub Pages allows 1 GB for the whole site.`);
   if (files.length === 0) fail('no models', 'No .glb models found in models/.');
   const structures = fs.existsSync(OUT + '/data/skeleton.json') ? JSON.parse(fs.readFileSync(OUT + '/data/skeleton.json', 'utf8')).structures?.length ?? 0 : 0;
