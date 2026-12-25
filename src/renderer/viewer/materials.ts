@@ -80,23 +80,25 @@ function getBump(): THREE.CanvasTexture {
 }
 
 /**
- * Shader guard for every kind of tissue, added to the material's own shader:
- * 1. Nothing is ever black. Parts of the muscle model carry black vertex colours (or a black base colour); where the colour is almost black, the tissue colour of its kind is used instead.
- * 2. The back of a face (muscle and tendon meshes are open sheets, drawn on both sides) is a flat, slightly darker version of its own colour instead of being lit, because lighting of back faces shows as black patches.
+ * Shader guard for every kind of tissue, added to the material's own shader. Nothing is ever black, whatever the cause (black vertex colours, a black base colour, lighting that goes wrong on the back of an open sheet):
+ * 1. Where the colour of the model is almost black, it fades into the tissue colour of its kind.
+ * 2. The back of a face (muscle and tendon meshes are open sheets, drawn on both sides) is a flat, slightly darker version of its own colour instead of being lit.
+ * 3. The finished pixel is never darker than 40 % of the tissue colour of its kind. Shading and shadow still show, but no pixel can turn black.
  */
 function guardShader(m: THREE.Material, kind: MaterialKind): void {
   const base = new THREE.Color(PALETTES[kind].color);
+  const out = base.clone().convertLinearToSRGB();
   const f = (n: number): string => n.toFixed(4);
-  const floor = `{ float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (lum < 0.012) diffuseColor.rgb = vec3(${f(base.r)}, ${f(base.g)}, ${f(base.b)}); }`;
+  const lift = `{ float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(vec3(${f(base.r)}, ${f(base.g)}, ${f(base.b)}), diffuseColor.rgb, smoothstep(0.02, 0.08, lum)); }`;
+  const floor = `gl_FragColor.rgb = max(gl_FragColor.rgb, vec3(${f(out.r * 0.4)}, ${f(out.g * 0.4)}, ${f(out.b * 0.4)}));`;
   const thin = kind === 'muscle' || kind === 'tendon';
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (shader, renderer) => {
     prev.call(m, shader, renderer);
     const NL = String.fromCharCode(10);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + NL + '  ' + floor);
-    if (thin) {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>' + NL + '  if (!gl_FrontFacing) gl_FragColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)) * 0.55, vec3(0.4545));');
-    }
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + NL + '  ' + lift);
+    const tail = (thin ? '  if (!gl_FrontFacing) gl_FragColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)) * 0.55, vec3(0.4545));' + NL : '') + '  ' + floor;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>' + NL + tail);
   };
   m.needsUpdate = true;
 }
