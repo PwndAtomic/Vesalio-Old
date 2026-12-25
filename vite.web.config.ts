@@ -18,8 +18,7 @@ import './scripts/ios-patch14.mjs'; // labels stay when you tap one of them
 import './scripts/ios-patch15.mjs'; // muscles no longer white, no Dutch-name box in English
 import './scripts/ios-patch16.mjs'; // tissue colours of Live Anatomy Atlas, camera methods
 import './scripts/ios-patch17.mjs'; // atlas views with anatomical directions, source line, credits
-import './scripts/ios-patch18.mjs'; // Lescursus, content policy for Anatomy Standard, the camera rig
-import './scripts/ios-patch19.mjs'; // turning keeps the model in the middle of the picture
+import './scripts/ios-patch18.mjs'; // Lescursus, content policy for Anatomy Standard, the camera rig (turning is a pure orbit around the model)
 import './scripts/web-patch.mjs'; // browser version: dock with the extra tools, side panels, Anatomy Standard switch
 import './scripts/web-patch2.mjs'; // browser version: look of Anatomy Studio
 import './scripts/web-patch3.mjs'; // browser version: PC layout, pads and keys
