@@ -6,6 +6,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: anatomystandard-import
+  cancel-in-progress: false
+
 jobs:
   import:
     runs-on: ubuntu-latest
@@ -22,5 +26,10 @@ jobs:
           git config user.name "osteoatlas-import"
           git config user.email "import@users.noreply.github.com"
           git add data-as
-          git commit -m "Anatomy Standard import (private study, CC BY-NC 4.0)" || echo "nothing new"
-          git push
+          git commit -m "Anatomy Standard import (private study, CC BY-NC 4.0)" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            echo "push failed, trying again ($i)"
+            sleep 5
+          done
+          exit 1
