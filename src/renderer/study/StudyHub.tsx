@@ -1,6 +1,7 @@
 // Study+: spaced repetition (SM-2), weak spots, streak and daily goal, exam mode and personal notes.
-// Cards are made from the data the app already has: Latin to Dutch names, and for muscles origin, insertion, action and innervation.
-// Everything is kept on the device (localStorage 'osteo.study'); the backup button saves it to a file. Opens from the Study+ button in the top bar or with Ctrl+Shift+L.
+// Cards are made from the data the app already has: Latin to Dutch (or English) names, and for muscles origin, insertion, action and innervation.
+// English names come from the Anatomy Standard term lists (Latin and English side by side); where a term is not listed there, the Dutch name is used.
+// Everything is kept on the device (localStorage 'osteo.study'); the backup button saves it to a file. Opens from the Extra menu or with Ctrl+Shift+L.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Bootstrap, LayerId } from '../../shared/types';
@@ -8,7 +9,7 @@ import { useDialog } from '../ui/useDialog';
 import './study.css';
 
 type Kind = 'name' | 'origin' | 'insertion' | 'action' | 'nerve';
-interface Card { id: string; sid: string; kind: Kind; layer: LayerId; latin: string; back: string }
+interface Card { id: string; sid: string; kind: Kind; layer: LayerId; latin: string; back: string; nameLang?: 'nl' | 'en' }
 interface CardState { ef: number; int: number; reps: number; due: number; lapses: number; seen: number; ok: number }
 interface ExamRun { at: string; score: number; total: number; layer: string }
 interface Store { cards: Record<string, CardState>; days: Record<string, number>; goal: number; notes: Record<string, string>; exams: ExamRun[] }
@@ -31,16 +32,29 @@ const dayKey = (n: number): string => new Date(n * 86400000).toISOString().slice
 function shuffle<T>(a: T[]): T[] { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j]!, r[i]!]; } return r; }
 const clean = (s: string | null | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim();
 
-function buildCards(boot: Bootstrap): Card[] {
+/** Latin (lower case) to English, from the Anatomy Standard term lists. */
+function englishMap(boot: Bootstrap): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const p of boot.anatomyStandard?.pages ?? []) for (const s of p.sections) for (const t of s.terms) {
+    const k = clean(t.latin).toLowerCase(), v = clean(t.english);
+    if (k && v && !m.has(k)) m.set(k, v);
+  }
+  return m;
+}
+
+function buildCards(boot: Bootstrap, nl: boolean): Card[] {
   const out: Card[] = [];
+  const en = nl ? new Map<string, string>() : englishMap(boot);
   for (const layer of boot.layers) {
     for (const s of layer.structures) {
       if (s.members && s.members.length > 0) continue;
       const latin = clean(s.latin);
       if (!latin) continue;
       const dutch = clean(s.dutch);
-      const add = (kind: Kind, back: string): void => { if (back) out.push({ id: kind + ':' + s.id, sid: s.id, kind, layer: layer.id, latin, back }); };
-      if (dutch && dutch.toLowerCase() !== latin.toLowerCase()) add('name', dutch);
+      const add = (kind: Kind, back: string, nameLang?: 'nl' | 'en'): void => { if (back) out.push({ id: kind + ':' + s.id, sid: s.id, kind, layer: layer.id, latin, back, nameLang }); };
+      const english = en.get(latin.toLowerCase());
+      if (!nl && english && english.toLowerCase() !== latin.toLowerCase()) add('name', english, 'en');
+      else if (dutch && dutch.toLowerCase() !== latin.toLowerCase()) add('name', dutch, 'nl');
       if (s.attachments) { add('origin', clean(s.attachments.origin)); add('insertion', clean(s.attachments.insertion)); add('action', clean(s.attachments.action)); }
       add('nerve', clean(s.innervation));
     }
@@ -48,7 +62,10 @@ function buildCards(boot: Bootstrap): Card[] {
   return out;
 }
 
-const kindLabel = (k: Kind, T: TFn): string => ({ name: T('Nederlandse naam van', 'Dutch name of'), origin: T('Oorsprong van', 'Origin of'), insertion: T('Aanhechting van', 'Insertion of'), action: T('Werking van', 'Action of'), nerve: T('Innervatie van', 'Innervation of') })[k];
+const kindLabel = (c: { kind: Kind; nameLang?: 'nl' | 'en' }, T: TFn): string => {
+  if (c.kind === 'name') return c.nameLang === 'en' ? T('Engelse naam van', 'English name of') : T('Nederlandse naam van', 'Dutch name of');
+  return ({ origin: T('Oorsprong van', 'Origin of'), insertion: T('Aanhechting van', 'Insertion of'), action: T('Werking van', 'Action of'), nerve: T('Innervatie van', 'Innervation of') })[c.kind];
+};
 
 function download(text: string, name: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -117,7 +134,7 @@ function Practice({ cards, store, update, layers, label, T }: { cards: Card[]; s
       <div className="sh-card-wrap">
         <div className="sh-progress">{i + 1} / {queue.length}<span>{label(c.layer)}</span></div>
         <div className="sh-card">
-          <div className="sh-prompt">{kindLabel(c.kind, T)}</div>
+          <div className="sh-prompt">{kindLabel(c, T)}</div>
           <div className="sh-latin">{c.latin}</div>
           {shown ? <div className="sh-back">{c.back}</div> : <button className="primary" onClick={() => setShown(true)}>{T('Toon antwoord', 'Show answer')}</button>}
         </div>
@@ -180,7 +197,7 @@ function Overview({ cards, store, update, label, T, onBackup }: { cards: Card[];
       <h4>{T('Per laag', 'By layer')}</h4>
       <ul className="sh-list">{[...per.entries()].map(([l, p]) => <li key={l}><span>{label(l)}</span><b>{pct(p.ok, p.seen)}%</b></li>)}{per.size === 0 && <li><span>{T('Nog geen oefeningen.', 'No practice yet.')}</span></li>}</ul>
       <h4>{T('Zwakste kaarten', 'Weakest cards')}</h4>
-      <ul className="sh-list">{weakest.map(({ c, s }) => <li key={c!.id}><span>{c!.latin} <em>{kindLabel(c!.kind, T)}</em></span><b>{s.lapses}×</b></li>)}{weakest.length === 0 && <li><span>{T('Geen fouten tot nu toe.', 'No mistakes so far.')}</span></li>}</ul>
+      <ul className="sh-list">{weakest.map(({ c, s }) => <li key={c!.id}><span>{c!.latin} <em>{kindLabel(c!, T)}</em></span><b>{s.lapses}×</b></li>)}{weakest.length === 0 && <li><span>{T('Geen fouten tot nu toe.', 'No mistakes so far.')}</span></li>}</ul>
       {store.exams.length > 0 && (<><h4>{T('Laatste toetsen', 'Recent exams')}</h4><ul className="sh-list">{store.exams.slice(-5).reverse().map((x, k) => <li key={k}><span>{x.at.slice(0, 10)} · {x.layer}</span><b>{x.score}/{x.total}</b></li>)}</ul></>)}
       <button className="chip" onClick={onBackup}>{T('Back-up opslaan / terugzetten', 'Save / restore backup')}</button>
     </div>
@@ -231,7 +248,7 @@ function Exam({ cards, update, layers, label, T }: { cards: Card[]; update: (f: 
     return (
       <div className="sh-card-wrap">
         <div className="sh-progress">{i + 1} / {qs.length}<span>{Math.floor(Math.max(0, left) / 60)}:{String(Math.max(0, left) % 60).padStart(2, '0')}</span></div>
-        <div className="sh-card"><div className="sh-prompt">{kindLabel(q.card.kind, T)}</div><div className="sh-latin">{q.card.latin}</div></div>
+        <div className="sh-card"><div className="sh-prompt">{kindLabel(q.card, T)}</div><div className="sh-latin">{q.card.latin}</div></div>
         <div className="sh-options">{q.options.map((o, k) => <button key={k} className="chip" onClick={() => pick(k)}>{o}</button>)}</div>
       </div>
     );
@@ -242,7 +259,7 @@ function Exam({ cards, update, layers, label, T }: { cards: Card[]; update: (f: 
       <div className="sh-pane">
         <p className="sh-done">{T('Score', 'Score')}: {score} / {qs.length} ({qs.length ? Math.round((score / qs.length) * 100) : 0}%)</p>
         <h4>{T('Fout of niet beantwoord', 'Wrong or unanswered')}</h4>
-        <ul className="sh-list">{qs.filter((q) => q.picked !== q.answer).map((q) => <li key={q.card.id}><span>{q.card.latin} <em>{kindLabel(q.card.kind, T)}</em></span><b>{q.card.back}</b></li>)}</ul>
+        <ul className="sh-list">{qs.filter((q) => q.picked !== q.answer).map((q) => <li key={q.card.id}><span>{q.card.latin} <em>{kindLabel(q.card, T)}</em></span><b>{q.card.back}</b></li>)}</ul>
         <button className="primary" onClick={() => setQs(null)}>{T('Opnieuw', 'Again')}</button>
       </div>
     );
@@ -296,7 +313,7 @@ function StudyHub({ onClose }: { onClose: () => void }) {
   const [store, setStore] = useState<Store>(loadStore);
   const [msg, setMsg] = useState('');
   useEffect(() => { void window.osteo.bootstrap().then(setBoot).catch(() => setFailed(true)); }, []);
-  const cards = useMemo(() => (boot ? buildCards(boot) : []), [boot]);
+  const cards = useMemo(() => (boot ? buildCards(boot, nl) : []), [boot, nl]);
   const layers = useMemo(() => [...new Set(cards.map((c) => c.layer))], [cards]);
   const label = (l: LayerId): string => { const x = boot?.layers.find((y) => y.id === l); return x ? (nl ? x.dutch : x.english) : l; };
   const update = (f: (s: Store) => Store): void => setStore((s) => { const n = f(s); saveStore(n); return n; });
@@ -355,25 +372,10 @@ function Host() {
   return open ? <StudyHub onClose={() => setOpen(false)} /> : null;
 }
 
-function inject(): boolean {
-  if (document.querySelector('.sh-launch')) return true;
-  const host = document.querySelector('.titlebar-inner, .ptop');
-  if (!host) return false;
-  const nl = (document.documentElement.lang || navigator.language || 'en').toLowerCase().startsWith('nl');
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'chip sh-launch'; b.textContent = nl ? 'Studie+' : 'Study+'; b.title = 'Ctrl+Shift+L';
-  b.addEventListener('click', () => window.dispatchEvent(new Event('vesalio:study')));
-  host.appendChild(b);
-  return true;
-}
-
+/** Study+ has no button of its own: it opens from the Extra menu (extras/extras.tsx) and with Ctrl+Shift+L. */
 export function mountStudyHub(): void {
   const el = document.createElement('div');
   el.id = 'study-root';
   document.body.appendChild(el);
   createRoot(el).render(<Host />);
-  let timer = 0;
-  const check = (): void => { timer = 0; inject(); };
-  new MutationObserver(() => { if (!timer && !document.querySelector('.sh-launch')) timer = window.setTimeout(check, 400); }).observe(document.body, { childList: true, subtree: true });
-  window.setTimeout(() => { if (!inject() && !document.querySelector('.sh-fab')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip sh-fab'; b.textContent = 'Study+'; b.addEventListener('click', () => window.dispatchEvent(new Event('vesalio:study'))); document.body.appendChild(b); } }, 6000);
 }

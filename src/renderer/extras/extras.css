@@ -1,0 +1,19 @@
+/* Extra menu: ruler line, drawing layer, drawing bar, menu */
+.ex-launch { font-weight: 700; }
+.ex-fab { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); z-index: 1200; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.ex-menu { position: fixed; left: 84px; top: 20px; z-index: 1300; display: flex; flex-direction: column; gap: 6px; width: 260px; padding: 8px; border-radius: 16px; border: 1px solid var(--line, rgba(127,127,127,.3)); box-shadow: 0 14px 36px rgba(0,0,0,.32); }
+.ex-menu.phone { left: 12px; right: 12px; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); width: auto; }
+.ex-menu .chip { justify-content: space-between; text-align: left; width: 100%; }
+.ex-menu .chip small { opacity: .6; font-size: 11px; }
+.ex-menu .chip.selected { background: var(--accent-soft, rgba(89,210,224,.18)); color: var(--accent, #59d2e0); }
+.ex-peel { display: flex; align-items: center; gap: 8px; }
+.ex-peel .chip { width: 38px; flex: none; justify-content: center; }
+.ex-peel span { flex: 1; display: flex; flex-direction: column; text-align: center; font-size: 12px; font-weight: 600; }
+.ex-peel small { font-weight: 400; color: var(--muted, #9aa3b2); }
+.ex-msg { margin: 2px 4px 0; font-size: 12px; color: var(--muted, #9aa3b2); }
+.ex-measure { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 55; overflow: visible; }
+.ex-draw { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; touch-action: none; cursor: crosshair; }
+.ex-drawbar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1300; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; padding: 8px; border-radius: 16px; border: 1px solid var(--line, rgba(127,127,127,.3)); box-shadow: 0 14px 36px rgba(0,0,0,.32); max-width: calc(100vw - 24px); }
+.ex-col { width: 28px; min-width: 28px; height: 28px; min-height: 28px !important; padding: 0 !important; border-radius: 50% !important; border: 2px solid transparent; }
+.ex-col.on { border-color: var(--text, #fff); }
+.ex-primary { background: var(--accent, #59d2e0) !important; color: var(--on-accent, #06242a) !important; font-weight: 700; }
