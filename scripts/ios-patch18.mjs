@@ -6,7 +6,7 @@
 // Z/Q/S/D move the picture up, left, down and right, A zooms in, E zooms out (all eased), the arrow keys turn around the model, and the picture resolution adapts to the speed of the computer (never in the High quality level),
 // bones get a softer ivory with a fine sheen, the panel shadows are lighter,
 // below the High level see-through structures use screen-door dithering instead of blending, the floor shadow is a soft texture (the shadow map is for High only),
-// the point you turn around is kept near the body and glides back to the centre of what you look at while you turn (so the model turns in its place), and zooming goes to the centre instead of the pointer,
+// turning (mouse, one finger, arrow keys, pads) is done by the engine itself: the camera turns rigidly around the centre of the body (or of the structure you look at), so the model turns in its place and the picture does not move; zooming goes to the centre of the picture; the point the picture is centred on is kept near the body,
 // the label layout (a depth read-back from the graphics card) waits until the camera is still, so turning with the keys stays smooth,
 // and background loading of the other layers waits for a still camera and an idle browser.
 import fs from 'node:fs';
@@ -38,7 +38,10 @@ const KEY_MEMBERS = String.raw`  private readonly keysDown = new Set<string>();
   private lastDyn = 0;
   private activeMarker: string | null = null;
   private readonly pivot = new THREE.Vector3(0, 0.9, 0);
-  private turnUntil = 0;
+  private turn: { id: number; x: number; y: number } | null = null;
+  private readonly touchIds = new Set<number>();
+  private readonly spin = [0, 0];
+  private lastTurnMove = 0;
 
   private setKey(key: string, down: boolean): boolean {
     const k = key.length === 1 ? key.toLowerCase() : key;
@@ -51,7 +54,64 @@ const KEY_MEMBERS = String.raw`  private readonly keysDown = new Set<string>();
   private readonly onKeyUp = (ev: KeyboardEvent): void => { this.setKey(ev.key, false); };
   private readonly onBlur = (): void => { this.keysDown.clear(); };
 
-  /** Z up, S down, Q left, D right (the picture moves smoothly), A zoom in, E zoom out, the arrow keys turn around the point you look at. Speeds ease in and out. */
+  /** Turns the camera rigidly around the pivot (the centre of the body or of the structure you look at): the model turns in its place and stays where it is on the screen. yaw is around the vertical axis, pitch changes the angle from above. */
+  private rotateRigid(yaw: number, pitch: number): void {
+    const P = this.pivot, C = this.camera.position, T = this.controls.target;
+    const sph = new THREE.Spherical().setFromVector3(C.clone().sub(P));
+    const phi = Math.min(Math.PI - 0.05, Math.max(0.05, sph.phi + pitch));
+    const dPitch = phi - sph.phi;
+    this.camera.updateMatrixWorld();
+    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0).normalize();
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw).multiply(new THREE.Quaternion().setFromAxisAngle(right, dPitch));
+    const c = C.clone().sub(P).applyQuaternion(q).add(P);
+    const t = T.clone().sub(P).applyQuaternion(q).add(P);
+    C.copy(c); T.copy(t);
+    this.camera.lookAt(T);
+    this.camera.updateMatrixWorld();
+  }
+
+  private readonly onTurnDown = (ev: PointerEvent): void => {
+    if (ev.pointerType === 'touch') {
+      this.touchIds.add(ev.pointerId);
+      if (this.touchIds.size > 1) { this.turn = null; this.spin[0] = 0; this.spin[1] = 0; return; }
+    } else if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    this.cancelFlight();
+    this.turn = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+    this.spin[0] = 0; this.spin[1] = 0;
+  };
+
+  private readonly onTurnMove = (ev: PointerEvent): void => {
+    const t = this.turn;
+    if (!t || ev.pointerId !== t.id) return;
+    const k = (2 * Math.PI * 0.7) / Math.max(1, this.renderer.domElement.clientHeight);
+    const yaw = -(ev.clientX - t.x) * k, pitch = -(ev.clientY - t.y) * k;
+    t.x = ev.clientX; t.y = ev.clientY;
+    this.spin[0] = yaw; this.spin[1] = pitch;
+    this.lastTurnMove = performance.now();
+    this.rotateRigid(yaw, pitch);
+    this.controls.update();
+    this.markMotion();
+  };
+
+  private readonly onTurnUp = (ev: PointerEvent): void => {
+    this.touchIds.delete(ev.pointerId);
+    if (this.turn && ev.pointerId === this.turn.id) {
+      this.turn = null;
+      if (performance.now() - this.lastTurnMove > 70) { this.spin[0] = 0; this.spin[1] = 0; }
+    }
+  };
+
+  /** A little glide after you let go of the mouse or your finger. */
+  private spinStep(): boolean {
+    if (this.turn || this.flying || (Math.abs(this.spin[0]) < 1e-4 && Math.abs(this.spin[1]) < 1e-4)) return false;
+    this.rotateRigid(this.spin[0], this.spin[1]);
+    this.spin[0] *= 0.9; this.spin[1] *= 0.9;
+    this.controls.update();
+    this.markMotion();
+    return true;
+  }
+
+  /** Z up, S down, Q left, D right (the picture moves smoothly), A zoom in, E zoom out, the arrow keys turn the model in its place. Speeds ease in and out. */
   private applyKeys(dt: number): boolean {
     const has = (n: string): boolean => this.keysDown.has(n);
     const want = [(has('d') ? 1 : 0) - (has('q') ? 1 : 0), (has('z') ? 1 : 0) - (has('s') ? 1 : 0), (has('e') ? 1 : 0) - (has('a') ? 1 : 0),
@@ -65,14 +125,9 @@ const KEY_MEMBERS = String.raw`  private readonly keysDown = new Set<string>();
       if (want[i] === 0 && Math.abs(this.keyVel[i]) < 0.003) this.keyVel[i] = 0; else busy = true;
     }
     if (!busy || this.flying) return false;
+    if (this.keyVel[3] !== 0 || this.keyVel[4] !== 0) this.rotateRigid(this.keyVel[3] * 1.4 * sdt, -this.keyVel[4] * 1.2 * sdt);
     const target = this.controls.target, cam = this.camera.position;
     const offset = cam.clone().sub(target);
-    if (this.keyVel[3] !== 0 || this.keyVel[4] !== 0) {
-      const sph = new THREE.Spherical().setFromVector3(offset);
-      sph.theta += this.keyVel[3] * 1.4 * sdt;
-      sph.phi = Math.min(Math.PI - 0.05, Math.max(0.05, sph.phi - this.keyVel[4] * 1.2 * sdt));
-      offset.setFromSpherical(sph);
-    }
     if (this.keyVel[2] !== 0) {
       const len = Math.min(this.controls.maxDistance, Math.max(this.controls.minDistance, offset.length() * Math.exp(this.keyVel[2] * 1.3 * sdt)));
       offset.setLength(len);
@@ -93,7 +148,7 @@ const KEY_MEMBERS = String.raw`  private readonly keysDown = new Set<string>();
     return true;
   }
 
-  /** The point you turn around cannot wander away from the body (panning with the pads, keys or mouse used to drag it into empty space, so turning swung the model around). */
+  /** The point the picture is centred on cannot wander away from the body (panning with the pads, keys or mouse used to drag it into empty space). */
   private clampTarget(): void {
     if (this.flying) return;
     const t = this.controls.target;
@@ -102,23 +157,6 @@ const KEY_MEMBERS = String.raw`  private readonly keysDown = new Set<string>();
     if (dx * dx + dy * dy + dz * dz < 1e-10) return;
     t.set(nx, ny, nz);
     this.camera.position.x += dx; this.camera.position.y += dy; this.camera.position.z += dz;
-  }
-
-  /** The pads call this: for a moment the turn point glides back to the centre of what you look at. */
-  private markTurning(): void { this.turnUntil = performance.now() + 300; }
-
-  /** While you turn (mouse, touch, arrow keys, pads) the turn point glides to the centre of the body or of the structure you look at, so the model turns in its place instead of circling. */
-  private recentreStep(): void {
-    if (this.flying) return;
-    const turning = (this.controls as unknown as { state: number }).state === 0 || performance.now() < this.turnUntil || this.keyVel[3] !== 0 || this.keyVel[4] !== 0;
-    if (!turning) return;
-    const t = this.controls.target, p = this.pivot;
-    const dx = p.x - t.x, dy = p.y - t.y, dz = p.z - t.z;
-    if (dx * dx + dy * dy + dz * dz < 1e-8) return;
-    const k = 0.2;
-    t.x += dx * k; t.y += dy * k; t.z += dz * k;
-    this.camera.position.x += dx * k; this.camera.position.y += dy * k; this.camera.position.z += dz * k;
-    this.invalidate();
   }
 
   /** A landmark sphere is shown only on the side of its structure that faces the camera. */
@@ -205,15 +243,15 @@ const PATCHES = [
   { file: ENGINE, marker: "e.layer === 'muscles' ? THREE.DoubleSide", find: 'const side = this.tools.clipEnabled ? THREE.DoubleSide : THREE.FrontSide;', replace: "const side = this.tools.clipEnabled || e.layer === 'muscles' ? THREE.DoubleSide : THREE.FrontSide;" },
   { file: ENGINE, marker: '0xece8df', find: '{ dark: 0x1a1d22, light: 0xe8eaed }', replace: '{ dark: 0x131822, light: 0xece8df }' },
   { file: ENGINE, marker: '0xece8df', find: '{ dark: 0x1b1e1e, light: 0xeeede9 }', replace: '{ dark: 0x131822, light: 0xece8df }' },
-  // keys, spheres, adaptive resolution
+  // keys, turning, spheres, adaptive resolution
   { file: ENGINE, marker: 'private applyKeys(', find: '  private readonly onMouseButtons = ', replace: KEY_MEMBERS },
-  { file: ENGINE, marker: 'this.onKeyUp', find: "    window.addEventListener('keydown', this.onKeyDown);", replace: L("    window.addEventListener('keydown', this.onKeyDown);", "    window.addEventListener('keyup', this.onKeyUp);", "    window.addEventListener('blur', this.onBlur);") },
+  { file: ENGINE, marker: 'this.onKeyUp', find: "    window.addEventListener('keydown', this.onKeyDown);", replace: L("    window.addEventListener('keydown', this.onKeyDown);", "    window.addEventListener('keyup', this.onKeyUp);", "    window.addEventListener('blur', this.onBlur);", "    el.addEventListener('pointerdown', this.onTurnDown);", "    el.addEventListener('pointermove', this.onTurnMove);", "    el.addEventListener('pointerup', this.onTurnUp);", "    el.addEventListener('pointercancel', this.onTurnUp);") },
   { file: ENGINE, marker: "removeEventListener('keyup'", find: "    window.removeEventListener('keydown', this.onKeyDown);", replace: L("    window.removeEventListener('keydown', this.onKeyDown);", "    window.removeEventListener('keyup', this.onKeyUp);", "    window.removeEventListener('blur', this.onBlur);") },
   { file: ENGINE, marker: 'this.setKey(ev.key, true)', find: "    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;\n    if (ev.altKey && ev.key === 'ArrowLeft')", replace: L("    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;", "    if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && (ev.target === document.body || ev.target instanceof HTMLCanvasElement) && this.setKey(ev.key, true)) { ev.preventDefault(); return; }", "    if (ev.altKey && ev.key === 'ArrowLeft')") },
-  { file: ENGINE, marker: 'this.applyKeys(dt)', find: '    let springsActive = false;', replace: L('    if (this.applyKeys(dt)) active = true;', '    this.recentreStep();', '    this.clampTarget();', '    let springsActive = false;') },
+  { file: ENGINE, marker: 'this.applyKeys(dt)', find: '    let springsActive = false;', replace: L('    if (this.applyKeys(dt)) active = true;', '    if (this.spinStep()) active = true;', '    this.clampTarget();', '    let springsActive = false;') },
   { file: ENGINE, marker: 'this.pivot.copy(target)', find: '    const c = this.camera.position, t = this.controls.target;\n    this.camPos.snap([c.x, c.y, c.z]);', replace: L('    const c = this.camera.position, t = this.controls.target;', '    if (target.distanceToSquared(t) > 1e-8) this.pivot.copy(target);', '    this.camPos.snap([c.x, c.y, c.z]);') },
   { file: ENGINE, marker: 'this.pivot.set(target[0]', find: '    this.camera.position.set(pos[0], pos[1], pos[2]);\n    this.controls.target.set(target[0], target[1], target[2]);', replace: L('    { const ct = this.controls.target; if (Math.abs(target[0] - ct.x) + Math.abs(target[1] - ct.y) + Math.abs(target[2] - ct.z) > 1e-4) this.pivot.set(target[0], target[1], target[2]); }', '    this.camera.position.set(pos[0], pos[1], pos[2]);', '    this.controls.target.set(target[0], target[1], target[2]);') },
-  { file: ENGINE, marker: 'zoomToCursor = false', find: 'this.controls.zoomToCursor = true;', replace: 'this.controls.zoomToCursor = false;' },
+  { file: ENGINE, marker: 'enableRotate = false', find: 'this.controls.zoomToCursor = true;', replace: L('this.controls.zoomToCursor = false;', '    this.controls.enableRotate = false; // turning is done by the engine itself (rotateRigid), around the centre of what you look at') },
   { file: ENGINE, marker: 'this.activeMarker !== m.key', find: "      m.mesh.visible = vis;\n      if (!vis) continue;\n      m.mesh.getWorldPosition(this.tmpV);", replace: L("      m.mesh.visible = vis;", "      if (!vis) continue;", "      m.mesh.getWorldPosition(this.tmpV);", "      if ((this.activeMarker && this.activeMarker !== m.key) || (e && !this.markerFacing(this.tmpV, e))) { m.mesh.visible = false; continue; }") },
   { file: ENGINE, marker: 'this.activeMarker = this.activeMarker === ', find: "    const hit = this.pick(ev.clientX, ev.clientY);\n    if (hit.marker) { this.setFocus({ kind: 'structure', id: hit.marker.entryId }, { detail: true }); return; }", replace: L("    const hit = this.pick(ev.clientX, ev.clientY);", "    if (!hit.marker && this.activeMarker) { this.activeMarker = null; this.labelsDirty = true; this.invalidate(); }", "    if (hit.marker) { this.activeMarker = this.activeMarker === hit.marker.key ? null : hit.marker.key; this.labelsDirty = true; this.invalidate(); this.setFocus({ kind: 'structure', id: hit.marker.entryId }, { detail: true }); return; }") },
   { file: ENGINE, marker: 'this.dynScale);', find: 'return Math.max(0.5, Math.min(want, cap));', replace: 'return Math.max(0.5, Math.min(want, cap) * this.dynScale);' },
