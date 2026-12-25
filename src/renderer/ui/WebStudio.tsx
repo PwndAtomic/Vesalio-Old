@@ -56,16 +56,16 @@ function Tips() {
 
 export function WebStudio({ lang }: { lang: Lang; engine: ViewerEngine; vs: ViewerState | null }) {
   const nl = lang === 'nl';
-  const [hint, setHint] = useState<boolean>(() => { try { return localStorage.getItem('osteo.webHint') !== '2'; } catch { return false; } });
-  const dismiss = (): void => { setHint(false); try { localStorage.setItem('osteo.webHint', '2'); } catch { /* no storage */ } };
+  const [hint, setHint] = useState<boolean>(() => { try { return localStorage.getItem('osteo.webHint') !== '3'; } catch { return false; } });
+  const dismiss = (): void => { setHint(false); try { localStorage.setItem('osteo.webHint', '3'); } catch { /* no storage */ } };
   return (
     <>
       <Tips />
       {hint && (
         <div className="web-hint" role="note">
           <h4>{nl ? 'Besturing' : 'Controls'}</h4>
-          <p><b>{nl ? 'Slepen' : 'Drag'}</b> {nl ? 'draait' : 'turns'} · <b>{nl ? 'Scrollen' : 'Scroll'}</b> {nl ? 'zoomt' : 'zooms'} · <b>{nl ? 'Rechts slepen' : 'Right-drag'}</b> {nl ? 'verschuift' : 'pans'} · <b>{nl ? 'Klik' : 'Click'}</b> {nl ? 'selecteert' : 'selects'}</p>
-          <p><b>{nl ? 'Pijltjes' : 'Arrows'}</b> {nl ? 'verschuiven' : 'move'} · <b>Shift + {nl ? 'pijltjes' : 'arrows'}</b> {nl ? 'draaien' : 'turn'} · <b>+ / −</b> {nl ? 'zoomen' : 'zoom'} · <b>Home</b> {nl ? 'hele lichaam' : 'whole body'}</p>
+          <p><b>{nl ? 'Slepen' : 'Drag'}</b> {nl ? 'draait het model op zijn plek' : 'turns the model in its place'} · <b>{nl ? 'Scrollen' : 'Scroll'}</b> {nl ? 'zoomt' : 'zooms'} · <b>{nl ? 'Rechts slepen' : 'Right-drag'}</b> {nl ? 'verschuift' : 'pans'} · <b>{nl ? 'Klik' : 'Click'}</b> {nl ? 'selecteert' : 'selects'}</p>
+          <p><b>{nl ? 'Pijltjes' : 'Arrows'}</b> {nl ? 'draaien' : 'turn'} · <b>Z Q S D</b> {nl ? 'verschuiven' : 'move'} · <b>A / E</b> {nl ? 'zoomen' : 'zoom'} · <b>Home</b> {nl ? 'hele lichaam' : 'whole body'}</p>
           <p>{nl ? 'Links: panelen, zoeken, leren, quiz, instellingen en Over. Rechts: kijkrichting met kompas, verschuiven, draaien en weergave.' : 'Left: panels, search, learn, quiz, settings and About. Right: view direction with compass, move, turn and display.'}</p>
           <button className="primary" onClick={dismiss}>{nl ? 'Begrepen' : 'Got it'}</button>
         </div>
