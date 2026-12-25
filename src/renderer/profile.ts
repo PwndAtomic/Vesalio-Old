@@ -1,21 +1,23 @@
-// Your name and anonymous statistics, for the site and the apps (same code).
-// - The name is kept on this device only (localStorage) and is never sent anywhere.
-// - Statistics: while the page or app is open it tells the statistics service (osteoatlas-stats) that a session is alive. It sends only a random code that exists in memory
-//   for this session, the platform (web, ios, android, desktop), the language, the version number, and nothing else: no name, no address, no device number.
-//   The service forgets the code 2.5 minutes after the last sign. The country is worked out by the network and only counted. The switch below turns it off.
+// Your profile, for the site and the apps (same code).
+// - The name, the daily goal and everything in your overview stay on this device (localStorage) and are never sent anywhere.
+// - Anonymous statistics: while the page or app is open it tells the statistics service (osteoatlas-stats) that a session is alive. It sends only a random code that exists in memory
+//   for this session, the platform (web, ios, android, desktop), the language and the version number: no name, no address, no device number.
+//   The service forgets the code 2.5 minutes after the last sign. The country is worked out by the network and only counted. Settings, Profile has the switch.
+// The settings page (ui/ProfileSection.tsx) uses the functions at the bottom.
 
 const STATS_URL = 'https://osteoatlas-stats.pwndatomic.workers.dev';
 const VERSION = '1.7.0';
 const K_NAME = 'osteo.profile.name';
 const K_STATS = 'osteo.profile.stats'; // '0' = off
-const K_ASKED = 'osteo.profile.asked';
+const K_NOTICE = 'osteo.profile.notice';
+const K_GOAL = 'osteo.profile.goal';
 const BEAT_MS = 90000;
 
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* storage not available */ } };
 const erase = (k: string): void => { try { localStorage.removeItem(k); } catch { /* storage not available */ } };
 
-const nl = (): boolean => (navigator.language || 'en').toLowerCase().startsWith('nl');
+const nl = (): boolean => (document.documentElement.lang || navigator.language || 'en').toLowerCase().startsWith('nl');
 const T = (a: string, b: string): string => (nl() ? a : b);
 
 function platform(): 'web' | 'ios' | 'android' | 'desktop' {
@@ -36,7 +38,7 @@ let sid = '';
 let timer = 0;
 let started = false;
 
-function statsOn(): boolean { return read(K_STATS) !== '0'; }
+export function statsEnabled(): boolean { return read(K_STATS) !== '0'; }
 
 function send(first: boolean): void {
   if (!sid) sid = randomCode();
@@ -60,142 +62,103 @@ function stopStats(): void {
 }
 
 function startStats(): void {
-  if (started || !statsOn()) return;
+  if (started || !statsEnabled()) return;
   started = true;
   send(true);
   timer = window.setInterval(() => { if (document.visibilityState === 'visible') send(false); }, BEAT_MS);
 }
 
-// ---------------------------------------------------------------- dialog and chip
+// ---------------------------------------------------------------- what Settings, Profile uses
 
-const CSS = `
-.osp-chip{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);left:50%;transform:translateX(-50%);z-index:1500;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 12px;font:600 12px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif;color:#e8edf5;background:rgba(27,34,48,.72);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.28);cursor:pointer;opacity:.82;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.osp-chip:hover,.osp-chip:focus-visible{opacity:1}
-html[data-theme=light] .osp-chip{color:#2b2a27;background:rgba(255,250,240,.82);border-color:rgba(0,0,0,.14)}
-.osp-back{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;background:rgba(10,14,22,.55);padding:16px}
-.osp-card{width:min(420px,100%);border-radius:18px;padding:20px;color:#e8edf5;background:#1b2230;border:1px solid #2a3446;box-shadow:0 18px 50px rgba(0,0,0,.45);font:14px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
-html[data-theme=light] .osp-card{color:#2b2a27;background:#fffaf0;border-color:#e3d9c6}
-.osp-card h2{margin:0 0 6px;font-size:18px}
-.osp-card p{margin:0 0 12px;opacity:.85}
-.osp-card input[type=text]{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #3a475e;background:rgba(255,255,255,.06);color:inherit;font:inherit}
-html[data-theme=light] .osp-card input[type=text]{border-color:#cdbfa6;background:#fff}
-.osp-row{display:flex;gap:10px;align-items:flex-start;margin:14px 0}
-.osp-row input{margin-top:4px}
-.osp-small{font-size:12px;opacity:.75}
-.osp-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
-.osp-btns button{border:0;border-radius:10px;padding:9px 16px;font:600 14px system-ui,sans-serif;cursor:pointer;color:inherit;background:rgba(127,127,127,.22)}
-.osp-btns button.osp-main{background:#59d2e0;color:#0b1220}
-`;
+export function getName(): string { return read(K_NAME) || ''; }
 
-let chip: HTMLButtonElement | null = null;
-
-function ensureCss(): void {
-  if (document.getElementById('osp-css')) return;
-  const s = document.createElement('style');
-  s.id = 'osp-css';
-  s.textContent = CSS;
-  document.head.appendChild(s);
+export function setName(name: string): void {
+  const clean = name.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40);
+  if (clean) write(K_NAME, clean); else erase(K_NAME);
+  applyTitle();
 }
 
-function refreshChip(): void {
-  ensureCss();
-  if (!chip) {
-    chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'osp-chip';
-    chip.addEventListener('click', () => openProfile());
-    document.body.appendChild(chip);
-  }
-  const name = read(K_NAME);
-  chip.textContent = name ? T('Hallo, ', 'Hello, ') + name : T('Profiel', 'Profile');
-  chip.setAttribute('aria-label', T('Profiel en privacy openen', 'Open profile and privacy'));
+export function setStatsEnabled(on: boolean): void {
+  write(K_NOTICE, '1');
+  if (on) { erase(K_STATS); startStats(); } else { write(K_STATS, '0'); stopStats(); }
 }
 
-function openProfile(firstRun = false): void {
-  ensureCss();
-  if (document.querySelector('.osp-back')) return;
-  const back = document.createElement('div');
-  back.className = 'osp-back';
-  const card = document.createElement('form');
-  card.className = 'osp-card';
-  card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-modal', 'true');
+export function getGoal(): number {
+  const n = Number(read(K_GOAL));
+  return Number.isFinite(n) && n >= 1 && n <= 200 ? Math.round(n) : 5;
+}
 
-  const h = document.createElement('h2');
-  h.textContent = firstRun ? T('Welkom bij OsteoAtlas', 'Welcome to OsteoAtlas') : T('Profiel en privacy', 'Profile and privacy');
-  const p = document.createElement('p');
-  p.textContent = T('Hoe mogen we je noemen? Dat is optioneel. Je naam blijft op dit toestel en wordt nergens naartoe gestuurd.', 'What should we call you? This is optional. Your name stays on this device and is never sent anywhere.');
-  const input = document.createElement('input');
-  input.type = 'text';
-  input.maxLength = 40;
-  input.autocomplete = 'off';
-  input.placeholder = T('Je naam', 'Your name');
-  input.value = read(K_NAME) || '';
-  input.setAttribute('aria-label', T('Je naam', 'Your name'));
+export function setGoal(n: number): void {
+  write(K_GOAL, String(Math.min(200, Math.max(1, Math.round(n) || 5))));
+}
 
-  const row = document.createElement('label');
-  row.className = 'osp-row';
-  const box = document.createElement('input');
-  box.type = 'checkbox';
-  box.checked = statsOn();
-  const txt = document.createElement('span');
-  txt.textContent = T('Anonieme gebruiksstatistieken delen. Alleen tellers voor het aantal gebruikers nu en in totaal, platform, taal, versie en land. Geen naam, geen adres, geen apparaatnummer.', 'Share anonymous usage statistics. Only counters for the number of users now and in total, platform, language, version and country. No name, no address, no device number.');
-  row.appendChild(box);
-  row.appendChild(txt);
-  const small = document.createElement('div');
-  small.className = 'osp-small';
-  small.textContent = T('Je kunt dit altijd weer wijzigen door op de knop bovenaan te tikken.', 'You can change this at any time with the button at the top.');
+export interface Overview { learned: number; today: number; streak: number; best: number; favourites: number; recent: number }
 
-  const btns = document.createElement('div');
-  btns.className = 'osp-btns';
-  const close = (): void => { back.remove(); };
-  const save = document.createElement('button');
-  save.type = 'submit';
-  save.className = 'osp-main';
-  save.textContent = T('Opslaan', 'Save');
-  const skip = document.createElement('button');
-  skip.type = 'button';
-  skip.textContent = firstRun ? T('Overslaan', 'Skip') : T('Sluiten', 'Close');
-  btns.appendChild(skip);
-  if (!firstRun && read(K_NAME)) {
-    const clear = document.createElement('button');
-    clear.type = 'button';
-    clear.textContent = T('Naam wissen', 'Remove name');
-    clear.addEventListener('click', () => { erase(K_NAME); input.value = ''; refreshChip(); });
-    btns.appendChild(clear);
-  }
-  btns.appendChild(save);
+const dayKey = (ms: number): string => { const d = new Date(ms); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 
-  const finish = (store: boolean): void => {
-    write(K_ASKED, '1');
-    if (store) {
-      const name = input.value.trim().slice(0, 40);
-      if (name) write(K_NAME, name); else erase(K_NAME);
-      if (box.checked) erase(K_STATS); else write(K_STATS, '0');
+/** Your own numbers, worked out on this device from your saved progress: structures learned, learned today, days in a row, favourites. */
+export function readOverview(): Overview {
+  const out: Overview = { learned: 0, today: 0, streak: 0, best: 0, favourites: 0, recent: 0 };
+  try {
+    const raw = JSON.parse(read('osteo.progress') || 'null') as { learned?: Record<string, number>; favorites?: string[]; recent?: string[] } | null;
+    if (!raw) return out;
+    const times = Object.values(raw.learned || {}).filter((v) => typeof v === 'number');
+    out.learned = times.length;
+    out.favourites = (raw.favorites || []).length;
+    out.recent = (raw.recent || []).length;
+    const days = new Set(times.map(dayKey));
+    out.today = times.filter((v) => dayKey(v) === dayKey(Date.now())).length;
+    let cursor = Date.now();
+    if (!days.has(dayKey(cursor))) cursor -= 86400000;
+    while (days.has(dayKey(cursor))) { out.streak++; cursor -= 86400000; }
+    const sorted = [...days].map((k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }).sort((a, b) => a - b);
+    let run = 0;
+    for (let i = 0; i < sorted.length; i++) {
+      run = i > 0 && Math.round((sorted[i] - sorted[i - 1]) / 86400000) === 1 ? run + 1 : 1;
+      if (run > out.best) out.best = run;
     }
-    refreshChip();
-    close();
-    if (statsOn()) startStats(); else stopStats();
-  };
-  card.addEventListener('submit', (e) => { e.preventDefault(); finish(true); });
-  skip.addEventListener('click', () => finish(false));
-  back.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); finish(false); } });
-  back.addEventListener('pointerdown', (e) => { if (e.target === back) finish(false); });
+  } catch { /* unreadable progress: all zeros */ }
+  return out;
+}
 
-  card.append(h, p, input, row, small, btns);
-  back.appendChild(card);
-  document.body.appendChild(back);
-  window.setTimeout(() => input.focus(), 50);
+// ---------------------------------------------------------------- start
+
+function applyTitle(): void {
+  const name = getName();
+  document.title = name ? 'OsteoAtlas \u00b7 ' + name : 'OsteoAtlas';
+}
+
+/** One quiet notice, shown once, before the first sign of life is sent. */
+function showNotice(): void {
+  if (!document.getElementById('osp-css')) {
+    const s = document.createElement('style');
+    s.id = 'osp-css';
+    s.textContent = '.osp-note{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);z-index:2000;display:flex;gap:12px;align-items:center;max-width:min(560px,calc(100vw - 24px));padding:10px 14px;border-radius:14px;border:1px solid #2a3446;background:#1b2230;color:#e8edf5;box-shadow:0 10px 30px rgba(0,0,0,.4);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}html[data-theme=light] .osp-note{background:#fffaf0;color:#2b2a27;border-color:#e3d9c6}.osp-note button{border:0;border-radius:9px;padding:7px 14px;font:600 13px system-ui,sans-serif;cursor:pointer;background:#59d2e0;color:#0b1220;flex:none}';
+    document.head.appendChild(s);
+  }
+  const box = document.createElement('div');
+  box.className = 'osp-note';
+  box.setAttribute('role', 'status');
+  const msg = document.createElement('span');
+  msg.textContent = T('OsteoAtlas telt anoniem hoeveel mensen de app gebruiken (alleen tellers, geen naam of adres). Uitzetten kan bij Instellingen, Profiel.', 'OsteoAtlas counts anonymously how many people use the app (counters only, no name or address). You can turn it off in Settings, Profile.');
+  const ok = document.createElement('button');
+  ok.type = 'button';
+  ok.textContent = 'OK';
+  let done = false;
+  const close = (): void => { if (done) return; done = true; box.remove(); write(K_NOTICE, '1'); startStats(); };
+  ok.addEventListener('click', close);
+  box.append(msg, ok);
+  document.body.appendChild(box);
+  window.setTimeout(close, 20000);
 }
 
 export function startProfile(): void {
+  applyTitle();
   const go = (): void => {
-    refreshChip();
-    if (read(K_ASKED) === '1') startStats();
-    else window.setTimeout(() => openProfile(true), 700);
+    if (!statsEnabled()) { write(K_NOTICE, '1'); return; }
+    if (read(K_NOTICE) === '1') startStats(); else window.setTimeout(showNotice, 1500);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
   else go();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && started) send(false); });
-  (window as unknown as { osteoProfile: { open: () => void } }).osteoProfile = { open: () => openProfile() };
 }

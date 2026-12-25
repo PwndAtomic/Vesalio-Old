@@ -20,6 +20,7 @@ import './scripts/ios-patch16.mjs'; // tissue colours of Live Anatomy Atlas, sma
 import './scripts/ios-patch17.mjs'; // atlas views with anatomical directions, source line, credits
 import './scripts/ios-patch18.mjs'; // Lescursus under Leren, content policy for Anatomy Standard, the camera rig
 import './scripts/ios-patch20.mjs'; // content policy: the anonymous statistics service
+import './scripts/ios-patch21.mjs'; // Settings, Profile
 
 // iPhone build: the same renderer, built for Safari and written to www/ (Capacitor's web folder).
 export default defineConfig({
