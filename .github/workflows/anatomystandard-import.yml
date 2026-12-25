@@ -23,7 +23,7 @@ jobs:
         run: node scripts/anatomystandard-import.mjs
       - name: Save the result in the repository
         run: |
-          git config user.name "osteoatlas-import"
+          git config user.name "vesalio-import"
           git config user.email "import@users.noreply.github.com"
           git add data-as
           git commit -m "Anatomy Standard import (private study, CC BY-NC 4.0)" || { echo "nothing new"; exit 0; }

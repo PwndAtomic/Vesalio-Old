@@ -29,7 +29,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Save them in the repository
         run: |
-          git config user.name "osteoatlas-licences"
+          git config user.name "vesalio-licences"
           git config user.email "licences@users.noreply.github.com"
           git add -f LICENSES
           git commit -m "Licence texts" || { echo "nothing new"; exit 0; }
