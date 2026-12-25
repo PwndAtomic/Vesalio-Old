@@ -1,23 +1,13 @@
-// Settings, Progress and privacy: a daily goal, your own overview and the statistics switch with a connection test. Everything here stays on this device, except the anonymous counters the switch controls.
+// Settings, Progress and privacy: a daily goal, your own overview and the statistics switch. Everything here stays on this device, except the anonymous counters the switch controls.
 import { useState } from 'react';
-import { getGoal, getStatus, readOverview, setGoal, setStatsEnabled, statsEnabled, testNow, type StatsStatus } from '../profile';
+import { getGoal, readOverview, setGoal, setStatsEnabled, statsEnabled } from '../profile';
 import '../profile.css';
-
-function statusText(nl: boolean, s: StatsStatus): string {
-  if (s.code === -1) return nl ? 'Nog geen bericht verstuurd.' : 'No message sent yet.';
-  const time = new Date(s.at).toLocaleTimeString(nl ? 'nl-NL' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  if (s.ok) return (nl ? 'Verbonden (HTTP ' : 'Connected (HTTP ') + s.code + ') ' + time;
-  if (s.code === 0) return (nl ? 'Geen verbinding of geblokkeerd ' : 'No connection or blocked ') + time;
-  return (nl ? 'Geweigerd (HTTP ' : 'Refused (HTTP ') + s.code + ') ' + time;
-}
 
 export function ProfileSection({ lang }: { lang: string }) {
   const nl = lang === 'nl';
   const [stats, setStats] = useState(statsEnabled());
   const [goal, setGoalState] = useState(getGoal());
   const [ov] = useState(readOverview);
-  const [st, setSt] = useState<StatsStatus>(getStatus());
-  const [busy, setBusy] = useState(false);
   const shownGoal = Math.max(1, goal || 1);
   const pct = Math.min(100, Math.round((ov.today / shownGoal) * 100));
 
@@ -39,14 +29,8 @@ export function ProfileSection({ lang }: { lang: string }) {
           onChange={(e) => { const n = Number(e.target.value); setGoalState(n); if (n >= 1) setGoal(n); }} />
       </div>
       <label className="form-row"><span>{nl ? 'Anonieme statistieken delen' : 'Share anonymous statistics'}</span>
-        <input type="checkbox" checked={stats} onChange={(e) => { setStats(e.target.checked); setStatsEnabled(e.target.checked); setSt(getStatus()); }} />
+        <input type="checkbox" checked={stats} onChange={(e) => { setStats(e.target.checked); setStatsEnabled(e.target.checked); }} />
       </label>
-      <p className="muted small">{nl ? 'Alleen tellers en grove klassen: aantal gebruikers, platform, schermsoort, thema, taal, versie, browser, land en provincie. Geen naam, geen adres, geen apparaatnummer. Doel en voortgang blijven op dit toestel.' : 'Only counters and coarse classes: number of users, platform, kind of screen, theme, language, version, browser, country and province. No name, no address, no device number. Your goal and progress stay on this device.'}</p>
-      {stats && (
-        <div className="form-row"><span className="prof-status">{statusText(nl, st)}</span>
-          <button className="chip" disabled={busy} onClick={() => { setBusy(true); void testNow().then((s) => { setSt({ ...s }); setBusy(false); }); }}>{nl ? 'Verbinding testen' : 'Test connection'}</button>
-        </div>
-      )}
     </section>
   );
 }
