@@ -1,0 +1,175 @@
+name: Release
+
+# Builds the Windows app (EXE), the iPhone app (IPA, unsigned) and the Android app (APK) and attaches them to a new GitHub Release.
+# Starts by itself when .release/request.txt changes, or by hand (Actions > Release > Run workflow).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.release/request.txt'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install the project
+        run: npm install --no-audit --no-fund
+      - name: Icon, legal texts and decoders
+        run: |
+          node scripts/generate-icon.mjs
+          node scripts/generate-legal.mjs
+          node scripts/copy-decoders.mjs
+      - name: Build the app
+        run: |
+          node scripts/build-main.mjs
+          npx vite build
+      - name: Package the installer and the portable app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis portable --x64 --config electron-builder.config.cjs --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: file-exe
+          path: |
+            release/*.exe
+          if-no-files-found: error
+
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Accept the Android SDK licences
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SM=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)
+          if [ -n "$SM" ]; then yes | "$SM" --licenses > /dev/null || true; fi
+      - name: Install the project
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Install Capacitor (Android wrapper)
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund @capacitor/core@8.7.2 @capacitor/cli@8.7.2 @capacitor/android@8.7.2
+      - name: Build the web part, copy data and models
+        run: node scripts/ios-prepare.mjs
+      - name: Android settings in the Capacitor config
+        run: |
+          node -e "const fs=require('fs');const f='capacitor.config.json';const c=JSON.parse(fs.readFileSync(f,'utf8'));c.android={...(c.android||{}),backgroundColor:'#1a1d22'};fs.writeFileSync(f,JSON.stringify(c,null,2));"
+      - name: Create the Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Adapt to the device (rotation, memory, safe areas)
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          perl -0pi -e 's/(android:name="\.MainActivity")/$1\n            android:screenOrientation="fullSensor"/; s/<application/<application\n        android:largeHeap="true"/' "$M"
+          echo "org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8" >> android/gradle.properties
+          find android/app/src/main/assets/public -type f \( -name '*.css' -o -name '*.html' -o -name '*.js' \) -print0 | xargs -0 perl -pi -e 's/env\(safe-area-inset-(top|bottom|left|right)(?:\s*,\s*0px)?\)/var(--safe-area-inset-$1, env(safe-area-inset-$1, 0px))/g'
+      - name: Build the APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Name the APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/Vesalio.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: file-apk
+          path: out/Vesalio.apk
+          if-no-files-found: error
+
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install the project
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Install Capacitor (iOS wrapper)
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund @capacitor/core@8.7.2 @capacitor/cli@8.7.2 @capacitor/ios@8.7.2
+      - name: Build the web part, copy data and models
+        run: node scripts/ios-prepare.mjs
+      - name: Create the iOS project
+        run: |
+          npx cap add ios
+          npx cap sync ios
+      - name: Settings in Info.plist
+        run: |
+          PL=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :CADisableMinimumFrameDurationOnPhone bool true" "$PL" || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PL" || true
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" "$PL" || true
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" "$PL"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations: string UIInterfaceOrientationPortrait" "$PL"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations: string UIInterfaceOrientationLandscapeLeft" "$PL"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations: string UIInterfaceOrientationLandscapeRight" "$PL"
+      - name: Pick the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+      - name: Build the unsigned app
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
+          DEPLOY=""
+          if xcodebuild -showsdks | grep -q "iphoneos26"; then DEPLOY="IPHONEOS_DEPLOYMENT_TARGET=26.0"; fi
+          xcodebuild $TARGET -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath ../../build $DEPLOY \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Pack the IPA
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
+          cd out
+          zip -qry Vesalio.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: file-ipa
+          path: out/Vesalio.ipa
+          if-no-files-found: error
+
+  release:
+    needs: [exe, apk, ipa]
+    if: ${{ always() && (needs.exe.result == 'success' || needs.apk.result == 'success' || needs.ipa.result == 'success') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: file-*
+          path: files
+          merge-multiple: true
+      - name: Show the files
+        run: ls -lh files
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.7.0-build${{ github.run_number }}
+          name: Vesalio 1.7.0 (build ${{ github.run_number }})
+          body: |
+            Vesalio, free 3D human anatomy atlas for study (education only).
+            - Windows: installer and portable EXE
+            - Android: Vesalio.apk (debug-signed, allow installing from this source)
+            - iPhone: Vesalio.ipa (unsigned: sign it yourself, for example with AltStore or Sideloadly)
+          files: files/*
