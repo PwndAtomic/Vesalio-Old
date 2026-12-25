@@ -6,6 +6,7 @@
 // Z/Q/S/D move the picture up, left, down and right, A zooms in, E zooms out (all eased), the arrow keys turn around the model, and the picture resolution adapts to the speed of the computer (never in the High quality level),
 // bones get a softer ivory with a fine sheen, the panel shadows are lighter,
 // below the High level see-through structures use screen-door dithering instead of blending, the floor shadow is a soft texture (the shadow map is for High only),
+// the point you turn around is kept near the body (panning used to drag it into empty space, so turning swung the model around),
 // the label layout (a depth read-back from the graphics card) waits until the camera is still, so turning with the keys stays smooth,
 // and background loading of the other layers waits for a still camera and an idle browser.
 import fs from 'node:fs';
@@ -88,6 +89,17 @@ const KEY_MEMBERS = String.raw`  private readonly keysDown = new Set<string>();
     this.controls.update();
     this.markMotion();
     return true;
+  }
+
+  /** The point you turn around cannot wander away from the body (panning with the pads, keys or mouse used to drag it into empty space, so turning swung the model around). */
+  private clampTarget(): void {
+    if (this.flying) return;
+    const t = this.controls.target;
+    const nx = Math.min(1.2, Math.max(-1.2, t.x)), ny = Math.min(2.4, Math.max(-0.3, t.y)), nz = Math.min(1.2, Math.max(-1.2, t.z));
+    const dx = nx - t.x, dy = ny - t.y, dz = nz - t.z;
+    if (dx * dx + dy * dy + dz * dz < 1e-10) return;
+    t.set(nx, ny, nz);
+    this.camera.position.x += dx; this.camera.position.y += dy; this.camera.position.z += dz;
   }
 
   /** A landmark sphere is shown only on the side of its structure that faces the camera. */
@@ -179,7 +191,7 @@ const PATCHES = [
   { file: ENGINE, marker: 'this.onKeyUp', find: "    window.addEventListener('keydown', this.onKeyDown);", replace: L("    window.addEventListener('keydown', this.onKeyDown);", "    window.addEventListener('keyup', this.onKeyUp);", "    window.addEventListener('blur', this.onBlur);") },
   { file: ENGINE, marker: "removeEventListener('keyup'", find: "    window.removeEventListener('keydown', this.onKeyDown);", replace: L("    window.removeEventListener('keydown', this.onKeyDown);", "    window.removeEventListener('keyup', this.onKeyUp);", "    window.removeEventListener('blur', this.onBlur);") },
   { file: ENGINE, marker: 'this.setKey(ev.key, true)', find: "    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;\n    if (ev.altKey && ev.key === 'ArrowLeft')", replace: L("    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;", "    if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && (ev.target === document.body || ev.target instanceof HTMLCanvasElement) && this.setKey(ev.key, true)) { ev.preventDefault(); return; }", "    if (ev.altKey && ev.key === 'ArrowLeft')") },
-  { file: ENGINE, marker: 'this.applyKeys(dt)', find: '    let springsActive = false;', replace: L('    if (this.applyKeys(dt)) active = true;', '    let springsActive = false;') },
+  { file: ENGINE, marker: 'this.applyKeys(dt)', find: '    let springsActive = false;', replace: L('    if (this.applyKeys(dt)) active = true;', '    this.clampTarget();', '    let springsActive = false;') },
   { file: ENGINE, marker: 'this.activeMarker !== m.key', find: "      m.mesh.visible = vis;\n      if (!vis) continue;\n      m.mesh.getWorldPosition(this.tmpV);", replace: L("      m.mesh.visible = vis;", "      if (!vis) continue;", "      m.mesh.getWorldPosition(this.tmpV);", "      if ((this.activeMarker && this.activeMarker !== m.key) || (e && !this.markerFacing(this.tmpV, e))) { m.mesh.visible = false; continue; }") },
   { file: ENGINE, marker: 'this.activeMarker = this.activeMarker === ', find: "    const hit = this.pick(ev.clientX, ev.clientY);\n    if (hit.marker) { this.setFocus({ kind: 'structure', id: hit.marker.entryId }, { detail: true }); return; }", replace: L("    const hit = this.pick(ev.clientX, ev.clientY);", "    if (!hit.marker && this.activeMarker) { this.activeMarker = null; this.labelsDirty = true; this.invalidate(); }", "    if (hit.marker) { this.activeMarker = this.activeMarker === hit.marker.key ? null : hit.marker.key; this.labelsDirty = true; this.invalidate(); this.setFocus({ kind: 'structure', id: hit.marker.entryId }, { detail: true }); return; }") },
   { file: ENGINE, marker: 'this.dynScale);', find: 'return Math.max(0.5, Math.min(want, cap));', replace: 'return Math.max(0.5, Math.min(want, cap) * this.dynScale);' },
