@@ -1,8 +1,9 @@
 // Eleventh browser patch (PC site only): what you see when you click a structure.
-// The earlier patches leave the engine like this (ios-patch11): the clicked structure at full strength, its region at 30 %, and EVERY other structure of EVERY layer at 13 % ("the rest of the body stays faintly visible").
-// With all layers loaded that is hundreds of half-transparent muscles, nerves and vessels on top of each other: a pink pile with flickering lines where surfaces overlap.
-// Now: the clicked structure at full strength; the parts of its region that lie close to it (within about twice its own size, at least 8 cm) as light ghosts (18 %);
-// of the rest of the body only the skeleton stays faintly visible (13 %), so you still see where you are; the glow on the clicked part is a little over a third as strong.
+// History: the phone patches leave the engine so that, after a first click, the clicked structure is at full strength, its region at 30 % and EVERY other structure at 13 % opacity.
+// On the PC with all layers loaded that is hundreds of half-transparent parts on top of each other: a pink pile with flickering lines. Hiding the rest (previous version of this patch) made the muscles disappear.
+// Now: after a first click NOTHING disappears and nothing is half-transparent. Every visible part stays solid, but is darkened (multiplied colour):
+//   the clicked part (and the members of a joint) at full colour, the parts of its region that lie close to it at 70 %, everything else at 38 %.
+// The clicked part stands out by brightness (and a softer glow), without any see-through layers. A second click on it still shows the part alone (unchanged).
 // The phone build is not changed. This script runs after the other patches, so it searches for the text they leave behind.
 import fs from 'node:fs';
 
@@ -11,14 +12,14 @@ const ENGINE = 'src/renderer/viewer/engine.ts';
 
 const PATCHES = [
   {
-    marker: 'web-patch11: skeleton only',
+    marker: 'web-patch11: the rest stays',
     find: '!this.detailRequested) return 0.13;',
-    replace: "!this.detailRequested) return e.layer === 'skeleton' ? 0.13 : 0; /* web-patch11: skeleton only */",
+    replace: '!this.detailRequested) return 1; /* web-patch11: the rest stays, darkened (web-patch12) */',
   },
   {
     marker: '(web-patch11)',
     find: 'return 0.3; // context dims more so the selected part stands out',
-    replace: 'return 0.18; // context dims more so the selected part stands out (web-patch11)',
+    replace: 'return 1; // the region stays visible, darkened in applyEntry (web-patch11)',
   },
   {
     marker: 'web-patch11: nearby only',
@@ -36,6 +37,18 @@ const PATCHES = [
     marker: 'selected && !fb ? e.glow.value * 0.4',
     find: 'm.emissiveIntensity = e.glow.value;',
     replace: 'm.emissiveIntensity = selected && !fb ? e.glow.value * 0.4 : e.glow.value;',
+  },
+  {
+    marker: 'web-patch12: darken',
+    find: 'm.depthWrite = !(transparent && eff < 0.55);',
+    replace: [
+      'm.depthWrite = !(transparent && eff < 0.55);',
+      '      { // web-patch12: darken',
+      "        const dimK = this.focus.kind === 'structure' && !this.isolatedIds && !this.detailRequested ? (selected || this.selectionMembers.has(e.id) ? 1 : this.contextSet && this.contextSet.has(e.id) ? 0.7 : 0.38) : 1;",
+      '        const bc = (m.userData.baseColor as THREE.Color | undefined) ?? (m.userData.baseColor = m.color.clone());',
+      '        m.color.copy(bc).multiplyScalar(dimK);',
+      '      }',
+    ].join(NL),
   },
 ];
 
