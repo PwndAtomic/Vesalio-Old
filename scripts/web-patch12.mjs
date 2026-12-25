@@ -4,7 +4,8 @@
 //   - a Move button in the right dock: while it is on, dragging a part moves THAT part loose (in the plane facing the camera) instead of turning the view; dragging empty space still turns the view.
 //   - the moves come on top of the Spread slider, so you can pull everything apart first and then place single parts where you want them.
 //   - a button that puts every moved part back.
-//   - the progress of loading all layers is a slim vertical bar in the right dock (src/renderer/loadbar.css hides the wide horizontal bar on the computer layout).
+//   - the progress of loading all layers is a tall vertical bar just left of the right dock, from the bottom to the top of the screen; it is gone when everything is loaded
+//     (src/renderer/loadbar.css hides the wide horizontal bar on the computer layout).
 // Parts are only moved for display (rigid translation, in world coordinates); the models and the data are not changed. Moves are not saved: a reload puts everything back.
 import fs from 'node:fs';
 
@@ -87,18 +88,31 @@ const MOVE_ICON = "  spread: 'M15 3h6v6|M9 21H3v-6|M21 3l-7 7|M3 21l7-7'," + NL 
   "  move: 'M5 9l-3 3 3 3|M9 5l3-3 3 3|M15 19l-3 3-3-3|M19 9l3 3-3 3|M2 12h20|M12 2v20'," + NL +
   "  putback: 'M1 4v6h6|M3.51 15a9 9 0 1 0 2.13-9.36L1 10',";
 
-const CUBE_CARD = '<div className="web-card web-cube-card"><ViewCube lang={lang} engine={engine} /></div>';
-const LOAD_CARD = CUBE_CARD + NL +
-  '        {vs?.preload.active && (() => {' + NL +
-  '          const pct = vs.preload.total > 0 ? Math.round((vs.preload.done / vs.preload.total) * 100) : 0;' + NL +
-  "          const label = (nl ? 'Alle lagen laden' : 'Loading all layers') + ' ' + vs.preload.done + '/' + vs.preload.total;" + NL +
-  '          return (' + NL +
-  '            <div className="web-card web-load" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={label} data-tip={label} title={label}>' + NL +
-  '              <div className="web-load-track"><i style={{ height: pct + "%" }} /></div>' + NL +
-  '              <span>{vs.preload.done}/{vs.preload.total}</span>' + NL +
-  '            </div>' + NL +
-  '          );' + NL +
-  '        })()}';
+const STATE = 'const [pop, setPop] = useState<Pop>(null);' + NL +
+  '  const [moveOn, setMoveOn] = useState(false);' + NL +
+  '  const moveApi = engine as unknown as MoveApi;' + NL +
+  '  const dockRef = useRef<HTMLDivElement>(null);' + NL +
+  '  const [loadRight, setLoadRight] = useState(120);' + NL +
+  '  useEffect(() => {' + NL +
+  '    const measure = (): void => { const r = dockRef.current?.getBoundingClientRect(); if (r) setLoadRight(Math.round(window.innerWidth - r.left + 10)); };' + NL +
+  '    measure();' + NL +
+  '    const t = window.setTimeout(measure, 600);' + NL +
+  "    window.addEventListener('resize', measure);" + NL +
+  "    return () => { window.clearTimeout(t); window.removeEventListener('resize', measure); };" + NL +
+  '  }, [vs?.preload.active]);';
+
+const LOAD_BAR = [
+  '{vs?.preload.active && (() => {',
+  '        const pct = vs.preload.total > 0 ? Math.round((vs.preload.done / vs.preload.total) * 100) : 0;',
+  "        const label = (nl ? 'Alle lagen laden' : 'Loading all layers') + ' ' + vs.preload.done + '/' + vs.preload.total;",
+  '        return (',
+  '          <div className="web-load" style={{ right: loadRight }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={label} title={label}>',
+  '            <i style={{ height: pct + "%" }} />',
+  '          </div>',
+  '        );',
+  '      })()}',
+  '      {pop && t && (',
+].join(NL);
 
 const PATCHES = [
   { file: ENGINE, marker: 'web-patch12 move: drag parts loose', find: 'private selectionMembers = new Set<string>();', replace: ENGINE_CODE },
@@ -106,7 +120,8 @@ const PATCHES = [
   { file: ENGINE, marker: 'this.moveMode && this.hoverId', find: "'pointer' : 'grab';", replace: "'pointer' : (this.moveMode && this.hoverId ? 'move' : 'grab');" },
   { file: EXTRAS, marker: 'type MoveApi', find: 'const ICONS: Record<string, string> = {', replace: 'type MoveApi = { setMoveMode(on: boolean): void; resetMoves(): void };' + NL + 'const ICONS: Record<string, string> = {' },
   { file: EXTRAS, marker: "putback: 'M1 4v6h6", find: "  spread: 'M15 3h6v6|M9 21H3v-6|M21 3l-7 7|M3 21l7-7',", replace: MOVE_ICON },
-  { file: EXTRAS, marker: 'const [moveOn, setMoveOn]', find: 'const [pop, setPop] = useState<Pop>(null);', replace: 'const [pop, setPop] = useState<Pop>(null);' + NL + '  const [moveOn, setMoveOn] = useState(false);' + NL + '  const moveApi = engine as unknown as MoveApi;' },
+  { file: EXTRAS, marker: 'const [moveOn, setMoveOn]', find: 'const [pop, setPop] = useState<Pop>(null);', replace: STATE },
+  { file: EXTRAS, marker: 'ref={dockRef}', find: '<div className="web-right" aria-label={nl ? \'Besturing\' : \'Controls\'}>', replace: '<div className="web-right" ref={dockRef} aria-label={nl ? \'Besturing\' : \'Controls\'}>' },
   {
     file: EXTRAS, marker: "D('move',",
     find: "{D('back', nl ? 'Vorige weergave' : 'Previous view'",
@@ -115,7 +130,7 @@ const PATCHES = [
       "            {D('back', nl ? 'Vorige weergave' : 'Previous view'",
   },
   { file: EXTRAS, marker: "import '../loadbar.css';", find: "import '../web4.css';", replace: "import '../web4.css';" + NL + "import '../loadbar.css';" },
-  { file: EXTRAS, marker: 'web-card web-load', find: CUBE_CARD, replace: LOAD_CARD },
+  { file: EXTRAS, marker: 'className="web-load"', find: '{pop && t && (', replace: LOAD_BAR },
 ];
 
 let applied = 0, skipped = 0;
