@@ -11,6 +11,7 @@ module.exports = {
   extraResources: [
     { from: 'www-web', to: 'web' },
   ],
+  electronLanguages: ['en-US', 'nl'], // only the two languages of the app: the other Chromium language files are left out (smaller app)
   publish: null, // no automatic updating: the app tells you when a newer version exists
   asar: true,
   compression: 'normal',

@@ -38,5 +38,16 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   define: { __OSTEO_BUILD__: JSON.stringify('app'), __OSTEO_APP__: JSON.stringify(appVersion) },
-  build: { outDir: path.resolve(__dirname, 'www'), emptyOutDir: true, target: 'safari17', sourcemap: false, chunkSizeWarningLimit: 2500 },
+  build: {
+    outDir: path.resolve(__dirname, 'www'), emptyOutDir: true, target: 'safari17', sourcemap: false, chunkSizeWarningLimit: 2500,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (id.includes('node_modules/three/')) return 'three';
+          if (id.includes('node_modules/react-dom/') || id.includes('node_modules/react/') || id.includes('node_modules/scheduler/')) return 'react';
+          return undefined;
+        },
+      },
+    },
+  },
 });

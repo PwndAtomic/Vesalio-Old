@@ -40,11 +40,23 @@ import './scripts/web-patch10.mjs'; // OLED black and compact layout in Settings
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
 // Browser build (GitHub Pages): the same renderer for computer screens, written to www-web/.
+// three.js and React are separate files: they hardly change between versions, so the browser keeps them in its cache after an update.
 export default defineConfig({
   root: path.resolve(__dirname, 'src/renderer'),
   publicDir: path.resolve(__dirname, 'public'),
   base: './',
   plugins: [react()],
   define: { __OSTEO_BUILD__: JSON.stringify(process.env.OSTEO_BUILD || 'dev'), __OSTEO_APP__: JSON.stringify(appVersion) },
-  build: { outDir: path.resolve(__dirname, 'www-web'), emptyOutDir: true, target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 2500 },
+  build: {
+    outDir: path.resolve(__dirname, 'www-web'), emptyOutDir: true, target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 2500,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (id.includes('node_modules/three/')) return 'three';
+          if (id.includes('node_modules/react-dom/') || id.includes('node_modules/react/') || id.includes('node_modules/scheduler/')) return 'react';
+          return undefined;
+        },
+      },
+    },
+  },
 });
