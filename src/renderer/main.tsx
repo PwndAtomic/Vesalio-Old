@@ -14,7 +14,8 @@ import './styles.css';
 import './tools2.css'; // the Tools panel: grouped cards and switches (after every other style sheet)
 import './align.css'; // alignment pass over the whole interface
 import './polish2.css'; // polish pass: shared rules, themes, accessibility
-import './switches.css'; // one on/off switch design (last)
+import './switches.css'; // one on/off switch design
+import './panels.css'; // left layer list and right info panel: whole words, no sideways scrolling (last)
 
 declare const __OSTEO_BUILD__: string | undefined;
 
