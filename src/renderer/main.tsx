@@ -12,12 +12,14 @@ import { startAppearance } from './extras/appearance';
 import { startThemeBoot } from './extras/themeBoot';
 import { startModelSwitch } from './extras/modelSwitch';
 import { startGhost } from './extras/ghost';
+import { startInstallHint } from './extras/installHint';
 import './styles.css';
 import './tools2.css'; // the Tools panel: grouped cards and switches (after every other style sheet)
 import './align.css'; // alignment pass over the whole interface
 import './polish2.css'; // polish pass: shared rules, themes, accessibility
 import './switches.css'; // one on/off switch design
-import './panels.css'; // left layer list and right info panel: whole words, no sideways scrolling (last)
+import './panels.css'; // left layer list and right info panel: whole words, no sideways scrolling
+import './standalone.css'; // home-screen web app: no rubber-band scrolling (last)
 
 declare const __OSTEO_BUILD__: string | undefined;
 
@@ -41,7 +43,7 @@ const idle = (fn: () => void): void => {
   const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
   if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 3000 }); else window.setTimeout(fn, 1200);
 };
-idle(() => { startProfile(); startUpdates(); startZoomSettings(); }); // anonymous statistics, update check, zoom speed
+idle(() => { startProfile(); startUpdates(); startZoomSettings(); startInstallHint(); }); // anonymous statistics, update check, zoom speed, home-screen hint on iPhone
 
 // Study+ is a separate part of the code, loaded the first time it is opened (button in the Extra menu or Ctrl+Shift+L).
 let studyLoading = false;

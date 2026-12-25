@@ -2,9 +2,11 @@
 // Run by .github/workflows/web-pages.yml, and by the Windows app build (the desktop app packs this same folder). Set VITE_NO_AS=1 to leave Anatomy Standard out.
 // Anatomy Standard: only data-as/pages.json goes into the site (a few hundred KB); the pictures come from the public repository (see src/renderer/ui/asData.ts).
 // Also writes version.json (the id of this build and the app version): the page and the apps look at it every 90 seconds to find out whether there is something newer.
+// Also makes the PNG icons for the iPhone home screen (scripts/make-icons.mjs).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { makeIcons } from './make-icons.mjs';
 
 const clean = (s) => String(s ?? '').replace(/\x1b\[[0-9;]*m/g, '');
 const fail = (title, text) => { console.error(title + ': ' + text); console.log(`::error title=${title}::${clean(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`); process.exit(1); };
@@ -43,6 +45,7 @@ try {
   const modelFiles = copyDir('models', OUT + '/models', (f) => f.endsWith('.glb') || f === 'source.json');
   copyDir('build/legal', OUT + '/legal', () => true);
   fs.copyFileSync('app.config.json', OUT + '/app.config.json');
+  const icons = await makeIcons(OUT); // PNG icons for the home screen
   const files = [];
   let bytes = 0;
   const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith('.glb')) { files.push(path.relative(OUT, p).split(path.sep).join('/')); bytes += fs.statSync(p).size; } } };
@@ -54,8 +57,8 @@ try {
   try { appVersion = String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { /* no version in app.config.json */ }
   fs.writeFileSync(OUT + '/version.json', JSON.stringify({ build: BUILD_ID, app: appVersion, at: new Date().toISOString() }));
   const bpModels = files.filter((f) => f.includes('bodyparts3d-set')).length;
-  console.log(`Browser folder ready: ${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${asFiles} Anatomy Standard file, ${files.length} models (${bpModels} BodyParts3D, ${modelFiles - files.length} source files), ${(bytes / 1048576).toFixed(0)} MB.`);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Browser build\n${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${files.length} models (${bpModels} BodyParts3D), ${(bytes / 1048576).toFixed(0)} MB. Anatomy Standard pages.json: ${asFiles ? 'included' : 'not included'}. Build id ${BUILD_ID}, app version ${appVersion}.\n`);
+  console.log(`Browser folder ready: ${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${asFiles} Anatomy Standard file, ${files.length} models (${bpModels} BodyParts3D, ${modelFiles - files.length} source files), ${(bytes / 1048576).toFixed(0)} MB, ${icons} home-screen icons.`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Browser build\n${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${files.length} models (${bpModels} BodyParts3D), ${(bytes / 1048576).toFixed(0)} MB. Anatomy Standard pages.json: ${asFiles ? 'included' : 'not included'}. Home-screen icons: ${icons}. Build id ${BUILD_ID}, app version ${appVersion}.\n`);
   if (bytes > 900 * 1048576) fail('site too large', `The models are ${(bytes / 1048576).toFixed(0)} MB; GitHub Pages allows 1 GB for the whole site.`);
   if (files.length === 0) fail('no models', 'No .glb models found in models/.');
   const structures = fs.existsSync(OUT + '/data/skeleton.json') ? JSON.parse(fs.readFileSync(OUT + '/data/skeleton.json', 'utf8')).structures?.length ?? 0 : 0;
