@@ -1,4 +1,5 @@
 // Oor: the middle and inner ear (Z-Anatomy meshes as packed by Anatomy Studio, CC BY-SA 4.0), in a small viewer of its own. Parts: eardrum, malleus, incus, stapes, vestibule with canals, cochlea.
+// Texts are in Dutch or English, following the language of the page (html lang attribute).
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -7,13 +8,14 @@ import '../tools.css';
 
 interface EarPart { id: string; name: string; positions: number; indices: number; vertexCount: number; indexCount: number }
 interface EarFile { parts: EarPart[] }
-const VIEWS: [string, string, string, string, string][] = [
-  ['tympanic-membrane', 'Trommelvlies', 'Membrana tympanica', 'Geluidsgolven laten het trommelvlies bewegen. Zoek de plek waar de binnenkant het handvat van de hamer raakt.', '#d9a79a'],
-  ['malleus', 'Hamer', 'Malleus', 'Het handvat beweegt mee met het trommelvlies. Volg de kop naar zijn gewricht met het aambeeld.', '#efe2c4'],
-  ['incus', 'Aambeeld', 'Incus', 'Het aambeeld verbindt de hamer met de stijgbeugel. Volg de lange poot naar de kop van de stijgbeugel.', '#e6d6b0'],
-  ['stapes', 'Stijgbeugel', 'Stapes', 'De voetplaat beweegt in het ovale venster. Haar beweging brengt de trilling over op de vloeistof in het binnenoor.', '#f4ead2'],
-  ['cochlea', 'Slakkenhuis', 'Cochlea', 'Het spiraalvormige slakkenhuis bevat het zintuigorgaan voor het gehoor. Beweging erin buigt de haarcelbundels en start een zenuwsignaal.', '#e8b04a'],
-  ['vestibule', 'Vestibulum en halfcirkelvormige kanalen', 'Vestibulum, canales semicirculares', 'Het vestibulum bevat organen die hoofdkanteling en rechtlijnige versnelling waarnemen. De halfcirkelvormige kanalen registreren draaiversnelling.', '#7fb6d9'],
+// id, Dutch name, Latin name, Dutch text, colour, English name, English text
+const VIEWS: [string, string, string, string, string, string, string][] = [
+  ['tympanic-membrane', 'Trommelvlies', 'Membrana tympanica', 'Geluidsgolven laten het trommelvlies bewegen. Zoek de plek waar de binnenkant het handvat van de hamer raakt.', '#d9a79a', 'Eardrum', 'Sound waves make the eardrum move. Find the spot where its inner side meets the handle of the malleus.'],
+  ['malleus', 'Hamer', 'Malleus', 'Het handvat beweegt mee met het trommelvlies. Volg de kop naar zijn gewricht met het aambeeld.', '#efe2c4', 'Hammer', 'The handle moves with the eardrum. Follow the head to its joint with the incus.'],
+  ['incus', 'Aambeeld', 'Incus', 'Het aambeeld verbindt de hamer met de stijgbeugel. Volg de lange poot naar de kop van de stijgbeugel.', '#e6d6b0', 'Anvil', 'The incus links the malleus to the stapes. Follow the long limb to the head of the stapes.'],
+  ['stapes', 'Stijgbeugel', 'Stapes', 'De voetplaat beweegt in het ovale venster. Haar beweging brengt de trilling over op de vloeistof in het binnenoor.', '#f4ead2', 'Stirrup', 'The footplate moves in the oval window. Its movement passes the vibration on to the fluid of the inner ear.'],
+  ['cochlea', 'Slakkenhuis', 'Cochlea', 'Het spiraalvormige slakkenhuis bevat het zintuigorgaan voor het gehoor. Beweging erin buigt de haarcelbundels en start een zenuwsignaal.', '#e8b04a', 'Cochlea', 'The spiral cochlea holds the sense organ for hearing. Movement inside it bends the hair-cell bundles and starts a nerve signal.'],
+  ['vestibule', 'Vestibulum en halfcirkelvormige kanalen', 'Vestibulum, canales semicirculares', 'Het vestibulum bevat organen die hoofdkanteling en rechtlijnige versnelling waarnemen. De halfcirkelvormige kanalen registreren draaiversnelling.', '#7fb6d9', 'Vestibule and semicircular canals', 'The vestibule contains organs that sense head tilt and straight-line acceleration. The semicircular canals register rotational acceleration.'],
 ];
 
 async function gunzip(buf: ArrayBuffer): Promise<ArrayBuffer> {
@@ -23,6 +25,7 @@ async function gunzip(buf: ArrayBuffer): Promise<ArrayBuffer> {
 }
 
 export function EarTab({ onClose }: { onClose: () => void }) {
+  const en = document.documentElement.lang === 'en';
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<{ setSide: (s: string) => void; show: (key: string, isolate: boolean) => void } | null>(null);
   const [side, setSide] = useState('l');
@@ -120,26 +123,28 @@ export function EarTab({ onClose }: { onClose: () => void }) {
   useEffect(() => { api.current?.setSide(side); }, [side]);
   useEffect(() => { api.current?.show(VIEWS[sel][0], isolate); }, [sel, isolate]);
   const v = VIEWS[sel];
+  const name = en ? v[5] : v[1];
+  const text = en ? v[6] : v[3];
 
   return (
     <div className="tl-sheet">
       <header className="tl-top">
-        <h1>Oor: midden- en binnenoor</h1>
-        <button className="atlas-x" onClick={onClose} aria-label="Sluiten"><Icon name="close" size={18} /></button>
+        <h1>{en ? 'Ear: middle and inner ear' : 'Oor: midden- en binnenoor'}</h1>
+        <button className="atlas-x" onClick={onClose} aria-label={en ? 'Close' : 'Sluiten'}><Icon name="close" size={18} /></button>
       </header>
       <div className="tl-ear" ref={host}>
         {state === 'loading' && <div className="tl-ear-msg"><span className="spinner" /></div>}
-        {state === 'error' && <div className="tl-ear-msg">Het oormodel is nog niet in de app gezet. Start de workflow “Course import” in de private repository en bouw de app opnieuw.</div>}
+        {state === 'error' && <div className="tl-ear-msg">{en ? 'The ear model is not in the app yet. Run the \u201cCourse import\u201d workflow in the private repository and build the app again.' : 'Het oormodel is nog niet in de app gezet. Start de workflow \u201cCourse import\u201d in de private repository en bouw de app opnieuw.'}</div>}
       </div>
       <div className="tl-panel">
         <div className="tl-chips">
-          {['l', 'r'].map((s) => <button key={s} className={'chip' + (side === s ? ' on' : '')} onClick={() => setSide(s)}>{s === 'l' ? 'Links' : 'Rechts'}</button>)}
-          <button className={'chip' + (isolate ? ' on' : '')} onClick={() => setIsolate((x) => !x)}>{isolate ? 'Toon alles' : 'Alleen dit deel'}</button>
+          {['l', 'r'].map((s) => <button key={s} className={'chip' + (side === s ? ' on' : '')} onClick={() => setSide(s)}>{s === 'l' ? (en ? 'Left' : 'Links') : (en ? 'Right' : 'Rechts')}</button>)}
+          <button className={'chip' + (isolate ? ' on' : '')} onClick={() => setIsolate((x) => !x)}>{isolate ? (en ? 'Show all' : 'Toon alles') : (en ? 'This part only' : 'Alleen dit deel')}</button>
         </div>
-        <div className="tl-chips">{VIEWS.map(([k, nl], i) => <button key={k} className={'chip' + (sel === i ? ' on' : '')} onClick={() => setSel(i)}>{nl.split(' en ')[0]}</button>)}</div>
-        <h2 className="tl-name">{v[1]} <em lang="la">{v[2]}</em></h2>
-        <p className="tl-text">{v[3]}</p>
-        <p className="tl-credit">Losse Z-Anatomy-meshes (CC BY-SA 4.0), verpakt door Anatomy Studio. Het referentieschedel mist de oorholten, dus het oor staat los van het lichaam.</p>
+        <div className="tl-chips">{VIEWS.map((x, i) => <button key={x[0]} className={'chip' + (sel === i ? ' on' : '')} onClick={() => setSel(i)}>{(en ? x[5] : x[1]).split(en ? ' and ' : ' en ')[0]}</button>)}</div>
+        <h2 className="tl-name">{name} <em lang="la">{v[2]}</em></h2>
+        <p className="tl-text">{text}</p>
+        <p className="tl-credit">{en ? 'Separate Z-Anatomy meshes (CC BY-SA 4.0), packed by Anatomy Studio. The reference skull has no ear cavities, so the ear is shown apart from the body.' : 'Losse Z-Anatomy-meshes (CC BY-SA 4.0), verpakt door Anatomy Studio. Het referentieschedel mist de oorholten, dus het oor staat los van het lichaam.'}</p>
       </div>
     </div>
   );
