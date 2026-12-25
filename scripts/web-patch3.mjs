@@ -1,4 +1,5 @@
 // Browser version, PC layout: engine methods for the move/turn/zoom pads and the keys, the rail gets search, quiz, tools, settings and language, and the controls stay available during a quiz.
+// The pads feed the camera rig (ios-patch18: rigPan, rigOrbit, rigZoom), so pads, keys, mouse and touch all move the same smooth camera.
 import fs from 'node:fs';
 
 const NL = String.fromCharCode(10);
@@ -7,41 +8,24 @@ const ENGINE = 'src/renderer/viewer/engine.ts';
 const L = (...lines) => lines.join(NL);
 
 const PAD_METHODS = L(
-  '  /** Pads and keys: move the view sideways or up/down by a fraction of the distance to the target, at once (no flight). */',
+  '  /** Pads and keys: move the picture sideways or up/down by a fraction of the distance (the model stays the centre of turning). */',
   '  panBy(dx: number, dy: number): void {',
-  '    this.cancelFlight();',
-  '    const t = this.controls.target, p = this.camera.position;',
-  '    const d = p.distanceTo(t);',
-  '    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);',
-  '    const up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);',
-  '    const mv = right.multiplyScalar(dx * d).add(up.multiplyScalar(dy * d));',
-  '    p.add(mv); t.add(mv);',
-  '    this.controls.update(); this.markMotion(); this.invalidate();',
+  '    this.rigPan(dx, dy, 16);',
   '  }',
   '',
-  '  /** Look from higher (negative) or lower (positive): the model tips in its place (the picture does not move). */',
+  '  /** Look from higher (negative) or lower (positive); the model tips in its place. */',
   '  tiltBy(deg: number): void {',
-  '    this.cancelFlight();',
-  '    this.rotateRigid(0, THREE.MathUtils.degToRad(deg));',
-  '    this.controls.update(); this.markMotion(); this.invalidate();',
+  '    this.rigOrbit(0, -THREE.MathUtils.degToRad(deg), 16);',
   '  }',
   '',
-  '  /** Turn around the vertical axis through the centre of the body (or of the structure you look at): the model turns in its place. */',
+  '  /** Turn around the vertical axis through the centre of the body (or of the structure you look at). */',
   '  yawBy(deg: number): void {',
-  '    this.cancelFlight();',
-  '    this.rotateRigid(THREE.MathUtils.degToRad(deg), 0);',
-  '    this.controls.update(); this.markMotion(); this.invalidate();',
+  '    this.rigOrbit(THREE.MathUtils.degToRad(deg), 0, 16);',
   '  }',
   '',
-  '  /** Zoom at once: factor below 1 comes closer, above 1 goes away, within the zoom limits. */',
+  '  /** Zoom: factor below 1 comes closer, above 1 goes away, within the zoom limits. */',
   '  dollyBy(f: number): void {',
-  '    this.cancelFlight();',
-  '    const t = this.controls.target;',
-  '    const off = this.camera.position.clone().sub(t);',
-  '    const len = Math.min(this.controls.maxDistance, Math.max(this.controls.minDistance, off.length() * f));',
-  '    off.setLength(len);',
-  '    this.camera.position.copy(t).add(off);',
-  '    this.controls.update(); this.markMotion(); this.invalidate();',
+  '    this.rigZoom(f, 16);',
   '  }',
   '',
   '  courseClear(): void {');
