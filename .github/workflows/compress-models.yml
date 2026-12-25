@@ -1,0 +1,58 @@
+name: Compress models
+
+# Compresses vessels.glb and nerves.glb in place with Meshopt (the viewer reads Meshopt already) and commits the result to main.
+# A file is only replaced when it passes the check in scripts/compress-glb.mjs (same nodes, names, meshes and triangles, and smaller).
+# Runs by hand (Actions > Compress models, the layers can be changed) and once when scripts/compress-glb.mjs changes.
+# To undo: revert the commit "Compress models: ..." - the originals are in the history.
+on:
+  workflow_dispatch:
+    inputs:
+      layers:
+        description: Layers to compress, separated by spaces
+        default: vessels nerves
+  push:
+    branches: [main]
+    paths:
+      - scripts/compress-glb.mjs
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: compress-models
+  cancel-in-progress: false
+
+jobs:
+  compress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install the project (without the Electron download)
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Compress
+        env:
+          LAYERS: ${{ github.event.inputs.layers || 'vessels nerves' }}
+        run: node scripts/compress-glb.mjs $LAYERS
+      - name: Commit the compressed files
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/z-anatomy/*.glb
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Compress models: ${LAYERS:-vessels nerves} (Meshopt)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        env:
+          LAYERS: ${{ github.event.inputs.layers || 'vessels nerves' }}
+      - name: Publish the website (a push by this workflow does not start it by itself)
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run web-pages.yml --ref main
