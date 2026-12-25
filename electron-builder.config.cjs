@@ -4,7 +4,7 @@ const cfg = require('./app.config.json');
 module.exports = {
   appId: cfg.appId,
   productName: cfg.fullName,
-  copyright: 'OsteoAtlas - education only, not for diagnosis',
+  copyright: 'Vesalio - education only, not for diagnosis',
   directories: { output: 'release', buildResources: 'build' },
   files: ['dist/**/*', 'dist-electron/**/*', 'build/icon.ico', 'package.json', 'app.config.json'],
   // Only the files above and the extra resources below are packaged. sketchfab_token.txt, .env files and logs are never included.

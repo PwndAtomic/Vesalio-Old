@@ -6,7 +6,7 @@
 declare const __OSTEO_BUILD__: string | undefined;
 declare const __OSTEO_APP__: string | undefined;
 
-const SITE = 'https://pwndatomic.github.io/osteoatlas-full/';
+const SITE = 'https://pwndatomic.github.io/Vesalio/';
 const K_DISMISSED = 'osteo.update.dismissed';
 const EVERY_MS = 90000;
 
@@ -48,8 +48,8 @@ function showBanner(latest: string, app: boolean, version: string): void {
   box.setAttribute('role', 'status');
   const msg = document.createElement('span');
   msg.textContent = app
-    ? T('Er is een nieuwe versie van OsteoAtlas (' + version + '). Werk de app bij om alles te krijgen.', 'A new version of OsteoAtlas is available (' + version + '). Update the app to get everything.')
-    : T('Er is een nieuwe versie van OsteoAtlas. Herlaad de pagina om hem te gebruiken.', 'A new version of OsteoAtlas is available. Reload the page to use it.');
+    ? T('Er is een nieuwe versie van Vesalio (' + version + '). Werk de app bij om alles te krijgen.', 'A new version of Vesalio is available (' + version + '). Update the app to get everything.')
+    : T('Er is een nieuwe versie van Vesalio. Herlaad de pagina om hem te gebruiken.', 'A new version of Vesalio is available. Reload the page to use it.');
   const later = document.createElement('button');
   later.type = 'button';
   later.textContent = app ? T('Sluiten', 'Close') : T('Later', 'Later');

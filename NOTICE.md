@@ -4,7 +4,7 @@ This file lists everything in this repository that comes from somewhere else, th
 
 ## This app's own code
 
-The program code written for OsteoAtlas is MIT licensed (`LICENSE`): anyone may use it, change it and build on it, also commercially, as long as the copyright notice stays. This covers the code only. The 3D models, data, texts and pictures below keep their own licences. Anything that contains the Z-Anatomy model or a modified copy of it (a built app or website) must offer those model parts under CC BY-SA 4.0, and Anatomy Standard material is non-commercial.
+The program code written for Vesalio (called OsteoAtlas before version 1.7.0) is MIT licensed (`LICENSE`): anyone may use it, change it and build on it, also commercially, as long as the copyright notice stays. This covers the code only. The 3D models, data, texts and pictures below keep their own licences. Anything that contains the Z-Anatomy model or a modified copy of it (a built app or website) must offer those model parts under CC BY-SA 4.0, and Anatomy Standard material is non-commercial.
 
 ## 3D models and anatomy data
 
@@ -53,7 +53,7 @@ The README of the project does not give a separate licence for the note texts; t
 | three.js | MIT |
 | React and React DOM | MIT |
 | Electron (Windows build) | MIT, plus the licences of Chromium and its components |
-| Capacitor (iPhone build) | MIT |
+| Capacitor (iPhone and Android builds) | MIT |
 | Inter font (via Fontsource) | SIL Open Font License 1.1 |
 
 Licence texts of all npm packages are collected in `THIRD_PARTY_LICENSES.txt`.

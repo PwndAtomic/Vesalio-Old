@@ -1,9 +1,9 @@
 {
-  "name": "osteoatlas",
-  "productName": "OsteoAtlas",
+  "name": "vesalio",
+  "productName": "Vesalio",
   "version": "1.7.0",
-  "description": "OsteoAtlas: offline 3D human anatomy atlas (education only, not for diagnosis)",
-  "author": "OsteoAtlas",
+  "description": "Vesalio: 3D human anatomy atlas (education only, not for diagnosis)",
+  "author": "Vesalio",
   "license": "MIT",
   "private": true,
   "main": "dist-electron/main.cjs",

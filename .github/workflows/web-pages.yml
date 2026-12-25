@@ -1,6 +1,6 @@
 name: Browser version (GitHub Pages)
 
-# Builds the browser version and puts it on GitHub Pages, after every push to main and by hand.
+# Builds the browser version of Vesalio and puts it on GitHub Pages, after every push to main and by hand.
 # Anatomy Standard: data-as/pages.json goes into the site (pictures come from the public repository osteoatlas-anatomystandard).
 
 on:
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.repository == 'PwndAtomic/osteoatlas' || github.repository == 'PwndAtomic/osteoatlas-full' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.repository == 'PwndAtomic/Vesalio' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
