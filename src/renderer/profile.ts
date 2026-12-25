@@ -1,8 +1,8 @@
 // Anonymous statistics and your own daily goal, for the site and the apps (same code).
 // - The daily goal and the overview in Settings stay on this device (localStorage) and are never sent anywhere. There is no name and no account.
-// - Anonymous statistics: while the page or app is open it tells the statistics service (osteoatlas-stats) that a session is alive. It sends only a random code that exists in memory
+// - Anonymous statistics: while the page or app is open it tells the statistics service (osteoatlas-stats) every 30 seconds that a session is alive. It sends only a random code that exists in memory
 //   for this session, the platform (web, ios, android, desktop), the kind of screen (phone, tablet, computer), the theme (light or dark), the language and the version number: no address, no device number.
-//   The service forgets the code 2.5 minutes after the last sign. Country and province are worked out by the network and only counted. Settings, Profile has the switch and a test button.
+//   The service forgets the code 90 seconds after the last sign. Country and province are worked out by the network and only counted. Settings, Profile has the switch and a test button.
 // A new user sees one short notice about this before anything is sent.
 
 const STATS_URL = 'https://osteoatlas-stats.pwndatomic.workers.dev';
@@ -11,7 +11,7 @@ const K_STATS = 'osteo.profile.stats'; // '0' = off
 const K_ASKED = 'osteo.profile.asked'; // the notice has been shown
 const K_GOAL = 'osteo.profile.goal';
 const K_OLD_NAME = 'osteo.profile.name'; // an earlier version kept a name here: removed
-const BEAT_MS = 90000;
+const BEAT_MS = 30000;
 
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* storage not available */ } };
@@ -169,4 +169,5 @@ export function startProfile(): void {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
   else go();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && started) void send(false); });
+  window.addEventListener('focus', () => { if (started) void send(false); });
 }

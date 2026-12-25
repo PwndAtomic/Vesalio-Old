@@ -1,0 +1,10 @@
+/* About: the text scrolls inside the window (also on a phone), links are readable, spacing between the parts. */
+.modal.about { display: flex; flex-direction: column; max-height: min(88vh, 820px); }
+.modal.about .tabs { flex: none; }
+.modal.about .modal-foot { flex: none; }
+.modal.about .about-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.modal.about .about-body h4 { margin: 18px 0 6px; }
+.modal.about .about-body p { margin: 0 0 10px; line-height: 1.55; }
+.modal.about .about-body a { color: var(--accent, #59d2e0); text-decoration: underline; text-underline-offset: 2px; }
+.modal.about .license-text { max-height: 40vh; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.modal.about .credit-meta code { word-break: break-all; }

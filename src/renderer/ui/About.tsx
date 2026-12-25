@@ -4,6 +4,7 @@ import type { Bootstrap, CreditEntry, LegalBundle } from '../../shared/types';
 import { t, type Lang } from '../i18n';
 import { useDialog } from './useDialog';
 import { Icon, Skeleton } from './States';
+import '../about.css';
 
 type Tab = 'about' | 'credits' | 'licenses';
 
@@ -29,13 +30,26 @@ const LICENCES: { name: string; use: [string, string]; url: string }[] = [
   { name: 'MIT', use: ['De programmacode van deze app', 'The program code of this app'], url: 'https://opensource.org/license/mit' },
 ];
 
+const EMPTY_LEGAL: LegalBundle = { credits: null, thirdParty: '', licenses: [] };
+
 export default function About({ lang, boot, onClose }: { lang: Lang; boot: Bootstrap; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<Tab>('about');
   const [legal, setLegal] = useState<LegalBundle | null>(null);
   const [licenseName, setLicenseName] = useState<string>('');
   useDialog(ref, onClose);
-  useEffect(() => { void window.osteo.getLegal().then((l) => { setLegal(l); setLicenseName(l.licenses[0]?.name ?? ''); }).catch(() => setLegal({ credits: null, thirdParty: '', licenses: [] })); }, []);
+  useEffect(() => {
+    let alive = true;
+    void window.osteo.getLegal()
+      .then((l) => {
+        if (!alive) return;
+        const safe: LegalBundle = { credits: l?.credits ?? null, thirdParty: typeof l?.thirdParty === 'string' ? l.thirdParty : '', licenses: Array.isArray(l?.licenses) ? l.licenses : [] };
+        setLegal(safe);
+        setLicenseName(safe.licenses[0]?.name ?? '');
+      })
+      .catch(() => { if (alive) setLegal(EMPTY_LEGAL); });
+    return () => { alive = false; };
+  }, []);
   const nl = lang === 'nl';
   const tabs: [Tab, string][] = [['about', t(lang, 'aboutTab')], ['credits', nl ? 'Bronnen' : 'Sources'], ['licenses', t(lang, 'licensesTab')]];
   const entries = legal?.credits?.entries ?? [];
