@@ -1,4 +1,4 @@
-// About: what the app is, who made it, the AI note, privacy statement, share-alike explanation, credits (from CREDITS.json) and licences.
+// About: what the app is, who made it, privacy statement, share-alike explanation, credits (from CREDITS.json) and licences.
 import { useEffect, useRef, useState } from 'react';
 import type { Bootstrap, CreditEntry, LegalBundle } from '../../shared/types';
 import { t, type Lang } from '../i18n';
@@ -56,11 +56,7 @@ export default function About({ lang, boot, onClose }: { lang: Lang; boot: Boots
               : 'OsteoAtlas is a free 3D atlas of human anatomy for studying. Turn and zoom through the skeleton, joints, muscles, nerves, vessels and organs, search in Latin or Dutch, and test yourself with quizzes and flashcards.'}</p>
             <p className="muted">{t(lang, 'version')} {boot.config.version}</p>
             <p>{nl ? 'Gemaakt door ' : 'Made by '}{link('https://github.com/PwndAtomic/osteoatlas', 'PwndAtomic')} {'\u00b7'} {nl ? 'Met \u2665 in Poonch' : 'With \u2665 in Poonch'}</p>
-
-            <h4>{nl ? 'Met hulp van AI' : 'Made with the help of AI'}</h4>
-            <p>{nl
-              ? 'Deze atlas is gebouwd met hulp van kunstmatige intelligentie (Perplexity). AI schreef een groot deel van de code en hielp bij teksten en vertalingen. Beschrijvingen die automatisch zijn gemaakt, zijn als zodanig gemarkeerd en kunnen fouten bevatten. Controleer belangrijke feiten in een leerboek.'
-              : 'This atlas was built with the help of artificial intelligence (Perplexity). AI wrote much of the code and helped with texts and translations. Descriptions that were generated automatically are marked as such and may contain mistakes. Check important facts in a textbook.'}</p>
+            <p>{nl ? 'Met behulp van AI.' : 'With the help of AI.'}</p>
 
             <h4>{nl ? 'Alleen voor onderwijs' : 'For education only'}</h4>
             <p>{nl ? 'OsteoAtlas is bedoeld om te leren en niet om een diagnose te stellen of een behandeling te kiezen.' : 'OsteoAtlas is meant for learning, not for making a diagnosis or choosing a treatment.'}</p>
