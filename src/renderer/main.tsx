@@ -7,6 +7,7 @@ import { startProfile } from './profile';
 import { startUpdates } from './updates';
 import { installGuards } from './guards';
 import './styles.css';
+import './tools2.css'; // the Tools panel: grouped cards and switches (after every other style sheet)
 
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
 installGuards(); // a pinch zooms the 3D window, not the page
@@ -17,5 +18,5 @@ createRoot(container).render(
     <App />
   </StrictMode>,
 );
-startProfile(); // local name and anonymous statistics (see profile.ts)
+startProfile(); // anonymous statistics (see profile.ts)
 startUpdates(); // looks for a newer version every 90 seconds (see updates.ts)

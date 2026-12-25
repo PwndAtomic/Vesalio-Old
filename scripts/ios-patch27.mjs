@@ -1,7 +1,7 @@
 // Twenty-seventh set of patches: the project is called Vesalio (it was OsteoAtlas), and it lives in the repository PwndAtomic/Vesalio-Old.
-// Goes over the source and the HTML pages and changes the old brand name and every older repository and site address to the current ones,
-// so no text that this repository does not show directly can keep the old name or a dead link. Storage keys (osteo.*), the osteo:// protocol and the data repositories are not touched on purpose:
-// they are internal names, and changing them would wipe the saved progress of existing users.
+// 1. Goes over the source and the HTML pages and changes the old brand name and every older repository and site address to the current ones.
+//    Storage keys (osteo.*), the osteo:// protocol and the data repositories are not touched on purpose: changing them would wipe the saved progress of existing users.
+// 2. About is loaded with the app and wrapped in AboutGuard (src/renderer/ui/AboutGuard.tsx), so a missing file or an error in it can no longer give a black screen.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -33,5 +33,12 @@ for (const file of files) {
   let next = text;
   for (const [re, to] of RULES) next = next.replace(re, to);
   if (next !== text) { fs.writeFileSync(file, next); changed++; }
+}
+
+const APP = 'src/renderer/App.tsx';
+const LAZY = "const About = lazy(() => import('./ui/About'));";
+if (fs.existsSync(APP)) {
+  const text = fs.readFileSync(APP, 'utf8');
+  if (text.includes(LAZY)) { fs.writeFileSync(APP, text.replace(LAZY, () => "import About from './ui/AboutGuard';")); changed++; }
 }
 console.log('Patch 27: the name Vesalio and the repository ' + REPO + ' applied in ' + changed + ' file(s).');
