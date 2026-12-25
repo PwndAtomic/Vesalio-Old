@@ -1,14 +1,10 @@
 name: Browser version (GitHub Pages)
 
-# In the public repository this runs after every sync (a push), and by hand. In the private repository it does nothing.
+# Builds the browser version and puts it on GitHub Pages, after every push to main and by hand.
+# The folder data-as/ (Anatomy Standard pages and pictures) is not in this repository, so the build runs without it.
 
 on:
   workflow_dispatch:
-    inputs:
-      anatomy_standard:
-        description: "Include Anatomy Standard on the site? (non-commercial study material: see NOTICE.md)"
-        type: boolean
-        default: true
   push:
     branches: [main]
 
@@ -23,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.repository == 'PwndAtomic/osteoatlas' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.repository == 'PwndAtomic/osteoatlas' || github.repository == 'PwndAtomic/osteoatlas-full' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -35,7 +31,7 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Build the browser version
         run: |
-          if [ "${{ inputs.anatomy_standard }}" = "false" ]; then export VITE_NO_AS=1; else unset VITE_NO_AS; fi
+          export VITE_NO_AS=1
           node scripts/web-prepare.mjs
       - uses: actions/configure-pages@v5
         with:
