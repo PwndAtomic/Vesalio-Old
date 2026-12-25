@@ -29,6 +29,7 @@ import './scripts/web-patch4.mjs'; // browser version: light studio stage, light
 import './scripts/web-patch5.mjs'; // browser version: faster 3D window, labels clear of the panels, picture viewer
 import './scripts/web-patch6.mjs'; // browser version: compass in the right dock, Lescursus in the Learn menu
 import './scripts/ios-patch22.mjs'; // credit line in About (last, over every file)
+import './scripts/ios-patch23.mjs'; // turning: no cursor parallax, no pull back to the middle on a grab
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 

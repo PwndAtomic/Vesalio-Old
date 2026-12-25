@@ -23,6 +23,7 @@ import './scripts/ios-patch18.mjs'; // Lescursus under Leren, content policy for
 import './scripts/ios-patch20.mjs'; // content policy: the statistics service and the version file
 import './scripts/ios-patch21.mjs'; // Settings, Profile
 import './scripts/ios-patch22.mjs'; // credit line in About (last, over every file)
+import './scripts/ios-patch23.mjs'; // turning: no cursor parallax, no pull back to the middle on a grab
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
