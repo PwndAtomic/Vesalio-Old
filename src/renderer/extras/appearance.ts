@@ -1,15 +1,15 @@
-// Appearance settings: OLED black and compact layout (two switches in Settings, saved as settings.oled and settings.compact).
+// Appearance settings: OLED black (on by default in the dark theme) and compact layout (two switches in Settings, saved as settings.oled and settings.compact).
 // They change classes on <html> (see polish2.css); OLED also paints the 3D background black through window.__vesalioEngine.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function startAppearance(): void {
   const root = document.documentElement;
-  let oled = false;
+  let oled = true;
   let painted = false;
 
   const apply = (s?: Record<string, unknown> | null): void => {
     let o = s;
     if (!o) { try { o = JSON.parse(localStorage.getItem('osteo.settings') || '{}') as Record<string, unknown>; } catch { o = {}; } }
-    oled = !!o.oled;
+    oled = o.oled !== false; // not set yet = on; only an explicit off turns it off
     root.classList.toggle('oled', oled);
     root.classList.toggle('compact', !!o.compact);
   };
