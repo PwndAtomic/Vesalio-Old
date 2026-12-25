@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import fs from 'node:fs';
 import './scripts/ios-patch.mjs'; // applies the iPhone changes (tab bar layout, camera, touch) to the shared source before it is built
 import './scripts/ios-patch2.mjs'; // the separate BodyParts3D model: makes its files and the switch between the two models
 import './scripts/ios-patch3.mjs'; // atlas: more directions, direction labels, picture cache
@@ -19,8 +20,11 @@ import './scripts/ios-patch15.mjs'; // muscles no longer white, no Dutch-name bo
 import './scripts/ios-patch16.mjs'; // tissue colours of Live Anatomy Atlas, small view cube
 import './scripts/ios-patch17.mjs'; // atlas views with anatomical directions, source line, credits
 import './scripts/ios-patch18.mjs'; // Lescursus under Leren, content policy for Anatomy Standard, the camera rig
-import './scripts/ios-patch20.mjs'; // content policy: the anonymous statistics service
+import './scripts/ios-patch20.mjs'; // content policy: the statistics service and the version file
 import './scripts/ios-patch21.mjs'; // Settings, Profile
+import './scripts/ios-patch22.mjs'; // credit line in About (last, over every file)
+
+const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
 // iPhone build: the same renderer, built for Safari and written to www/ (Capacitor's web folder).
 export default defineConfig({
@@ -28,5 +32,6 @@ export default defineConfig({
   publicDir: path.resolve(__dirname, 'public'),
   base: './',
   plugins: [react()],
+  define: { __OSTEO_BUILD__: JSON.stringify('app'), __OSTEO_APP__: JSON.stringify(appVersion) },
   build: { outDir: path.resolve(__dirname, 'www'), emptyOutDir: true, target: 'safari17', sourcemap: false, chunkSizeWarningLimit: 2500 },
 });

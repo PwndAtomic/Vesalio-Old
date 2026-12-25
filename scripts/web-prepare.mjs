@@ -1,5 +1,6 @@
 // Prepares the browser version: builds the renderer into www-web/ and copies the data, models and legal files next to it (same inputs as the iPhone build).
 // Run by .github/workflows/web-pages.yml. Set VITE_NO_AS=1 to leave Anatomy Standard out.
+// Also writes version.json (the id of this build and the app version): the page and the apps look at it every 90 seconds to find out whether there is something newer.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,11 +8,13 @@ import path from 'node:path';
 const clean = (s) => String(s ?? '').replace(/\x1b\[[0-9;]*m/g, '');
 const fail = (title, text) => { console.error(title + ': ' + text); console.log(`::error title=${title}::${clean(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`); process.exit(1); };
 const OUT = 'www-web';
+const BUILD_ID = (process.env.GITHUB_SHA || '').slice(0, 12) || Date.now().toString(36);
+process.env.OSTEO_BUILD = BUILD_ID;
 
 try {
-  console.log('node ' + process.version + ', VITE_NO_AS=' + (process.env.VITE_NO_AS ?? ''));
+  console.log('node ' + process.version + ', VITE_NO_AS=' + (process.env.VITE_NO_AS ?? '') + ', build ' + BUILD_ID);
   for (const f of ['vite.web.config.ts', 'src/renderer/index.html', 'package.json', 'app.config.json']) if (!fs.existsSync(f)) fail('file missing in the repository', f);
-  const r = spawnSync('npx', ['vite', 'build', '--config', 'vite.web.config.ts'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' } });
+  const r = spawnSync('npx', ['vite', 'build', '--config', 'vite.web.config.ts'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', OSTEO_BUILD: BUILD_ID } });
   process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? '');
   if (r.status !== 0) fail('vite build failed', clean((r.stdout ?? '') + '\n' + (r.stderr ?? '')).trim().split('\n').slice(-25).join('\n'));
 
@@ -41,9 +44,12 @@ try {
   fs.mkdirSync(OUT + '/models', { recursive: true });
   fs.writeFileSync(OUT + '/models/manifest.json', JSON.stringify({ files }));
   fs.writeFileSync(OUT + '/.nojekyll', '');
+  let appVersion = '';
+  try { appVersion = String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { /* no version in app.config.json */ }
+  fs.writeFileSync(OUT + '/version.json', JSON.stringify({ build: BUILD_ID, app: appVersion, at: new Date().toISOString() }));
   const bpModels = files.filter((f) => f.includes('bodyparts3d-set')).length;
   console.log(`Browser folder ready: ${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${asFiles} Anatomy Standard files, ${files.length} models (${bpModels} BodyParts3D, ${modelFiles - files.length} source files), ${(bytes / 1048576).toFixed(0)} MB.`);
-  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Browser build\n${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${asFiles} Anatomy Standard files, ${files.length} models (${bpModels} BodyParts3D), ${(bytes / 1048576).toFixed(0)} MB. Anatomy Standard: ${process.env.VITE_NO_AS ? 'left out' : 'included'}.\n`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Browser build\n${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${asFiles} Anatomy Standard files, ${files.length} models (${bpModels} BodyParts3D), ${(bytes / 1048576).toFixed(0)} MB. Anatomy Standard: ${process.env.VITE_NO_AS ? 'left out' : 'included'}. Build id ${BUILD_ID}, app version ${appVersion}.\n`);
   if (bytes > 900 * 1048576) fail('site too large', `The models are ${(bytes / 1048576).toFixed(0)} MB; GitHub Pages allows 1 GB for the whole site.`);
   if (files.length === 0) fail('no models', 'No .glb models found in models/.');
   const structures = fs.existsSync(OUT + '/data/skeleton.json') ? JSON.parse(fs.readFileSync(OUT + '/data/skeleton.json', 'utf8')).structures?.length ?? 0 : 0;

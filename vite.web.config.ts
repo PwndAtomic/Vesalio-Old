@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import fs from 'node:fs';
 import './scripts/ios-patch.mjs'; // shared viewer fixes (camera fit, touch, labels)
 import './scripts/ios-patch2.mjs'; // the separate BodyParts3D model
 import './scripts/ios-patch3.mjs'; // atlas: more directions, picture cache
@@ -19,7 +20,7 @@ import './scripts/ios-patch15.mjs'; // muscles no longer white, no Dutch-name bo
 import './scripts/ios-patch16.mjs'; // tissue colours of Live Anatomy Atlas, camera methods
 import './scripts/ios-patch17.mjs'; // atlas views with anatomical directions, source line, credits
 import './scripts/ios-patch18.mjs'; // Lescursus, content policy for Anatomy Standard, the camera rig
-import './scripts/ios-patch20.mjs'; // content policy: the anonymous statistics service
+import './scripts/ios-patch20.mjs'; // content policy: the statistics service and the version file
 import './scripts/ios-patch21.mjs'; // Settings, Profile
 import './scripts/web-patch.mjs'; // browser version: dock with the extra tools, side panels, Anatomy Standard switch
 import './scripts/web-patch2.mjs'; // browser version: look of Anatomy Studio
@@ -27,6 +28,9 @@ import './scripts/web-patch3.mjs'; // browser version: PC layout, pads and keys
 import './scripts/web-patch4.mjs'; // browser version: light studio stage, light theme by default, content policy
 import './scripts/web-patch5.mjs'; // browser version: faster 3D window, labels clear of the panels, picture viewer
 import './scripts/web-patch6.mjs'; // browser version: compass in the right dock, Lescursus in the Learn menu
+import './scripts/ios-patch22.mjs'; // credit line in About (last, over every file)
+
+const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
 // Browser build (GitHub Pages): the same renderer for computer screens, written to www-web/.
 export default defineConfig({
@@ -34,5 +38,6 @@ export default defineConfig({
   publicDir: path.resolve(__dirname, 'public'),
   base: './',
   plugins: [react()],
+  define: { __OSTEO_BUILD__: JSON.stringify(process.env.OSTEO_BUILD || 'dev'), __OSTEO_APP__: JSON.stringify(appVersion) },
   build: { outDir: path.resolve(__dirname, 'www-web'), emptyOutDir: true, target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 2500 },
 });
