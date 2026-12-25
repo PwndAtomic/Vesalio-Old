@@ -1,5 +1,5 @@
-// Generates build/icon.ico (16-256 px, PNG-compressed entries) and build/icon-256.png.
-// Design: a liquid-glass rounded tile with a realistic long-bone silhouette (epiphyses with condyles + shaft).
+// Generates build/icon.ico (16-256 px, PNG-compressed entries) and build/icon-256.png: the Vesalio logo.
+// Design: a dark rounded tile with a cyan glow, a bold "V" with two joint heads on top and a glowing node at the vertex (same drawing as public/logo.svg).
 // Pure Node.js, no external dependencies.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,65 +41,44 @@ function encodePng(w, h, rgba) {
 }
 
 // ---- signed distance helpers (unit square coordinates 0..1) --------------
+const mix = (a, b, t) => a + (b - a) * t;
+const c01 = (v) => Math.min(1, Math.max(0, v));
 const sdRoundBox = (x, y, cx, cy, hx, hy, r) => {
   const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r;
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
 };
 const sdCircle = (x, y, cx, cy, r) => Math.hypot(x - cx, y - cy) - r;
-function sdSegment(x, y, ax, ay, bx, by, r) {
+function sdSeg(x, y, ax, ay, bx, by, r) {
   const pax = x - ax, pay = y - ay, bax = bx - ax, bay = by - ay;
-  const h = Math.min(1, Math.max(0, (pax * bax + pay * bay) / (bax * bax + bay * bay)));
+  const h = c01((pax * bax + pay * bay) / (bax * bax + bay * bay));
   return Math.hypot(pax - bax * h, pay - bay * h) - r;
 }
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-
-// Bone: diagonal shaft from lower-left to upper-right with two condyles at each end.
-const A = [0.27, 0.73], B = [0.73, 0.27];
-function sdBone(x, y) {
-  let d = sdSegment(x, y, A[0], A[1], B[0], B[1], 0.055);
-  const ux = (B[0] - A[0]), uy = (B[1] - A[1]); const L = Math.hypot(ux, uy);
-  const tx = ux / L, ty = uy / L, nx = -ty, ny = tx;
-  for (const [P, s] of [[A, -1], [B, 1]]) {
-    const ex = P[0] + tx * 0.035 * s, ey = P[1] + ty * 0.035 * s;
-    d = smin(d, sdCircle(x, y, ex + nx * 0.075, ey + ny * 0.075, 0.088), 0.05);
-    d = smin(d, sdCircle(x, y, ex - nx * 0.075, ey - ny * 0.075, 0.088), 0.05);
-  }
-  return d;
-}
-
-const mix = (a, b, t) => a + (b - a) * t;
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const V = [[0.31, 0.29], [0.69, 0.29]], TIP = [0.5, 0.73];
+const sdV = (x, y) => Math.min(sdSeg(x, y, V[0][0], V[0][1], TIP[0], TIP[1], 0.052), sdSeg(x, y, V[1][0], V[1][1], TIP[0], TIP[1], 0.052));
 
 function shade(x, y) {
-  // returns [r,g,b,a] in 0..1 (non-premultiplied) for one sample
-  const dTile = sdRoundBox(x, y, 0.5, 0.5, 0.46, 0.46, 0.2);
-  if (dTile > 0) return [0, 0, 0, 0];
-  // glass tile: deep blue-teal gradient + soft inner glow + top specular
-  const t = clamp01((x * 0.4 + y * 0.9));
-  let r = mix(0.10, 0.04, t), g = mix(0.32, 0.12, t), b = mix(0.42, 0.24, t);
-  const rim = clamp01(1 + dTile / 0.035); // bright thin rim near the edge
-  r += 0.28 * rim * rim; g += 0.34 * rim * rim; b += 0.38 * rim * rim;
-  const spec = clamp01(1 - Math.hypot((x - 0.38) / 0.55, (y - 0.10) / 0.22));
-  r += 0.30 * spec; g += 0.32 * spec; b += 0.34 * spec;
-  let a = 0.96;
-
-  const dBone = sdBone(x, y);
-  // drop shadow below the bone
-  const dSh = sdBone(x - 0.012, y - 0.02);
-  if (dSh < 0.03) { const s = clamp01(1 - (dSh + 0.0) / 0.03) * 0.35; r *= 1 - s; g *= 1 - s; b *= 1 - s; }
-  if (dBone < 0) {
-    // ivory with soft edge lighting from SDF depth
-    const depth = clamp01(-dBone / 0.07);
-    const lx = x - 0.4, ly = y - 0.3; const light = clamp01(0.75 - (lx * 0.6 + ly * 0.8) * 0.9);
-    const base = [0.93, 0.89, 0.78];
-    const edge = [0.66, 0.60, 0.48];
-    const k = 0.45 + 0.55 * depth;
-    r = mix(edge[0], base[0], k) * (0.82 + 0.28 * light);
-    g = mix(edge[1], base[1], k) * (0.82 + 0.28 * light);
-    b = mix(edge[2], base[2], k) * (0.82 + 0.28 * light);
-    a = 1;
+  const dT = sdRoundBox(x, y, 0.5, 0.5, 0.46, 0.46, 0.21);
+  if (dT > 0) return [0, 0, 0, 0];
+  const t = c01(x * 0.35 + y * 0.95);
+  let r = mix(0.10, 0.05, t), g = mix(0.14, 0.08, t), b = mix(0.19, 0.12, t);
+  const glow = c01(1 - Math.hypot((x - 0.5) / 0.62, (y - 0.62) / 0.5));
+  r += 0.02 * glow; g += 0.20 * glow * glow; b += 0.24 * glow * glow;
+  const rim = c01(1 + dT / 0.03);
+  r += 0.10 * rim * rim; g += 0.30 * rim * rim; b += 0.34 * rim * rim;
+  const spec = c01(1 - Math.hypot((x - 0.4) / 0.6, (y - 0.06) / 0.2));
+  r += 0.12 * spec; g += 0.13 * spec; b += 0.14 * spec;
+  const halo = c01(1 - sdCircle(x, y, TIP[0], TIP[1], 0) / 0.2);
+  r += 0.05 * halo * halo; g += 0.30 * halo * halo; b += 0.34 * halo * halo;
+  const dv = sdV(x, y);
+  if (dv < 0) {
+    const k = c01(-dv / 0.052), u = c01((y - 0.29) / 0.44);
+    const a0 = [0.92, 0.98, 1.0], a1 = [0.35, 0.82, 0.88];
+    r = mix(a0[0], a1[0], u) * (0.8 + 0.2 * k); g = mix(a0[1], a1[1], u) * (0.8 + 0.2 * k); b = mix(a0[2], a1[2], u) * (0.8 + 0.2 * k);
   }
-  return [clamp01(r), clamp01(g), clamp01(b), a];
+  if (Math.min(sdCircle(x, y, V[0][0], V[0][1], 0.07), sdCircle(x, y, V[1][0], V[1][1], 0.07)) < 0) { r = 0.93; g = 0.99; b = 1.0; }
+  if (Math.min(sdCircle(x, y, V[0][0], V[0][1], 0.03), sdCircle(x, y, V[1][0], V[1][1], 0.03)) < 0) { r = 0.10; g = 0.14; b = 0.19; }
+  if (sdCircle(x, y, TIP[0], TIP[1], 0.05) < 0) { r = 0.36; g = 0.86; b = 0.93; }
+  return [c01(r), c01(g), c01(b), 1];
 }
 
 function render(size) {
