@@ -1,4 +1,4 @@
-// Twenty-seventh set of patches: the project is called Vesalio (it was OsteoAtlas), and it lives in the repository PwndAtomic/Vesalio-Old.
+// Twenty-seventh set of patches: the project is called Vesalio (it was Vesalio), and it lives in the repository PwndAtomic/Vesalio-Old.
 // 1. Goes over the source and the HTML pages and changes the old brand name and every older repository and site address to the current ones.
 //    Storage keys (osteo.*), the osteo:// protocol and the data repositories are not touched on purpose: changing them would wipe the saved progress of existing users.
 // 2. About is loaded with the app and wrapped in AboutGuard (src/renderer/ui/AboutGuard.tsx), so a missing file or an error in it can no longer give a black screen.
@@ -7,12 +7,12 @@ import path from 'node:path';
 
 const REPO = 'Vesalio-Old';
 const RULES = [
-  [/OsteoAtlas/g, 'Vesalio'],
-  [/pwndatomic\.github\.io\/osteoatlas-full/g, 'pwndatomic.github.io/' + REPO],
-  [/pwndatomic\.github\.io\/osteoatlas(?![-\w])/g, 'pwndatomic.github.io/' + REPO],
+  [/Vesalio/g, 'Vesalio'],
+  [/pwndatomic\.github\.io\/vesalio-full/g, 'pwndatomic.github.io/' + REPO],
+  [/pwndatomic\.github\.io\/vesalio(?![-\w])/g, 'pwndatomic.github.io/' + REPO],
   [/pwndatomic\.github\.io\/Vesalio(?![-\w])/g, 'pwndatomic.github.io/' + REPO],
-  [/PwndAtomic\/osteoatlas-full/g, 'PwndAtomic/' + REPO],
-  [/PwndAtomic\/osteoatlas(?![-\w])/g, 'PwndAtomic/' + REPO],
+  [/PwndAtomic\/vesalio-full/g, 'PwndAtomic/' + REPO],
+  [/PwndAtomic\/vesalio(?![-\w])/g, 'PwndAtomic/' + REPO],
   [/PwndAtomic\/Vesalio(?![-\w])/g, 'PwndAtomic/' + REPO],
 ];
 

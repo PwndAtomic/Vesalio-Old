@@ -1,4 +1,4 @@
-/* OsteoAtlas design system: liquid glass on an 8-pt grid. Tokens (colours, accent) are set at runtime by theme.ts. */
+/* Vesalio design system: liquid glass on an 8-pt grid. Tokens (colours, accent) are set at runtime by theme.ts. */
 :root {
   --font: "Inter Variable", "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px;

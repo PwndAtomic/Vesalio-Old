@@ -1,11 +1,11 @@
-# ADDING_MODELS.md - OsteoAtlas: add or replace a model without changing code
+# ADDING_MODELS.md - Vesalio: add or replace a model without changing code
 
 The app is data-driven: it reads `data/layers.json` and one JSON file per layer, and loads `models/<layer>/<layer>.glb` when it exists.
 
 ## 1. Place the model
 1. Download the model as GLB (or glTF binary).
 2. Save it as `models/<layer>/<layer>-source.glb`, for example `models/muscles/muscles-source.glb`.
-   For an installed app you can also place a ready file in `%LOCALAPPDATA%\OsteoAtlas\models\<layer>\<layer>.glb`; this folder wins over the one inside the app.
+   For an installed app you can also place a ready file in `%LOCALAPPDATA%\Vesalio\models\<layer>\<layer>.glb`; this folder wins over the one inside the app.
 3. Run `npm run optimize-models`. It writes `models/<layer>/<layer>.glb` and logs triangles before and after in `models/optimization-report.json`. Triangle budgets per layer can be changed in `models/optimize.config.json`, for example `{ "muscles": { "targetTriangles": 600000, "maxTexture": 2048 } }`.
 
 ## 2. If the model is one merged mesh
@@ -29,7 +29,7 @@ Edit (or create) `data/<layer>.json`. Each entry in `structures` needs:
 Left/right pairs must both exist. Never invent terms: mark doubtful ones UNVERIFIED.
 
 ## 4. Switch the layer on
-A layer becomes "available" automatically as soon as its GLB exists. Optionally set the layer's `availability` in `data/layers.json` to `"sourced-manual"` so that, while the file is still missing, the app shows "Model missing" with instructions instead of "Not available". Data files can also be overridden without rebuilding by placing a same-named JSON in `%LOCALAPPDATA%\OsteoAtlas\data\`.
+A layer becomes "available" automatically as soon as its GLB exists. Optionally set the layer's `availability` in `data/layers.json` to `"sourced-manual"` so that, while the file is still missing, the app shows "Model missing" with instructions instead of "Not available". Data files can also be overridden without rebuilding by placing a same-named JSON in `%LOCALAPPDATA%\Vesalio\data\`.
 
 ## 5. Validate
 `npm run validate-data` reports unmapped meshes, missing translations, duplicate names, wrong left/right, unknown regions and (for the skeleton) the counts: 206 bones, 7 cervical, 12 thoracic and 5 lumbar vertebrae, 24 ribs. BUILD_INSTALLER.bat runs it automatically.
@@ -41,7 +41,7 @@ Variants that are deliberately not counted (sesamoid bones other than the patell
 - **Orientation and scale:** models are normalised automatically (longest axis upright, 1.75 m tall, feet on the floor, using the skeleton's transform for all layers). Override per layer with `models/<layer>/transform.json`, for example `{ "scale": 0.01, "rotationDeg": [-90, 0, 0], "offset": [0, 0, 0] }`.
 - **Muscle depth slider:** add `"depthLevel": 1` (most superficial) to 4 or more to muscle entries. Without it the slider stays disabled.
 - **Label categories:** the `category` text of each structure is used for the per-category label toggles. Vessels containing "arteri" in latin or category get the artery colour, everything else in that layer the vein colour. Muscle entries with "tendo", "aponeur", "fascia" or "retinacul" get the lighter tendon colour.
-- **Landmarks:** `data/landmarks.json` lists landmark names only. Positions depend on your model, so you place each one yourself: open Tools > Place landmarks, choose a landmark, Shift+click on the bone. They are saved in `%LOCALAPPDATA%\OsteoAtlas\data\landmark-anchors.json`.
+- **Landmarks:** `data/landmarks.json` lists landmark names only. Positions depend on your model, so you place each one yourself: open Tools > Place landmarks, choose a landmark, Shift+click on the bone. They are saved in `%LOCALAPPDATA%\Vesalio\data\landmark-anchors.json`.
 
 ## Source line in the info panel (Part 4)
 The info panel shows who made each layer's model. Add `models/<layer>/source.json` next to the model, for example:

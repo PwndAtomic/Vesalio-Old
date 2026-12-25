@@ -22,7 +22,7 @@ async function get(url) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 20000);
   try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { 'user-agent': 'OsteoAtlas-build (personal study tool; one-time download of term lists)' } });
+    const r = await fetch(url, { signal: ctl.signal, headers: { 'user-agent': 'Vesalio-build (personal study tool; one-time download of term lists)' } });
     if (!r.ok || !/html/i.test(r.headers.get('content-type') ?? '')) return null;
     return await r.text();
   } finally { clearTimeout(timer); }

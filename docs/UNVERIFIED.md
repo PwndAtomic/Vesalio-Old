@@ -1,4 +1,4 @@
-# UNVERIFIED.md - what is not verified (OsteoAtlas)
+# UNVERIFIED.md - what is not verified (Vesalio)
 
 Nothing below has been confirmed by a human expert. Where something is not marked, it was still produced by the assistant, not by a medical or terminology authority.
 
@@ -224,7 +224,7 @@ The code was never compiled with TypeScript, never run in Electron, never render
 ## 5. Not built
 - **Offline voice search** (Lab): not implemented. Chromium's speech recognition uses a cloud service, which would break the no-network rule; offline recognition needs a bundled speech model and a WebAssembly recognizer, which was not feasible here.
 - **Web workers** beyond the Draco/Meshopt decoder workers of the glTF loader: not added. Heavy work (mesh decoding) is asynchronous; thumbnails, search indexing and statistics run on the main thread.
-- **Startup under 2 seconds** is a design goal (lazy layer loading, code splitting, splash screen), not a measurement. The app logs `startup:` lines in `%LOCALAPPDATA%\OsteoAtlas\logs` so you can read the real numbers.
+- **Startup under 2 seconds** is a design goal (lazy layer loading, code splitting, splash screen), not a measurement. The app logs `startup:` lines in `%LOCALAPPDATA%\Vesalio\logs` so you can read the real numbers.
 - **Muscle questions, other layers**: no data or model exists for muscles, nerves, vessels, organs, joints or ligaments.
 - **Descriptions** are templates (`descriptionSource: "template"`), clinical notes exist for few bones, mnemonics only for the carpals.
 - Quiz scoring and typo thresholds are design choices, not from a source.

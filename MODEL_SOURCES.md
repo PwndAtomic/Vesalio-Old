@@ -1,4 +1,4 @@
-# OsteoAtlas: model sources (1.5.1)
+# Vesalio: model sources (1.5.1)
 
 ## In use
 **Z-Anatomy**, https://www.z-anatomy.com/ (Blender file `Startup.blend`), CC BY-SA 4.0. Built on BodyParts3D (DBCLS). Its Latin names come from the file's `Translations` table (based on Terminologia Anatomica 2). Its definitions are from Wikipedia, CC BY-SA 3.0.

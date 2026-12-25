@@ -1,4 +1,4 @@
-# CREDITS - OsteoAtlas
+# CREDITS - Vesalio
 
 Generated from CREDITS.json by scripts/generate-legal.mjs. Do not edit by hand.
 

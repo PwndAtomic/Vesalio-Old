@@ -1,4 +1,4 @@
-// Persistent folder structure in %LOCALAPPDATA%\\OsteoAtlas: settings, cache, temp (cleaned on exit), logs, models.
+// Persistent folder structure in %LOCALAPPDATA%\\Vesalio: settings, cache, temp (cleaned on exit), logs, models.
 import { app } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -67,7 +67,7 @@ export function resolveModelFile(folder: string, file: string): string | null {
   return null;
 }
 
-/** Resolves a data JSON file: the user's override in %LOCALAPPDATA%\\OsteoAtlas\\data first, then the shipped copy. */
+/** Resolves a data JSON file: the user's override in %LOCALAPPDATA%\\Vesalio\\data first, then the shipped copy. */
 export function resolveDataFile(name: string): string {
   const user = path.join(dirs.data, name);
   return fs.existsSync(user) ? user : path.join(resourceRoot(), 'data', name);

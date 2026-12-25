@@ -1,4 +1,4 @@
-// Builds .public-staging/ with exactly the files that belong in the public repository PwndAtomic/osteoatlas: an allowlist of folders and files,
+// Builds .public-staging/ with exactly the files that belong in the public repository PwndAtomic/Vesalio-Old: an allowlist of folders and files,
 // minus anything private. Fails (instead of publishing) when a file looks like it holds a secret or is too big for GitHub.
 // Run by .github/workflows/sync-public.yml, which then pushes the folder to the public repository.
 import fs from 'node:fs';

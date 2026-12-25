@@ -1,6 +1,6 @@
 @echo off
 rem ============================================================================
-rem  OsteoAtlas : BUILD_INSTALLER.bat
+rem  Vesalio : BUILD_INSTALLER.bat
 rem  Builds the installer (.exe) and the portable (.exe) on Windows 10 22H2 / 11 (x64).
 rem  Plain, readable script: no encoded commands, no hidden downloads.
 rem  Network use (all from official sources):
@@ -20,7 +20,7 @@ set "FAILSTEP="
 
 > "%LOG%" echo ===== BUILD START %DATE% %TIME% =====
 call :say "============================================================"
-call :say " OsteoAtlas : installer build"
+call :say " Vesalio : installer build"
 call :say " Full log: %LOG%"
 call :say "============================================================"
 

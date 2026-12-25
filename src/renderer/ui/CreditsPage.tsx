@@ -1,4 +1,4 @@
-// Credits and licences: every source in OsteoAtlas, grouped by type, each with its author, a link to the source and a link to its licence.
+// Credits and licences: every source in Vesalio, grouped by type, each with its author, a link to the source and a link to its licence.
 // Shown in the About window (tab Credits) of the iPhone app, the Android app and the website. Summary of NOTICE.md and CREDITS.json; not legal advice.
 import type { Lang } from '../i18n';
 
@@ -73,8 +73,8 @@ export function CreditsPage({ lang }: { lang: Lang }) {
   return (
     <div className="about-body credits-page">
       <h4>{x('Bronnen en licenties', 'Credits and licences')}</h4>
-      <p>{x('Alles in OsteoAtlas dat van elders komt staat hier, met de maker, een link naar de bron en een link naar de licentie. De modellen, teksten en plaatjes behouden hun eigen licentie en mogen onder die voorwaarden worden hergebruikt, met de vermelding die erbij hoort. De 3D-modellen zijn bewerkt uit Z-Anatomy en worden gedeeld onder CC BY-SA 4.0, zoals die licentie vraagt.', 'Everything in OsteoAtlas that comes from somewhere else is listed here, with its author, a link to the source and a link to its licence. The models, texts and pictures keep their own licences and can be reused under those terms, with the credit that goes with each one. The 3D models are adapted from Z-Anatomy and are shared under CC BY-SA 4.0, as that licence requires.')}</p>
-      <p><strong>{x('De eigen code van OsteoAtlas', 'OsteoAtlas’s own code')}</strong> {x('is MIT-gelicentieerd en staat in de repo', 'is MIT licensed and is in the repository')} <Link href="https://github.com/PwndAtomic/osteoatlas">github.com/PwndAtomic/osteoatlas</Link> ({x('door', 'by')} PwndAtomic). {x('Dat geldt alleen voor de code; modellen, gegevens, teksten en plaatjes houden hun eigen licentie.', 'This covers the code only; models, data, texts and pictures keep their own licences.')}</p>
+      <p>{x('Alles in Vesalio dat van elders komt staat hier, met de maker, een link naar de bron en een link naar de licentie. De modellen, teksten en plaatjes behouden hun eigen licentie en mogen onder die voorwaarden worden hergebruikt, met de vermelding die erbij hoort. De 3D-modellen zijn bewerkt uit Z-Anatomy en worden gedeeld onder CC BY-SA 4.0, zoals die licentie vraagt.', 'Everything in Vesalio that comes from somewhere else is listed here, with its author, a link to the source and a link to its licence. The models, texts and pictures keep their own licences and can be reused under those terms, with the credit that goes with each one. The 3D models are adapted from Z-Anatomy and are shared under CC BY-SA 4.0, as that licence requires.')}</p>
+      <p><strong>{x('De eigen code van Vesalio', 'Vesalio’s own code')}</strong> {x('is MIT-gelicentieerd en staat in de repo', 'is MIT licensed and is in the repository')} <Link href="https://github.com/PwndAtomic/Vesalio-Old">github.com/PwndAtomic/Vesalio-Old</Link> ({x('door', 'by')} PwndAtomic). {x('Dat geldt alleen voor de code; modellen, gegevens, teksten en plaatjes houden hun eigen licentie.', 'This covers the code only; models, data, texts and pictures keep their own licences.')}</p>
       {groups(nl).map((g) => (
         <section key={g.id}>
           <h4>{g.title}</h4>
@@ -96,8 +96,8 @@ export function CreditsPage({ lang }: { lang: Lang }) {
       <h4>{x('Bekende hiaten', 'Known gaps')}</h4>
       <p>{x('Een derde partij meldt dat twee delen van de Z-Anatomy-gegevens niet-commercieel zijn (nier: CC BY-NC; binnenoor: CC BY-NC-SA). Dat is niet gecontroleerd. De Latijnse namen volgen de Terminologia Anatomica (TA2) voor zover nagegaan; ze zijn niet met het officiële TA2-bestand vergeleken en dat bestand zit niet in de app.', 'A third party reports two parts of the Z-Anatomy data as non-commercial (kidney: CC BY-NC; inner ear: CC BY-NC-SA). This has not been verified. The Latin names follow Terminologia Anatomica (TA2) as far as could be checked; they were not compared with the official TA2 file, and that file is not in the app.')}</p>
       <p className="muted small">{x('Alleen om te leren, niet voor klinisch gebruik. Dit is een samenvatting en geen juridisch advies; sommige gegevens komen van de projecten zelf en zijn niet onafhankelijk gecontroleerd.', 'For learning only, not clinical use. This is a summary and not legal advice; some statements come from the projects themselves and were not independently checked.')}</p>
-      <p><Link href="https://github.com/PwndAtomic/osteoatlas/issues/new?title=Mistake%20in%20Credits%20and%20licences">{x('Fout of ontbrekende vermelding melden', 'Report a mistake or a missing credit')}</Link></p>
-      <p className="made-by">{x('Gemaakt door', 'Made by')} <a href="https://github.com/PwndAtomic/osteoatlas" target="_blank" rel="noreferrer">PwndAtomic</a> {'·'} {x('Met', 'Made with')} <span className="heart" role="img" aria-label={x('hart', 'heart')}>{'♥'}</span> {x('gemaakt in Poonch', 'in Poonch')}</p>
+      <p><Link href="https://github.com/PwndAtomic/Vesalio-Old/issues/new?title=Mistake%20in%20Credits%20and%20licences">{x('Fout of ontbrekende vermelding melden', 'Report a mistake or a missing credit')}</Link></p>
+      <p className="made-by">{x('Gemaakt door', 'Made by')} <a href="https://github.com/PwndAtomic/Vesalio-Old" target="_blank" rel="noreferrer">PwndAtomic</a> {'·'} {x('Met', 'Made with')} <span className="heart" role="img" aria-label={x('hart', 'heart')}>{'♥'}</span> {x('gemaakt in Poonch', 'in Poonch')}</p>
     </div>
   );
 }

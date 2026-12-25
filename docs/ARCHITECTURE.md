@@ -1,8 +1,8 @@
-# ARCHITECTURE.md - OsteoAtlas
+# ARCHITECTURE.md - Vesalio
 
 ## Summary
 Electron app in three layers, all in TypeScript:
-- **Main process** (`src/main`): creates the splash and main window, serves the UI and the models from the private `osteo://` protocol (file-name whitelist, no network), blocks every network request, validates all IPC input, and owns all files in `%LOCALAPPDATA%\OsteoAtlas` (settings, progress, session, quiz, thumbnail cache, logs). Every JSON file goes through `safeStore.ts`: atomic write, three automatic backups, recovery from corruption.
+- **Main process** (`src/main`): creates the splash and main window, serves the UI and the models from the private `osteo://` protocol (file-name whitelist, no network), blocks every network request, validates all IPC input, and owns all files in `%LOCALAPPDATA%\Vesalio` (settings, progress, session, quiz, thumbnail cache, logs). Every JSON file goes through `safeStore.ts`: atomic write, three automatic backups, recovery from corruption.
 - **Preload** (`preload.ts`): the only bridge (`window.osteo`), a fixed list of typed functions; no Node access in the page.
 - **Renderer** (`src/renderer`): React UI plus the Three.js engine (`viewer/engine.ts`). The engine loads the skeleton at startup and other layers lazily, draws labels with collision avoidance, and renders thumbnails offscreen. Rarely used screens (quiz, flashcards, About) are loaded on demand.
 - **Shared** (`src/shared`): pure data models (types, progress, session, quiz) used by both sides and unit-tested without Electron.

@@ -18,7 +18,7 @@ const LIST = [
 
 function get(url, hops = 0) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: { 'user-agent': 'OsteoAtlas-build' }, timeout: 20000 }, (res) => {
+    const req = https.get(url, { headers: { 'user-agent': 'Vesalio-build' }, timeout: 20000 }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && hops < 5) { res.resume(); resolve(get(new URL(res.headers.location, url).toString(), hops + 1)); return; }
       if (res.statusCode !== 200) { res.resume(); reject(new Error('HTTP ' + res.statusCode)); return; }
       const chunks = [];

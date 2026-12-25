@@ -73,8 +73,8 @@ export function CourseTab({ lang, boot, engine, onClose }: { lang: Lang; boot: B
   const resume = (() => { for (const b of blocks) for (const id of b.lessons) { if (rec[id]?.score == null) return id; } return blocks[0]?.lessons[0]; })();
 
   const backup = (): void => {
-    const blob = new Blob([JSON.stringify({ app: 'OsteoAtlas-cursus', version: 1, records: rec }, null, 1)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'osteoatlas-cursus-voortgang.json'; a.click(); window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    const blob = new Blob([JSON.stringify({ app: 'Vesalio-cursus', version: 1, records: rec }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vesalio-cursus-voortgang.json'; a.click(); window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
   const restore = (file: File | undefined): void => {
     if (!file) return;

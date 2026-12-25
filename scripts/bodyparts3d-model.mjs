@@ -140,7 +140,7 @@ function writeGlb(file, list) {
   }
   if (!nodes.length) return 0;
   const bin = Buffer.concat(chunks); const binPad = Buffer.concat([bin, Buffer.alloc((4 - (bin.length % 4)) % 4)]);
-  let json = JSON.stringify({ asset: { version: '2.0', generator: 'OsteoAtlas BodyParts3D model' }, scene: 0, scenes: [{ nodes: nodes.map((_, i) => i) }], nodes, meshes, accessors: accs, bufferViews: views, buffers: [{ byteLength: binPad.length }], materials: [{ name: 'bp3d', pbrMetallicRoughness: { baseColorFactor: [0.8, 0.8, 0.8, 1], metallicFactor: 0, roughnessFactor: 0.6 } }] });
+  let json = JSON.stringify({ asset: { version: '2.0', generator: 'Vesalio BodyParts3D model' }, scene: 0, scenes: [{ nodes: nodes.map((_, i) => i) }], nodes, meshes, accessors: accs, bufferViews: views, buffers: [{ byteLength: binPad.length }], materials: [{ name: 'bp3d', pbrMetallicRoughness: { baseColorFactor: [0.8, 0.8, 0.8, 1], metallicFactor: 0, roughnessFactor: 0.6 } }] });
   json += ' '.repeat((4 - (json.length % 4)) % 4);
   const jb = Buffer.from(json, 'utf8');
   const head = Buffer.alloc(12); head.write('glTF', 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + jb.length + 8 + binPad.length, 8);

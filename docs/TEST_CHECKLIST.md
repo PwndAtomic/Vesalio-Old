@@ -1,15 +1,15 @@
-# TEST_CHECKLIST.md - manual checks after installing (OsteoAtlas)
+# TEST_CHECKLIST.md - manual checks after installing (Vesalio)
 
 Nothing here has been run yet. Tick each box on your own machine (Windows 10 22H2 or 11). Note the result in the right column or write down the problem.
 
 | # | Check | How | Expected | OK |
 |---|---|---|---|---|
-| 1 | Build | Run `BUILD_INSTALLER.bat` | `release` contains `OsteoAtlas-Perplexity-Setup-0.9.0.exe` and `OsteoAtlas-Perplexity-Portable-0.9.0.exe`; build.log ends with BUILD SUCCESS | [ ] |
+| 1 | Build | Run `BUILD_INSTALLER.bat` | `release` contains `Vesalio-Perplexity-Setup-0.9.0.exe` and `Vesalio-Perplexity-Portable-0.9.0.exe`; build.log ends with BUILD SUCCESS | [ ] |
 | 2 | Installer text | Start the Setup exe | License page lists Z-Anatomy, BodyParts3D, Sketchfab, Inter, share-alike text; title shows the full name | [ ] |
-| 3 | Install | Finish the installer | Start menu shortcut "OsteoAtlas"; optional desktop shortcut question | [ ] |
-| 4 | Add/Remove Programs | Settings > Apps | Entry named "OsteoAtlas" | [ ] |
+| 3 | Install | Finish the installer | Start menu shortcut "Vesalio"; optional desktop shortcut question | [ ] |
+| 4 | Add/Remove Programs | Settings > Apps | Entry named "Vesalio" | [ ] |
 | 5 | Launch and splash | Start the app | Splash with the full name, then the main window; window title is the full name | [ ] |
-| 6 | Startup time | Read `%LOCALAPPDATA%\OsteoAtlas\logs` | Lines `startup: main window shown after ... ms` and `viewer ready ... ms`; note the numbers (goal: usable UI in about 2 s) | [ ] |
+| 6 | Startup time | Read `%LOCALAPPDATA%\Vesalio\logs` | Lines `startup: main window shown after ... ms` and `viewer ready ... ms`; note the numbers (goal: usable UI in about 2 s) | [ ] |
 | 7 | Model files | Build with `models\z-anatomy` empty | Step 5 stops with a message that lists the missing file; with all 11 files present it prints `build-z-anatomy-data: ... structures` | [ ] |
 | 8 | Model and names | Start the app | Realistic skeleton, no red fallback notice; click bones: Latin and Dutch names appear. Muscles layer shows muscles in 3D without names (expected). Read `models\skeleton\mapping-report.txt` for unmatched bones | [ ] |
 | 9 | Theme | Settings: dark, light, system; change accent | Smooth colour transition; text readable in both themes | [ ] |
@@ -27,7 +27,7 @@ Nothing here has been run yet. Tick each box on your own machine (Windows 10 22H
 | 21 | Reset and backup | Settings > Reset app (confirm) | Settings, progress and cache cleared; models kept; app restarts into onboarding | [ ] |
 | 22 | Corruption recovery | Close the app, damage `progress\progress.json` with a text editor, start again | App starts; a notice says it was restored from a backup | [ ] |
 | 23 | Portable build | Run the Portable exe from another folder | Runs without installing; uses the same data folder | [ ] |
-| 24 | Uninstall keep/delete | Uninstall twice (answer No, then Yes to deleting data) | No: `%LOCALAPPDATA%\OsteoAtlas` stays; Yes: it is removed; shortcuts gone | [ ] |
+| 24 | Uninstall keep/delete | Uninstall twice (answer No, then Yes to deleting data) | No: `%LOCALAPPDATA%\Vesalio` stays; Yes: it is removed; shortcuts gone | [ ] |
 
 
 | 25 | Model on screen | Start the app, Skeleton layer on | A whole skeleton is visible and every bone is named when you click it; the log line `viewer: entries=... visible=...` shows non-zero numbers | [ ] |

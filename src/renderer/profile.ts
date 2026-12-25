@@ -185,7 +185,7 @@ function showNotice(): void {
   box.className = 'osp-note';
   box.setAttribute('role', 'status');
   const msg = document.createElement('span');
-  msg.textContent = T('OsteoAtlas telt anoniem hoeveel mensen de app gebruiken (alleen tellers, geen naam of adres). Uitzetten kan bij Instellingen, Profiel.', 'OsteoAtlas counts anonymously how many people use the app (counters only, no name or address). You can turn it off in Settings, Profile.');
+  msg.textContent = T('Vesalio telt anoniem hoeveel mensen de app gebruiken (alleen tellers, geen naam of adres). Uitzetten kan bij Instellingen, Profiel.', 'Vesalio counts anonymously how many people use the app (counters only, no name or address). You can turn it off in Settings, Profile.');
   const ok = document.createElement('button');
   ok.type = 'button';
   ok.textContent = 'OK';

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const BASE = 'https://www.anatomystandard.com';
 const out = [];
 const say = (s = '') => { out.push(s); console.log(s); };
-const UA = { 'user-agent': 'OsteoAtlas-private-study/1.0 (non-commercial; reads a few pages)' };
+const UA = { 'user-agent': 'Vesalio-private-study/1.0 (non-commercial; reads a few pages)' };
 const get = async (url) => { const r = await fetch(url, { headers: UA, redirect: 'follow' }); return { status: r.status, type: r.headers.get('content-type') ?? '', len: r.headers.get('content-length') ?? '', text: await r.text(), url: r.url }; };
 const clip = (s, n) => (s.length > n ? s.slice(0, n) + '...' : s);
 

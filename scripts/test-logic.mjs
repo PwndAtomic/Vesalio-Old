@@ -166,7 +166,7 @@ test('progress: IPC op validation, merge, export/import', () => {
   assert.deepEqual(PM.sanitizeOp({ type: 'addSearch', query: '  femur ' }), { type: 'addSearch', query: 'femur' });
   const a = { ...PM.defaultProgress(), favorites: ['a'], learned: { x: 5 } }, b = { ...PM.defaultProgress(), favorites: ['b', 'a'], learned: { x: 9, y: 1 } };
   const m = PM.mergeProgress(a, b); assert.deepEqual(m.favorites, ['a', 'b']); assert.equal(m.learned.x, 9); assert.equal(m.learned.y, 1);
-  const exp = PM.makeExport('OsteoAtlas', m); assert.deepEqual(PM.parseImport(JSON.parse(JSON.stringify(exp))), m); assert.equal(PM.parseImport({ format: 'osteoatlas-progress', progress: { version: 9 } }), null);
+  const exp = PM.makeExport('Vesalio', m); assert.deepEqual(PM.parseImport(JSON.parse(JSON.stringify(exp))), m); assert.equal(PM.parseImport({ format: 'vesalio-progress', progress: { version: 9 } }), null);
 });
 test('session: sanitize clamps and rejects bad data', () => {
   assert.equal(SM.sanitizeSession({ version: 5 }), null);
@@ -345,10 +345,10 @@ test('persistence: sanitize, resume snapshot validation, reset scopes', () => {
   let many = QM.defaultQuizData(); for (let i = 0; i < 230; i++) many = QM.addSession(many, mkSession('x' + i, ['skeleton'], 'all', 'latin', [['b.ulna', 'correct']])); assert.equal(many.sessions.length, 200);
 });
 test('report: HTML is escaped and complete', () => {
-  const html = REP.buildReportHtml({ appName: 'OsteoAtlas', title: 'Quiz <b>', date: '2026-12-23', summary: [['Accuracy', '50%']], mistakesTitle: 'Mistakes',
+  const html = REP.buildReportHtml({ appName: 'Vesalio', title: 'Quiz <b>', date: '2026-12-23', summary: [['Accuracy', '50%']], mistakesTitle: 'Mistakes',
     lines: [{ question: 'Q1', latin: '<script>alert(1)</script>', dutch: 'A & B', synonyms: ['x"y'], outcome: 'wrong', given: "o'k" }],
     labels: { yourAnswer: 'You', correctAnswer: 'Correct', synonyms: 'Synonyms', outcome: { correct: 'ok', wrong: 'wrong', skipped: 'skipped', timeout: 'time' }, noMistakes: 'none' }, disclaimer: 'Education only' });
-  assert.ok(!html.includes('<script>')); assert.ok(html.includes('&lt;script&gt;')); assert.ok(html.includes('A &amp; B')); assert.ok(html.includes('x&quot;y')); assert.ok(html.includes('o&#39;k')); assert.ok(html.includes('OsteoAtlas'));
+  assert.ok(!html.includes('<script>')); assert.ok(html.includes('&lt;script&gt;')); assert.ok(html.includes('A &amp; B')); assert.ok(html.includes('x&quot;y')); assert.ok(html.includes('o&#39;k')); assert.ok(html.includes('Vesalio'));
   assert.ok(REP.buildReportHtml({ appName: 'a', title: 't', date: 'd', summary: [], mistakesTitle: 'm', lines: [], labels: { yourAnswer: '', correctAnswer: '', synonyms: '', outcome: { correct: '', wrong: '', skipped: '', timeout: '' }, noMistakes: 'No mistakes' }, disclaimer: '' }).includes('No mistakes'));
 });
 

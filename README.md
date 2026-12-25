@@ -2,7 +2,7 @@
 
 A free 3D human anatomy atlas for study: skeleton, joints, ligaments, muscles, vessels, nerves and organs, with Latin (Terminologia Anatomica) and Dutch names, quizzes, flashcards, an atlas section and a course. Dutch interface by default, English optional. **For education, not for diagnosis or treatment.**
 
-Vesalio is named after Andreas Vesalius (1514-1564), the anatomist whose *De humani corporis fabrica* laid the basis of modern anatomy. It was called OsteoAtlas before version 1.7.0.
+Vesalio is named after Andreas Vesalius (1514-1564), the anatomist whose *De humani corporis fabrica* laid the basis of modern anatomy. It was called Vesalio before version 1.7.0.
 
 Version 1.7.0. Runs as a website (GitHub Pages), as a Windows app (Electron), and as an iPhone and Android app (Capacitor, same renderer).
 

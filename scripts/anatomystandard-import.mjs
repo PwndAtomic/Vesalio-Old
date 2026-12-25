@@ -9,7 +9,7 @@ const OUT = process.env.AS_OUT ?? 'data-as';
 const REF = process.env.AS_REF ?? 'data-as/img/';
 const BUDGET = 350 * 1024 * 1024;
 const MAX_FILE = 6 * 1024 * 1024;
-const UA = { 'user-agent': 'OsteoAtlas-private-study/1.0 (non-commercial, one request at a time)' };
+const UA = { 'user-agent': 'Vesalio-private-study/1.0 (non-commercial, one request at a time)' };
 const out = [];
 const say = (s = '') => { out.push(s); console.log(s); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

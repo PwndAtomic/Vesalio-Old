@@ -1,5 +1,5 @@
-; Custom NSIS hooks for OsteoAtlas (included by electron-builder).
-; User data lives in %LOCALAPPDATA%\OsteoAtlas (settings, progress, cache, logs).
+; Custom NSIS hooks for Vesalio (included by electron-builder).
+; User data lives in %LOCALAPPDATA%\Vesalio (settings, progress, cache, logs).
 
 ; Runs at the end of installation: offer an optional desktop shortcut.
 !macro customInstall
@@ -14,6 +14,6 @@
   Delete "$DESKTOP\${SHORTCUT_NAME}.lnk"
   IfSilent osa_keep_data
   MessageBox MB_YESNO|MB_ICONQUESTION "Wilt u ook uw voortgang, instellingen en cache verwijderen?$\r$\nJa = alles verwijderen, Nee = bewaren.$\r$\n$\r$\nAlso delete your progress, settings and cache?$\r$\nYes = delete everything, No = keep." IDNO osa_keep_data
-  RMDir /r "$LOCALAPPDATA\OsteoAtlas"
+  RMDir /r "$LOCALAPPDATA\Vesalio"
   osa_keep_data:
 !macroend

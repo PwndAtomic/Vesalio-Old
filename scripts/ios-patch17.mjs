@@ -10,7 +10,7 @@ const ABOUT = 'src/renderer/ui/About.tsx';
 const OLD_BUILT = "<p className=\"muted\">{t(lang, 'version')} {boot.config.version} \u00b7 {t(lang, 'builtBy')} {boot.config.modelName}</p>";
 const NEW_BUILT = [
   "<p className=\"muted\">{t(lang, 'version')} {boot.config.version}</p>",
-  "            <p className=\"made-by\">{lang === 'nl' ? 'Gemaakt door' : 'Made by'} <a href=\"https://github.com/PwndAtomic/osteoatlas\" target=\"_blank\" rel=\"noreferrer\">PwndAtomic</a> \u00b7 {lang === 'nl' ? 'Met' : 'Made with'} <span className=\"heart\" role=\"img\" aria-label={lang === 'nl' ? 'hart' : 'heart'}>\u2665</span> {lang === 'nl' ? 'gemaakt in Poonch' : 'in Poonch'}</p>",
+  "            <p className=\"made-by\">{lang === 'nl' ? 'Gemaakt door' : 'Made by'} <a href=\"https://github.com/PwndAtomic/Vesalio-Old\" target=\"_blank\" rel=\"noreferrer\">PwndAtomic</a> \u00b7 {lang === 'nl' ? 'Met' : 'Made with'} <span className=\"heart\" role=\"img\" aria-label={lang === 'nl' ? 'hart' : 'heart'}>\u2665</span> {lang === 'nl' ? 'gemaakt in Poonch' : 'in Poonch'}</p>",
 ].join(String.fromCharCode(10));
 const IMPORT_OLD = "import { Icon, Skeleton } from './States';";
 const IMPORT_NEW = IMPORT_OLD + String.fromCharCode(10) + "import { CreditsPage } from './CreditsPage';";

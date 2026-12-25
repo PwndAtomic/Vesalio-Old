@@ -112,15 +112,15 @@ export function applyOp(p: Progress, op: ProgressOp, now = Date.now()): Progress
   }
 }
 
-export interface ProgressExport { app: string; format: 'osteoatlas-progress'; version: 1; exportedAt: string; progress: Progress }
+export interface ProgressExport { app: string; format: 'vesalio-progress'; version: 1; exportedAt: string; progress: Progress }
 
 export function makeExport(app: string, p: Progress, now = new Date()): ProgressExport {
-  return { app, format: 'osteoatlas-progress', version: 1, exportedAt: now.toISOString(), progress: p };
+  return { app, format: 'vesalio-progress', version: 1, exportedAt: now.toISOString(), progress: p };
 }
 
 /** Accepts an exported file (or a bare progress object) and returns clean progress, or null. */
 export function parseImport(raw: unknown): Progress | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  return sanitizeProgress(r.format === 'osteoatlas-progress' ? r.progress : raw);
+  return sanitizeProgress(r.format === 'vesalio-progress' ? r.progress : raw);
 }

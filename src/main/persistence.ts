@@ -1,4 +1,4 @@
-// Progress, session, thumbnail cache, cache clearing, reset, export/import (all in %LOCALAPPDATA%\OsteoAtlas).
+// Progress, session, thumbnail cache, cache clearing, reset, export/import (all in %LOCALAPPDATA%\Vesalio).
 import { app, BrowserWindow, dialog, session as electronSession } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -154,7 +154,7 @@ export async function clearCache(): Promise<void> {
 
 /** Deletes progress, session, settings, window state and cache, then restarts. Models and landmark positions are kept. */
 export async function resetApp(win: BrowserWindow | null): Promise<boolean> {
-  const box = { type: 'warning' as const, buttons: ['Reset', 'Cancel'], defaultId: 1, cancelId: 1, title: appConfig.fullName, message: 'Reset OsteoAtlas?', detail: 'Progress, favorites, settings and cache are deleted. Your models and landmark positions stay.' };
+  const box = { type: 'warning' as const, buttons: ['Reset', 'Cancel'], defaultId: 1, cancelId: 1, title: appConfig.fullName, message: 'Reset Vesalio?', detail: 'Progress, favorites, settings and cache are deleted. Your models and landmark positions stay.' };
   const r = win ? await dialog.showMessageBox(win, box) : await dialog.showMessageBox(box);
   if (r.response !== 0) return false;
   pStore().destroy(); sStore().destroy(); qStore().destroy(); destroySettings();
@@ -183,7 +183,7 @@ export async function importProgress(win: BrowserWindow | null): Promise<{ ok: b
     const stat = await fs.promises.stat(r.filePaths[0]);
     if (stat.size > 5_000_000) return { ok: false, message: 'File too large', progress: null };
     const imported = parseImport(JSON.parse(await fs.promises.readFile(r.filePaths[0], 'utf8')));
-    if (!imported) return { ok: false, message: 'Not a valid OsteoAtlas progress file', progress: null };
+    if (!imported) return { ok: false, message: 'Not a valid Vesalio progress file', progress: null };
     const box = { type: 'question' as const, buttons: ['Merge', 'Replace', 'Cancel'], defaultId: 0, cancelId: 2, title: appConfig.fullName, message: 'Import progress', detail: 'Merge keeps your current favorites and learned structures and adds the imported ones. Replace overwrites everything.' };
     const choice = win ? await dialog.showMessageBox(win, box) : await dialog.showMessageBox(box);
     if (choice.response === 2) return { ok: false, message: 'cancelled', progress: null };
