@@ -33,6 +33,13 @@ const micaSupported = windowsBuild >= 22621; // Windows 11 22H2 or newer
 const OPAQUE = '#14171c';
 const CLEAR = '#00000000';
 
+/** The only links of the app that may open outside it (About: the maker, the licence texts). They open in the default browser; everything else is refused. */
+const OPEN_OUTSIDE = /^https:\/\/(github\.com\/PwndAtomic\/|creativecommons\.org\/|opensource\.org\/)/;
+function openOutside(url: string): { action: 'deny' } {
+  if (OPEN_OUTSIDE.test(url)) void shell.openExternal(url);
+  return { action: 'deny' };
+}
+
 let mainWindow: BrowserWindow | null = null;
 let splashWindow: BrowserWindow | null = null;
 let presentationMode = false;
@@ -72,7 +79,7 @@ function installSecurity(): void {
   ses.setPermissionCheckHandler((_wc, permission) => permission === 'clipboard-sanitized-write');
   app.on('web-contents-created', (_e, contents) => {
     contents.on('will-attach-webview', (e) => e.preventDefault());
-    contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    contents.setWindowOpenHandler(({ url }) => openOutside(url));
     contents.on('will-navigate', (e, url) => { if (!url.startsWith('osteo://app/')) e.preventDefault(); });
   });
 }
@@ -151,7 +158,7 @@ function createMainWindow(): void {
   win.setMenuBarVisibility(false);
   win.on('page-title-updated', (e) => e.preventDefault());
 
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.setWindowOpenHandler(({ url }) => openOutside(url));
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('osteo://app/')) e.preventDefault(); });
 
   win.webContents.on('before-input-event', (_e, input) => {
