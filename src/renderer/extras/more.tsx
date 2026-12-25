@@ -1,4 +1,5 @@
-// More tools for the Extra menu: saved views (with a slideshow), turntable, clean view without panels, transparent PNG, brightness and floor shadow.
+// More tools for the Extra menu: saved views (with a slideshow), turntable, clean view without panels, transparent PNG, brightness, floor shadow, problem report.
+// Also: a one-time hint that shows where the Extra menu is, and a short list of the latest errors for the problem report.
 // Everything goes through window.__vesalioEngine (scripts/web-patch8.mjs); the engine file itself is not changed.
 import { useEffect, useState } from 'react';
 import './more.css';
@@ -9,10 +10,12 @@ declare const __OSTEO_BUILD__: string | undefined;
 const eng = (): any => (window as any).__vesalioEngine ?? null;
 const isNl = (): boolean => (document.documentElement.lang || navigator.language || 'en').toLowerCase().startsWith('nl');
 const T = (a: string, b: string): string => (isNl() ? a : b);
+const BUILD = (): string => (typeof __OSTEO_BUILD__ === 'string' ? __OSTEO_BUILD__ : 'dev');
 
 interface View { name: string; session: unknown }
 const K_VIEWS = 'osteo.views';
 const K_EXPO = 'osteo.exposure';
+const K_HINT = 'osteo.hint.extra';
 function loadViews(): View[] { try { const v = JSON.parse(localStorage.getItem(K_VIEWS) || '[]'); return Array.isArray(v) ? v.slice(0, 12) : []; } catch { return []; } }
 function saveViews(v: View[]): void { try { localStorage.setItem(K_VIEWS, JSON.stringify(v)); } catch { /* storage full */ } }
 
@@ -40,8 +43,33 @@ function setClean(on: boolean): void {
   if (!on) document.querySelector('.ex-unclean')?.remove();
 }
 
-/** Applies the saved brightness once the viewer exists. */
+/** A short note, once, that points at the Extra button. */
+function showHintOnce(): void {
+  try { if (localStorage.getItem(K_HINT)) return; } catch { return; }
+  const l = document.querySelector('.ex-launch') as HTMLElement | null;
+  if (!l || document.querySelector('.ex-hint')) return;
+  const r = l.getBoundingClientRect();
+  const box = document.createElement('div');
+  box.className = 'ex-hint glass';
+  if (document.querySelector('.web-rail')) { box.style.left = r.right + 12 + 'px'; box.style.top = Math.max(8, r.top) + 'px'; }
+  else { box.style.right = '12px'; box.style.top = r.bottom + 8 + 'px'; }
+  const text = document.createElement('span');
+  text.textContent = T('Nieuw: onder Extra vind je meten, tekenen, link delen, weergaven en Study+.', 'New: Extra has measuring, drawing, share link, saved views and Study+.');
+  const ok = document.createElement('button');
+  ok.type = 'button'; ok.className = 'chip'; ok.textContent = T('Begrepen', 'Got it');
+  const close = (): void => { try { localStorage.setItem(K_HINT, '1'); } catch { /* ignore */ } box.remove(); };
+  ok.addEventListener('click', close);
+  box.append(text, ok);
+  document.body.appendChild(box);
+  window.setTimeout(close, 15000);
+}
+
+/** Applies the saved brightness once the viewer exists, keeps the latest errors for the problem report, and shows the hint. */
 export function startMore(): void {
+  const errs: string[] = ((window as any).__osteoErrors = (window as any).__osteoErrors || []);
+  const keep = (m: string): void => { errs.push(m.slice(0, 300)); if (errs.length > 15) errs.shift(); };
+  window.addEventListener('error', (ev) => keep(String(ev.message || ev.error)));
+  window.addEventListener('unhandledrejection', (ev) => keep('promise: ' + String((ev as PromiseRejectionEvent).reason)));
   window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && document.documentElement.classList.contains('ex-clean')) setClean(false); });
   let tries = 0;
   const t = window.setInterval(() => {
@@ -52,6 +80,7 @@ export function startMore(): void {
     const v = Number(localStorage.getItem(K_EXPO));
     if (v > 0.3 && v < 3) { e.renderer.toneMappingExposure = v; e.invalidate?.(); }
   }, 500);
+  window.setTimeout(showHintOnce, 5000);
 }
 
 export function MoreTools({ setMsg, need, close }: { setMsg: (m: string) => void; need: () => any; close: () => void }) {
@@ -88,6 +117,17 @@ export function MoreTools({ setMsg, need, close }: { setMsg: (m: string) => void
     const r = await (window as any).osteo.saveScreenshot(e.captureImage(true, 2));
     setMsg(r ? T('PNG opgeslagen (transparant).', 'PNG saved (transparent).') : T('Opslaan mislukt.', 'Saving failed.'));
   };
+  const report = async (): Promise<void> => {
+    const e = eng();
+    const info = {
+      build: BUILD(), page: location.href.split('#')[0], userAgent: navigator.userAgent, viewport: window.innerWidth + 'x' + window.innerHeight, pixelRatio: window.devicePixelRatio,
+      language: document.documentElement.lang, theme: document.documentElement.getAttribute('data-theme'), html: document.documentElement.className,
+      engine: !!e, engineReady: !!e?.ready, errors: (window as any).__osteoErrors ?? [],
+    };
+    const text = JSON.stringify(info, null, 1);
+    try { await navigator.clipboard.writeText(text); setMsg(T('Gegevens gekopieerd: plak ze in je bericht.', 'Details copied: paste them in your message.')); }
+    catch { window.prompt(T('Kopieer dit', 'Copy this'), text); }
+  };
 
   return (
     <div className="ex-more">
@@ -111,7 +151,9 @@ export function MoreTools({ setMsg, need, close }: { setMsg: (m: string) => void
       <label className="ex-slide"><span>{T('Helderheid', 'Brightness')}: {bright.toFixed(1)}</span>
         <input type="range" min={0.5} max={2} step={0.1} value={bright} onChange={(ev) => { const v = Number(ev.target.value); setBright(v); const e = eng(); if (e?.renderer) { e.renderer.toneMappingExposure = v; e.invalidate?.(); } try { localStorage.setItem(K_EXPO, String(v)); } catch { /* ignore */ } }} /></label>
       <button className="chip" onClick={() => { void pngTransparent(); }}>{T('PNG zonder achtergrond', 'PNG without background')}</button>
-      <p className="ex-build">{T('Versie van deze pagina', 'Version of this page')}: {typeof __OSTEO_BUILD__ === 'string' ? __OSTEO_BUILD__ : 'dev'}</p>
+      <h5>{T('Hulp', 'Help')}</h5>
+      <button className="chip" onClick={() => { void report(); }}>{T('Probleem melden (gegevens kopi\u00ebren)', 'Report a problem (copy details)')}</button>
+      <p className="ex-build">{T('Versie van deze pagina', 'Version of this page')}: {BUILD()}</p>
     </div>
   );
 }
