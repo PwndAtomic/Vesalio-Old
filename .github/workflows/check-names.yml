@@ -1,0 +1,22 @@
+name: Check Latin names
+
+# Checks the list in data-check/terms.txt against the names in the app data. Run by hand; the result is on the summary page of the run.
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            data
+            data-as/pages.json
+            data-check
+            scripts/check-names.mjs
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/check-names.mjs data-check/terms.txt

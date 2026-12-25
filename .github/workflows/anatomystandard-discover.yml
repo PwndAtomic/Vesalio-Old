@@ -1,0 +1,19 @@
+name: Anatomy Standard site structure
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/anatomystandard-discover.mjs'
+      - '.github/workflows/anatomystandard-discover.yml'
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Look at the site
+        run: node scripts/anatomystandard-discover.mjs

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+<title>OsteoAtlas</title>
+<style>
+  html,body{margin:0;height:100%;background:#12151a;color:#e8eaf0;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden}
+  .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+        background:radial-gradient(ellipse at 30% 20%,rgba(80,150,170,.28),transparent 60%),#12151a;border:1px solid rgba(255,255,255,.12);box-sizing:border-box}
+  h1{font-size:26px;font-weight:600;margin:0;letter-spacing:.3px}
+  p{margin:0;color:#9aa3b2;font-size:13px}
+  .bar{width:220px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;width:40%;background:#d8cfae;border-radius:2px;animation:slide 1.2s ease-in-out infinite}
+  @keyframes slide{0%{margin-left:-40%}100%{margin-left:100%}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
+      <rect x="2" y="2" width="68" height="68" rx="16" fill="#1d4a58" stroke="rgba(255,255,255,.35)"/>
+      <path d="M22 50 L50 22" stroke="#efe6cc" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="19" cy="46" r="6" fill="#efe6cc"/><circle cx="26" cy="53" r="6" fill="#efe6cc"/>
+      <circle cx="46" cy="19" r="6" fill="#efe6cc"/><circle cx="53" cy="26" r="6" fill="#efe6cc"/>
+    </svg>
+    <h1>OsteoAtlas</h1>
+    <p>Anatomie-atlas wordt geladen&hellip; / Loading anatomy atlas&hellip;</p>
+    <div class="bar"><i></i></div>
+  </div>
+</body>
+</html>

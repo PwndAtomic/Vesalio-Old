@@ -1,0 +1,53 @@
+// Prepares the browser version: builds the renderer into www-web/ and copies the data, models and legal files next to it (same inputs as the iPhone build).
+// Run by .github/workflows/web-pages.yml. Set VITE_NO_AS=1 to leave Anatomy Standard out.
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const clean = (s) => String(s ?? '').replace(/\x1b\[[0-9;]*m/g, '');
+const fail = (title, text) => { console.error(title + ': ' + text); console.log(`::error title=${title}::${clean(text).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`); process.exit(1); };
+const OUT = 'www-web';
+
+try {
+  console.log('node ' + process.version + ', VITE_NO_AS=' + (process.env.VITE_NO_AS ?? ''));
+  for (const f of ['vite.web.config.ts', 'src/renderer/index.html', 'package.json', 'app.config.json']) if (!fs.existsSync(f)) fail('file missing in the repository', f);
+  const r = spawnSync('npx', ['vite', 'build', '--config', 'vite.web.config.ts'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' } });
+  process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? '');
+  if (r.status !== 0) fail('vite build failed', clean((r.stdout ?? '') + '\n' + (r.stderr ?? '')).trim().split('\n').slice(-25).join('\n'));
+
+  const copyDir = (from, to, keep) => {
+    if (!fs.existsSync(from)) return 0;
+    let n = 0;
+    for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+      const a = path.join(from, e.name), b = path.join(to, e.name);
+      if (e.isDirectory()) n += copyDir(a, b, keep);
+      else if (keep(e.name)) { fs.mkdirSync(to, { recursive: true }); fs.copyFileSync(a, b); n++; }
+    }
+    return n;
+  };
+  const dataFiles = copyDir('data', OUT + '/data', (f) => f.endsWith('.json'));
+  // the separate BodyParts3D model: its data files are made while the build starts (scripts/bodyparts3d-model.mjs, from ios-patch2)
+  const bpFiles = copyDir('data-bp', OUT + '/data-bp', (f) => f.endsWith('.json'));
+  // Anatomy Standard: the app reads the public data repository first and falls back to this copy
+  const asFiles = process.env.VITE_NO_AS ? 0 : copyDir('data-as', OUT + '/data-as', () => true);
+  // the models, and the source.json of each model folder (the Source line of the info panel reads it)
+  const modelFiles = copyDir('models', OUT + '/models', (f) => f.endsWith('.glb') || f === 'source.json');
+  copyDir('build/legal', OUT + '/legal', () => true);
+  fs.copyFileSync('app.config.json', OUT + '/app.config.json');
+  const files = [];
+  let bytes = 0;
+  const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); if (e.isDirectory()) walk(p); else if (p.endsWith('.glb')) { files.push(path.relative(OUT, p).split(path.sep).join('/')); bytes += fs.statSync(p).size; } } };
+  if (fs.existsSync(OUT + '/models')) walk(OUT + '/models');
+  fs.mkdirSync(OUT + '/models', { recursive: true });
+  fs.writeFileSync(OUT + '/models/manifest.json', JSON.stringify({ files }));
+  fs.writeFileSync(OUT + '/.nojekyll', '');
+  const bpModels = files.filter((f) => f.includes('bodyparts3d-set')).length;
+  console.log(`Browser folder ready: ${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${asFiles} Anatomy Standard files, ${files.length} models (${bpModels} BodyParts3D, ${modelFiles - files.length} source files), ${(bytes / 1048576).toFixed(0)} MB.`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Browser build\n${dataFiles} data files, ${bpFiles} BodyParts3D data files, ${asFiles} Anatomy Standard files, ${files.length} models (${bpModels} BodyParts3D), ${(bytes / 1048576).toFixed(0)} MB. Anatomy Standard: ${process.env.VITE_NO_AS ? 'left out' : 'included'}.\n`);
+  if (bytes > 900 * 1048576) fail('site too large', `The models are ${(bytes / 1048576).toFixed(0)} MB; GitHub Pages allows 1 GB for the whole site.`);
+  if (files.length === 0) fail('no models', 'No .glb models found in models/.');
+  const structures = fs.existsSync(OUT + '/data/skeleton.json') ? JSON.parse(fs.readFileSync(OUT + '/data/skeleton.json', 'utf8')).structures?.length ?? 0 : 0;
+  if (structures === 0) fail('no structures', 'data/skeleton.json has no structures.');
+} catch (e) {
+  fail('web-prepare crashed', e instanceof Error ? (e.stack ?? e.message) : String(e));
+}

@@ -1,0 +1,91 @@
+name: Build iPhone IPA
+
+# Runs by hand, and on a push only when something that is in the iPhone app changed (not for the website, documents or other workflows).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'public-repo/**'
+      - 'src/renderer/web*.css'
+      - 'src/renderer/ui/Web*.tsx'
+      - 'scripts/web-*.mjs'
+      - 'scripts/sync-public.mjs'
+      - 'vite.web.config.ts'
+      - '.github/workflows/build-apk.yml'
+      - '.github/workflows/web-pages.yml'
+      - '.github/workflows/sync-public.yml'
+      - '.github/workflows/rename-project.yml'
+
+concurrency:
+  group: ios-ipa
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install the project (without the Electron download)
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Install Capacitor (iOS wrapper)
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund @capacitor/core@8.7.2 @capacitor/cli@8.7.2 @capacitor/ios@8.7.2
+
+      - name: Build the web part, copy data and models
+        run: node scripts/ios-prepare.mjs
+
+      - name: Create the iOS project
+        run: |
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Settings in Info.plist (orientation, 120 Hz, encryption flag)
+        run: |
+          PL=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :CADisableMinimumFrameDurationOnPhone bool true" "$PL" || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$PL" || true
+          /usr/libexec/PlistBuddy -c "Delete :UISupportedInterfaceOrientations" "$PL" || true
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations array" "$PL"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations: string UIInterfaceOrientationPortrait" "$PL"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations: string UIInterfaceOrientationLandscapeLeft" "$PL"
+          /usr/libexec/PlistBuddy -c "Add :UISupportedInterfaceOrientations: string UIInterfaceOrientationLandscapeRight" "$PL"
+
+      - name: Pick the newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $X"
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos || true
+
+      - name: Build the unsigned app
+        run: |
+          cd ios/App
+          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
+          DEPLOY=""
+          if xcodebuild -showsdks | grep -q "iphoneos26"; then DEPLOY="IPHONEOS_DEPLOYMENT_TARGET=26.0"; fi
+          xcodebuild $TARGET -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath ../../build $DEPLOY \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Pack the IPA
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
+          cd out
+          zip -qry OsteoAtlas.ipa Payload
+          ls -lh OsteoAtlas.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OsteoAtlas-ipa
+          path: out/OsteoAtlas.ipa
+          if-no-files-found: error

@@ -1,0 +1,118 @@
+// Physically based materials per anatomical kind. No toon shading, no outlines, no toy colours.
+import * as THREE from 'three';
+import type { LayerId, Structure } from '../../shared/types';
+
+export type MaterialKind = 'bone' | 'cartilage' | 'ligament' | 'muscle' | 'tendon' | 'nerve' | 'artery' | 'vein' | 'organ';
+
+interface Palette { color: number; roughness: number; clearcoat: number; clearcoatRoughness: number; sheen: number; sheenColor: number; vary: number }
+
+const PALETTES: Record<MaterialKind, Palette> = {
+  bone:      { color: 0xe2d8bf, roughness: 0.62, clearcoat: 0.05, clearcoatRoughness: 0.6, sheen: 0.0, sheenColor: 0xffffff, vary: 0.05 },
+  cartilage: { color: 0xc6d1d6, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.3, sheen: 0.0, sheenColor: 0xffffff, vary: 0.02 },
+  ligament:  { color: 0xd8cdb4, roughness: 0.48, clearcoat: 0.12, clearcoatRoughness: 0.5, sheen: 0.3, sheenColor: 0xfff4dc, vary: 0.02 },
+  muscle:    { color: 0x7d2f2b, roughness: 0.52, clearcoat: 0.18, clearcoatRoughness: 0.45, sheen: 0.45, sheenColor: 0xb05a50, vary: 0.04 },
+  tendon:    { color: 0xe6dac6, roughness: 0.42, clearcoat: 0.2, clearcoatRoughness: 0.4, sheen: 0.3, sheenColor: 0xffffff, vary: 0.02 },
+  nerve:     { color: 0xe3d49a, roughness: 0.4, clearcoat: 0.15, clearcoatRoughness: 0.4, sheen: 0.0, sheenColor: 0xffffff, vary: 0.02 },
+  artery:    { color: 0xa3302b, roughness: 0.36, clearcoat: 0.3, clearcoatRoughness: 0.3, sheen: 0.0, sheenColor: 0xffffff, vary: 0.02 },
+  vein:      { color: 0x3f4d8c, roughness: 0.38, clearcoat: 0.28, clearcoatRoughness: 0.3, sheen: 0.0, sheenColor: 0xffffff, vary: 0.02 },
+  organ:     { color: 0xa45f58, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.35, sheen: 0.2, sheenColor: 0xd9958c, vary: 0.05 },
+};
+
+export function kindOf(layer: LayerId, s: Structure | null): MaterialKind {
+  const text = s ? `${s.latin} ${s.category}` : '';
+  switch (layer) {
+    case 'skeleton': return 'bone';
+    case 'joints': return 'cartilage';
+    case 'ligaments': return 'ligament';
+    case 'insertions': return 'tendon';
+    case 'bodyregions': case 'reference': return 'organ';
+    case 'muscles': return /tendo|tendin|aponeur|fascia|retinacul/i.test(text) ? 'tendon' : 'muscle';
+    case 'nerves': return 'nerve';
+    case 'vessels': return /arteri/i.test(text) ? 'artery' : 'vein';
+    default: return 'organ';
+  }
+}
+
+/** Stable pseudo-random number 0..1 from a string, so each bone keeps its own subtle colour variation. */
+export function hash01(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 10000) / 10000;
+}
+
+let bumpTexture: THREE.CanvasTexture | null = null;
+
+/** Tileable fine-grain noise used as a bump map for untextured meshes that have UV coordinates. */
+function getBump(): THREE.CanvasTexture {
+  if (bumpTexture) return bumpTexture;
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('2D canvas not available');
+  const img = ctx.createImageData(size, size);
+  const grid = (n: number): Float32Array => { const g = new Float32Array(n * n); for (let i = 0; i < g.length; i++) g[i] = Math.random(); return g; };
+  const octaves = [{ n: 8, a: 0.5 }, { n: 16, a: 0.3 }, { n: 32, a: 0.2 }].map((o) => ({ ...o, g: grid(o.n) }));
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let v = 0;
+      for (const o of octaves) {
+        const fx = (x / size) * o.n, fy = (y / size) * o.n;
+        const x0 = Math.floor(fx) % o.n, y0 = Math.floor(fy) % o.n, x1 = (x0 + 1) % o.n, y1 = (y0 + 1) % o.n;
+        const tx = smooth(fx - Math.floor(fx)), ty = smooth(fy - Math.floor(fy));
+        const a = o.g[y0 * o.n + x0] * (1 - tx) + o.g[y0 * o.n + x1] * tx;
+        const b = o.g[y1 * o.n + x0] * (1 - tx) + o.g[y1 * o.n + x1] * tx;
+        v += (a * (1 - ty) + b * ty) * o.a;
+      }
+      const i = (y * size + x) * 4;
+      const g = Math.round(v * 255);
+      img.data[i] = g; img.data[i + 1] = g; img.data[i + 2] = g; img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  bumpTexture = new THREE.CanvasTexture(c);
+  bumpTexture.wrapS = THREE.RepeatWrapping;
+  bumpTexture.wrapT = THREE.RepeatWrapping;
+  bumpTexture.repeat.set(5, 5);
+  bumpTexture.colorSpace = THREE.NoColorSpace;
+  return bumpTexture;
+}
+
+/**
+ * Creates the render material for one mesh. The model's own textures (colour, normal, roughness) always win:
+ * a textured source material is cloned and only tuned. Untextured meshes get the layer palette with
+ * a per-structure colour variation and, when UVs exist, a fine bump.
+ */
+/** keepColor: use the colour that came with the model (Z-Anatomy colours its structures) instead of the generated palette. */
+export function makeMaterial(original: THREE.Material | THREE.Material[], kind: MaterialKind, seed: string, hasUv: boolean, hasVertexColors: boolean, keepColor = false): THREE.MeshStandardMaterial {
+  const src = Array.isArray(original) ? original[0] : original;
+  const std = src as THREE.MeshStandardMaterial;
+  if (std && std.isMeshStandardMaterial && (std.map || std.normalMap || hasVertexColors || keepColor)) {
+    const m = std.clone();
+    m.envMapIntensity = 1.2;
+    m.roughness = Math.min(0.92, Math.max(0.3, std.roughnessMap ? 1 : std.roughness));
+    m.metalness = 0;
+    m.vertexColors = hasVertexColors;
+    const ph = m as THREE.MeshPhysicalMaterial;
+    if (ph.isMeshPhysicalMaterial) { // a little wet shine on bone and cartilage, a soft sheen on muscle and tendon
+      if (kind === 'bone' || kind === 'cartilage') { ph.clearcoat = Math.max(ph.clearcoat, 0.18); ph.clearcoatRoughness = Math.min(ph.clearcoatRoughness || 0.5, 0.45); }
+      if (kind === 'muscle' || kind === 'tendon') { ph.sheen = Math.max(ph.sheen, 0.25); ph.sheenRoughness = 0.55; ph.sheenColor.set(0xffb0a0); }
+    }
+    return m;
+  }
+  const p = PALETTES[kind];
+  const r = hash01(seed), r2 = hash01(seed + '#');
+  const color = new THREE.Color(p.color);
+  const hsl = { h: 0, s: 0, l: 0 };
+  color.getHSL(hsl);
+  color.setHSL(hsl.h + (r - 0.5) * p.vary * 0.4, Math.max(0, hsl.s + (r2 - 0.5) * p.vary * 1.5), Math.min(1, Math.max(0, hsl.l + (r - 0.5) * p.vary * 2)));
+  const m = new THREE.MeshPhysicalMaterial({
+    color, roughness: Math.min(1, Math.max(0.2, p.roughness + (r2 - 0.5) * 0.12)), metalness: 0,
+    clearcoat: p.clearcoat, clearcoatRoughness: p.clearcoatRoughness,
+    sheen: p.sheen, sheenColor: new THREE.Color(p.sheenColor), sheenRoughness: 0.6,
+    envMapIntensity: 1,
+  });
+  if (hasUv) { m.bumpMap = getBump(); m.bumpScale = kind === 'bone' ? 0.7 : 0.25; }
+  return m;
+}

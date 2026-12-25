@@ -1,0 +1,19 @@
+name: BodyParts3D report
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/bodyparts3d-report.mjs'
+      - '.github/workflows/bodyparts3d-report.yml'
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Report
+        run: node scripts/bodyparts3d-report.mjs

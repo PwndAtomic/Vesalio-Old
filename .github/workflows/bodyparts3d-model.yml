@@ -1,0 +1,23 @@
+name: BodyParts3D model
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/bodyparts3d-model.mjs'
+      - '.github/workflows/bodyparts3d-model.yml'
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Make the model
+        run: node --max-old-space-size=4096 scripts/bodyparts3d-model.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bodyparts3d-set
+          path: models/bodyparts3d-set

@@ -1,0 +1,36 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'node:path';
+import './scripts/ios-patch.mjs'; // shared viewer fixes (camera fit, touch, labels)
+import './scripts/ios-patch2.mjs'; // the separate BodyParts3D model
+import './scripts/ios-patch3.mjs'; // atlas: more directions, picture cache
+import './scripts/ios-patch4.mjs'; // Anatomy Standard pages from the public data repository
+import './scripts/ios-patch5.mjs'; // labels, atlas pictures, lightbox
+import './scripts/ios-patch6.mjs'; // thumbnails and short names
+import './scripts/ios-patch7.mjs'; // Cursus and its engine methods
+import './scripts/ios-patch8.mjs'; // lightbox, zoom limit, everyday names in search
+import './scripts/ios-patch9.mjs'; // CT slices, ear viewer, plain sentences
+import './scripts/ios-patch10.mjs'; // MRCS notes
+import './scripts/ios-patch11.mjs'; // skeleton fills the screen, tap behaviour, STL export, nerve maps
+import './scripts/ios-patch12.mjs'; // Z-Anatomy colours
+import './scripts/ios-patch13.mjs'; // Study mode fits the body by height in the free part of the screen
+import './scripts/ios-patch14.mjs'; // labels stay when you tap one of them
+import './scripts/ios-patch15.mjs'; // muscles no longer white, no Dutch-name box in English
+import './scripts/ios-patch16.mjs'; // tissue colours of Live Anatomy Atlas, camera methods
+import './scripts/ios-patch17.mjs'; // atlas views with anatomical directions, source line, credits
+import './scripts/ios-patch18.mjs'; // Lescursus, content policy for Anatomy Standard
+import './scripts/web-patch.mjs'; // browser version: dock with the extra tools, side panels, Anatomy Standard switch
+import './scripts/web-patch2.mjs'; // browser version: look of Anatomy Studio
+import './scripts/web-patch3.mjs'; // browser version: PC layout, pads and keys
+import './scripts/web-patch4.mjs'; // browser version: light studio stage, light theme by default, content policy
+import './scripts/web-patch5.mjs'; // browser version: faster 3D window, labels clear of the panels, picture viewer
+import './scripts/web-patch6.mjs'; // browser version: compass in the right dock, Lescursus in the Learn menu
+
+// Browser build (GitHub Pages): the same renderer for computer screens, written to www-web/.
+export default defineConfig({
+  root: path.resolve(__dirname, 'src/renderer'),
+  publicDir: path.resolve(__dirname, 'public'),
+  base: './',
+  plugins: [react()],
+  build: { outDir: path.resolve(__dirname, 'www-web'), emptyOutDir: true, target: 'es2022', sourcemap: false, chunkSizeWarningLimit: 2500 },
+});

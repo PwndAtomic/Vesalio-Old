@@ -1,0 +1,63 @@
+name: Sync to the public repository
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-public
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+    steps:
+      - name: Check the access token
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error title=Secret PUBLIC_REPO_TOKEN is missing::Create a fine-grained token with Contents and Workflows: read and write on PwndAtomic/osteoatlas and save it as the secret PUBLIC_REPO_TOKEN in this repository (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Collect the files for the public repository
+        run: node scripts/sync-public.mjs
+      - name: Push them to the public repository
+        run: |
+          git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/PwndAtomic/osteoatlas.git" public-checkout
+          copy_all() {
+            find public-checkout -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+            cp -a .public-staging/. public-checkout/
+          }
+          copy_without_workflows() {
+            find public-checkout -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+            (cd .public-staging && tar cf - --exclude=./.github .) | (cd public-checkout && tar xf -)
+          }
+          cd public-checkout
+          git config user.name "osteoatlas-sync"
+          git config user.email "sync@users.noreply.github.com"
+          cd ..
+          copy_all
+          cd public-checkout
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -q -m "Sync from the working repository (${GITHUB_SHA::7})"
+          if git push origin HEAD:main; then exit 0; fi
+          echo "::warning title=Workflow files not synced::The token may not change workflow files. Add the permission Workflows: read and write to PUBLIC_REPO_TOKEN. Everything else is pushed now."
+          git reset -q --hard HEAD~1
+          cd ..
+          copy_without_workflows
+          cd public-checkout
+          git add -A
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -q -m "Sync from the working repository (${GITHUB_SHA::7}, without workflow files)"
+          git push origin HEAD:main

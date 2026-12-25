@@ -1,0 +1,9 @@
+{
+  "modelName": "Perplexity",
+  "shortName": "OsteoAtlas",
+  "fullName": "OsteoAtlas",
+  "fileSafeName": "OsteoAtlas-Perplexity",
+  "appId": "be.osteoatlas.perplexity",
+  "version": "1.7.0",
+  "dataFolderName": "OsteoAtlas"
+}

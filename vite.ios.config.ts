@@ -1,0 +1,30 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'node:path';
+import './scripts/ios-patch.mjs'; // applies the iPhone changes (tab bar layout, camera, touch) to the shared source before it is built
+import './scripts/ios-patch2.mjs'; // the separate BodyParts3D model: makes its files and the switch between the two models
+import './scripts/ios-patch3.mjs'; // atlas: more directions, direction labels, picture cache
+import './scripts/ios-patch4.mjs'; // Anatomy Standard pages from the public data repository
+import './scripts/ios-patch5.mjs'; // labels (visible parts only, dots, full names), tight atlas pictures, lightbox, joints and ligaments
+import './scripts/ios-patch6.mjs'; // thumbnails and short names in the atlas lists
+import './scripts/ios-patch7.mjs'; // Cursus (labs of Anatomy Studio) and the engine methods it needs
+import './scripts/ios-patch8.mjs'; // lightbox alignment, zoom limit, Cursus under Leren, everyday names in search
+import './scripts/ios-patch9.mjs'; // CT slices, ear viewer, plain Dutch sentences in the info panel
+import './scripts/ios-patch10.mjs'; // MRCS notes under Leren
+import './scripts/ios-patch11.mjs'; // skeleton fills the screen, tap behaviour, STL export, nerve maps, polish
+import './scripts/ios-patch12.mjs'; // Z-Anatomy colours
+import './scripts/ios-patch13.mjs'; // Study mode fits the body by height in the free part of the screen
+import './scripts/ios-patch14.mjs'; // labels stay when you tap one of them
+import './scripts/ios-patch15.mjs'; // muscles no longer white, no Dutch-name box in English
+import './scripts/ios-patch16.mjs'; // tissue colours of Live Anatomy Atlas, small view cube
+import './scripts/ios-patch17.mjs'; // atlas views with anatomical directions, source line, credits
+import './scripts/ios-patch18.mjs'; // Lescursus under Leren, content policy for Anatomy Standard
+
+// iPhone build: the same renderer, built for Safari and written to www/ (Capacitor's web folder).
+export default defineConfig({
+  root: path.resolve(__dirname, 'src/renderer'),
+  publicDir: path.resolve(__dirname, 'public'),
+  base: './',
+  plugins: [react()],
+  build: { outDir: path.resolve(__dirname, 'www'), emptyOutDir: true, target: 'safari17', sourcemap: false, chunkSizeWarningLimit: 2500 },
+});

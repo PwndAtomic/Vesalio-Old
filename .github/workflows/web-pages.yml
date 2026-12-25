@@ -1,0 +1,55 @@
+name: Browser version (GitHub Pages)
+
+# In the public repository this runs after every sync (a push), and by hand. In the private repository it does nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      anatomy_standard:
+        description: "Include Anatomy Standard on the site? (non-commercial study material: see NOTICE.md)"
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.repository == 'PwndAtomic/osteoatlas' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install the project (without the Electron download)
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Build the browser version
+        run: |
+          if [ "${{ inputs.anatomy_standard }}" = "false" ]; then export VITE_NO_AS=1; else unset VITE_NO_AS; fi
+          node scripts/web-prepare.mjs
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www-web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

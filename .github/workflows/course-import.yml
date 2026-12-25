@@ -1,0 +1,36 @@
+name: Course import
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: course-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Tools
+        run: npm install --no-save --no-audit --no-fund esbuild
+      - name: Read the course, CT slices and ear model of Anatomy Studio
+        run: node scripts/course-import.mjs
+      - name: Save the result in the repository
+        run: |
+          git config user.name "osteoatlas-import"
+          git config user.email "import@users.noreply.github.com"
+          git add public/data-course/en.json public/ct public/ear
+          git commit -m "Course, CT and ear data from Anatomy Studio" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            echo "push failed, trying again ($i)"
+            sleep 5
+          done
+          exit 1

@@ -1,0 +1,15 @@
+name: Anatomy Standard coverage
+
+on:
+  workflow_dispatch:
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Compare
+        run: node scripts/anatomystandard-coverage.mjs

@@ -1,0 +1,41 @@
+name: Licences
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: licences
+  cancel-in-progress: false
+
+jobs:
+  licences:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Download the official licence texts
+        run: |
+          node scripts/fetch-licenses.mjs --force
+          node scripts/fetch-extra-licenses.mjs
+          ls -l LICENSES
+          {
+            echo '## Licences'
+            ls -1 LICENSES | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save them in the repository
+        run: |
+          git config user.name "osteoatlas-licences"
+          git config user.email "licences@users.noreply.github.com"
+          git add -f LICENSES
+          git commit -m "Licence texts" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            echo "push failed, trying again ($i)"
+            sleep 5
+          done
+          exit 1

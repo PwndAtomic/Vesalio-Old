@@ -1,0 +1,7 @@
+{
+  "appId": "nl.osteoatlas.perplexity",
+  "appName": "OsteoAtlas",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#1a1d22", "allowsLinkPreview": false, "scrollEnabled": false },
+  "server": { "iosScheme": "capacitor" }
+}

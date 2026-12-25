@@ -1,0 +1,26 @@
+name: Anatomy Standard import
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Read the website
+        run: node scripts/anatomystandard-import.mjs
+      - name: Save the result in the repository
+        run: |
+          git config user.name "osteoatlas-import"
+          git config user.email "import@users.noreply.github.com"
+          git add data-as
+          git commit -m "Anatomy Standard import (private study, CC BY-NC 4.0)" || echo "nothing new"
+          git push
