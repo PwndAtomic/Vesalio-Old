@@ -2,7 +2,8 @@ name: Restore original models
 
 # Puts the original (uncompressed) vessels.glb and nerves.glb back, from commit 73d4299 (the last commit before "Compress models"), commits them to main
 # and starts the website build. Runs once when this file is pushed, or by hand (Actions > Restore original models).
-# The compressed versions stay in the history (commit d9cb9ea) and can be made again with the workflow "Compress models".
+# The compressed versions stay in the history (commits d9cb9ea and 7e7e016) and can be made again with the workflow "Compress models".
+# Second use: the compressed files of commit 7e7e016 did not load or could not be selected in the viewer.
 on:
   workflow_dispatch:
   push:
