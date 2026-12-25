@@ -1,13 +1,17 @@
 // Compresses Z-Anatomy GLB files in place with Meshopt (the viewer already reads Meshopt: see setMeshoptDecoder in the engine).
 // Usage: node scripts/compress-glb.mjs vessels nerves
 //
+// THE BUG OF THE EARLIER RUNS: the result was written to a file called <layer>.glb.tmp. gltf-transform chooses the format by the file extension, and ".tmp" is not ".glb",
+// so it wrote glTF JSON (1.5 MB!) with the geometry in a separate <layer>.glb.bin, and only the .glb was committed. The viewer then said: Failed to load buffer "nerves.glb.bin".
+// Now the file is made in memory with io.writeBinary() (always a real GLB, geometry inside), checked, and then written to <layer>.glb.
+//
 // What the quantizer does to the scene tree: a node that has a transform gets a NEW unnamed child node that carries the mesh (so the dequantisation scale does not reach the other children of that node).
-// The viewer then finds a named node without a mesh and a nameless child under it, and selecting parts gave trouble.
 // So the extra level is merged back. For a named node W without mesh that has exactly one nameless leaf child C with a mesh (C is only a translation and a scale):
 //   W.matrix := W.matrix * C.matrix, W gets the mesh, C is removed, and every other child D of W gets D.matrix := inverse(C.matrix) * D.matrix,
 //   so the position of D in the world (W * C * inverse(C) * D = W * D) is the same as before.
 // The node tree is then exactly the original one (same nodes, same names, same hierarchy), only the meshes are smaller.
 // A file is only replaced when:
+//  - the output starts with the GLB header, and has the geometry inside (a single binary chunk, no external buffer);
 //  - the number of nodes and the number of meshes are the same as before;
 //  - every named node of the original is still there, with the same triangles and vertices on and under it;
 //  - the total number of triangles is unchanged;
@@ -164,6 +168,24 @@ function compare(a, b, ca, cb) {
   return problems;
 }
 
+/** Checks the container itself: a real GLB (magic "glTF", version 2, the length in the header is the length of the file) with the geometry in its own binary chunk and no external buffer. */
+function checkContainer(bin) {
+  const problems = [];
+  const b = Buffer.from(bin.buffer, bin.byteOffset, bin.byteLength);
+  if (b.length < 28 || b.toString('ascii', 0, 4) !== 'glTF') { problems.push('output is not a GLB (no glTF header)'); return problems; }
+  if (b.readUInt32LE(4) !== 2) problems.push('GLB version is not 2');
+  if (b.readUInt32LE(8) !== b.length) problems.push('GLB length in the header does not match the file');
+  const jsonLen = b.readUInt32LE(12);
+  if (b.toString('ascii', 16, 20) !== 'JSON') { problems.push('first chunk is not JSON'); return problems; }
+  let json;
+  try { json = JSON.parse(b.toString('utf8', 20, 20 + jsonLen)); } catch { problems.push('JSON chunk cannot be read'); return problems; }
+  const binStart = 20 + jsonLen;
+  if (b.length < binStart + 8 || b.toString('ascii', binStart + 4, binStart + 8) !== 'BIN\u0000') problems.push('no binary chunk in the GLB');
+  const external = (json.buffers ?? []).filter((x) => x.uri);
+  if (external.length > 0) problems.push(`${external.length} buffer(s) refer to another file (${external[0].uri})`);
+  return problems;
+}
+
 const mb = (x) => (x / 1048576).toFixed(1) + ' MB';
 let failed = false;
 const lines = [];
@@ -171,29 +193,28 @@ for (const layer of process.argv.slice(2)) {
   const file = `models/z-anatomy/${layer}.glb`;
   if (!fs.existsSync(file)) { lines.push(`| ${layer} | missing | | | |`); failed = true; continue; }
   const before = fs.statSync(file).size;
-  const doc = await io.read(file);
+  let doc;
+  try { doc = await io.read(file); } catch (e) { lines.push(`| ${layer} | FAILED, original kept | ${mb(before)} | | cannot read the file: ${String(e).slice(0, 160)} |`); failed = true; continue; }
   if (doc.getRoot().listExtensionsUsed().some((e) => e.extensionName === 'EXT_meshopt_compression')) { lines.push(`| ${layer} | already compressed | ${mb(before)} | | |`); continue; }
   const p0 = profile(doc);
   const c0 = centres(doc);
   await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   const merged = mergeWrappers(doc);
-  const tmp = file + '.tmp';
-  await io.write(tmp, doc);
-  const back = await io.read(tmp);
-  const after = fs.statSync(tmp).size;
+  const bin = await io.writeBinary(doc);
+  const back = await io.readBinary(bin);
+  const after = bin.byteLength;
   const p1 = profile(back);
   const c1 = centres(back);
-  const problems = compare(p0, p1, c0, c1);
+  const problems = [...checkContainer(bin), ...compare(p0, p1, c0, c1)];
   if (after >= before) problems.push('file did not get smaller');
   const info = `nodes ${p0.nodeCount} -> ${p1.nodeCount} (${merged} wrapper nodes merged back), meshes ${p0.meshes} -> ${p1.meshes}, ${p0.total.toLocaleString('en-GB')} triangles`;
   if (problems.length) {
-    fs.rmSync(tmp, { force: true });
     lines.push(`| ${layer} | FAILED, original kept | ${mb(before)} | ${mb(after)} | ${info}; ${problems.join('; ')} |`);
     failed = true;
     continue;
   }
-  fs.renameSync(tmp, file);
-  lines.push(`| ${layer} | compressed | ${mb(before)} | ${mb(after)} | ${info}; same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |`);
+  fs.writeFileSync(file, bin);
+  lines.push(`| ${layer} | compressed | ${mb(before)} | ${mb(after)} | ${info}; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |`);
 }
 const md = ['## Model compression', '', '| Layer | Result | Before | After | Check |', '|---|---|---:|---:|---|', ...lines].join('\n');
 console.log(md);
