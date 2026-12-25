@@ -1,4 +1,4 @@
-// Browser version: the tooltips of all controls (a layer of its own, so no panel can clip them) and the first-time hint card.
+// Browser version: the tooltips of all controls (a layer of its own, so no panel can clip them) and the first-time controls card.
 // The compass sits in the right dock (WebExtras, under the view cube); the section, opacity and spread tools live there too.
 import { useEffect, useState } from 'react';
 import type { ViewerEngine } from '../viewer/engine';
@@ -7,6 +7,7 @@ import type { Lang } from '../i18n';
 import '../web3.css';
 import '../web4.css';
 import '../web5.css';
+import '../webhint.css';
 
 /** One tooltip for every element with a data-tip: shown next to it, on the side with room, above all panels. */
 function Tips() {
@@ -54,20 +55,67 @@ function Tips() {
   return null;
 }
 
+const HINT_KEY = 'osteo.webHint';
+const HINT_VERSION = '4';
+
 export function WebStudio({ lang }: { lang: Lang; engine: ViewerEngine; vs: ViewerState | null }) {
   const nl = lang === 'nl';
-  const [hint, setHint] = useState<boolean>(() => { try { return localStorage.getItem('osteo.webHint') !== '3'; } catch { return false; } });
-  const dismiss = (): void => { setHint(false); try { localStorage.setItem('osteo.webHint', '3'); } catch { /* no storage */ } };
+  const [wanted, setWanted] = useState<boolean>(() => { try { return localStorage.getItem(HINT_KEY) !== HINT_VERSION; } catch { return false; } });
+  const [calm, setCalm] = useState(false);
+  // the card waits until the welcome dialog (language, theme, colour) is gone, so two things never sit on top of each other
+  useEffect(() => {
+    if (!wanted) return;
+    const id = window.setInterval(() => { if (!document.querySelector('.modal-backdrop')) { setCalm(true); window.clearInterval(id); } }, 600);
+    return () => window.clearInterval(id);
+  }, [wanted]);
+  const dismiss = (): void => { setWanted(false); try { localStorage.setItem(HINT_KEY, HINT_VERSION); } catch { /* no storage */ } };
+  useEffect(() => {
+    if (!wanted || !calm) return;
+    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' || e.key === 'Enter') dismiss(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [wanted, calm]);
+  const row = (k: string, text: string) => <li><kbd>{k}</kbd><span>{text}</span></li>;
   return (
     <>
       <Tips />
-      {hint && (
-        <div className="web-hint" role="note">
-          <h4>{nl ? 'Besturing' : 'Controls'}</h4>
-          <p><b>{nl ? 'Slepen' : 'Drag'}</b> {nl ? 'draait het model op zijn plek' : 'turns the model in its place'} · <b>{nl ? 'Scrollen' : 'Scroll'}</b> {nl ? 'zoomt' : 'zooms'} · <b>{nl ? 'Rechts slepen' : 'Right-drag'}</b> {nl ? 'verschuift' : 'pans'} · <b>{nl ? 'Klik' : 'Click'}</b> {nl ? 'selecteert' : 'selects'}</p>
-          <p><b>{nl ? 'Pijltjes' : 'Arrows'}</b> {nl ? 'draaien' : 'turn'} · <b>Z Q S D</b> {nl ? 'verschuiven' : 'move'} · <b>A / E</b> {nl ? 'zoomen' : 'zoom'} · <b>Home</b> {nl ? 'hele lichaam' : 'whole body'}</p>
-          <p>{nl ? 'Links: panelen, zoeken, leren, quiz, instellingen en Over. Rechts: kijkrichting met kompas, verschuiven, draaien en weergave.' : 'Left: panels, search, learn, quiz, settings and About. Right: view direction with compass, move, turn and display.'}</p>
-          <button className="primary" onClick={dismiss}>{nl ? 'Begrepen' : 'Got it'}</button>
+      {wanted && calm && (
+        <div className="web-hint glass" role="dialog" aria-label={nl ? 'Besturing' : 'Controls'}>
+          <div className="wh-head">
+            <h3 className="wh-title">{nl ? 'Zo bestuur je het model' : 'How to move around'}</h3>
+            <button className="wh-x" onClick={dismiss} aria-label={nl ? 'Sluiten' : 'Close'}>{'\u00d7'}</button>
+          </div>
+          <p className="wh-sub">{nl ? 'Het model draait op zijn plek. Je ziet dit venster maar \u00e9\u00e9n keer.' : 'The model turns in its place. You only see this once.'}</p>
+          <div className="wh-grid">
+            <section className="wh-col">
+              <h5>{nl ? 'Muis' : 'Mouse'}</h5>
+              <ul>
+                {row(nl ? 'Slepen' : 'Drag', nl ? 'draaien' : 'turn')}
+                {row(nl ? 'Scrollen' : 'Scroll', nl ? 'zoomen' : 'zoom')}
+                {row(nl ? 'Rechts slepen' : 'Right-drag', nl ? 'verschuiven' : 'move')}
+                {row(nl ? 'Klik' : 'Click', nl ? 'selecteren' : 'select')}
+                {row(nl ? 'Klik ernaast' : 'Click away', nl ? 'deselecteren' : 'deselect')}
+              </ul>
+            </section>
+            <section className="wh-col">
+              <h5>{nl ? 'Toetsenbord' : 'Keyboard'}</h5>
+              <ul>
+                {row(nl ? 'Pijltjes' : 'Arrows', nl ? 'draaien' : 'turn')}
+                {row('Z Q S D', nl ? 'verschuiven' : 'move')}
+                {row('A / E', nl ? 'zoomen' : 'zoom')}
+                {row('Home', nl ? 'hele lichaam' : 'whole body')}
+                {row('Ctrl + K', nl ? 'zoeken' : 'search')}
+              </ul>
+            </section>
+            <section className="wh-col">
+              <h5>{nl ? 'Knoppen' : 'Buttons'}</h5>
+              <ul>
+                {row(nl ? 'Links' : 'Left', nl ? 'lagen, zoeken, leren, quiz, instellingen' : 'layers, search, learn, quiz, settings')}
+                {row(nl ? 'Rechts' : 'Right', nl ? 'kijkrichting, verschuiven, draaien, weergave' : 'view direction, move, turn, display')}
+              </ul>
+            </section>
+          </div>
+          <div className="wh-foot"><button className="primary" onClick={dismiss}>{nl ? 'Begrepen' : 'Got it'}</button></div>
         </div>
       )}
     </>

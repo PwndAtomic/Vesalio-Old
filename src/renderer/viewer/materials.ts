@@ -80,6 +80,22 @@ function getBump(): THREE.CanvasTexture {
 }
 
 /**
+ * Muscle and tendon meshes are drawn on both sides (they are open sheets). On the inside, clearcoat and sheen lighting go wrong and show as black patches,
+ * so these two kinds get neither, and the back of a face is drawn as a flat, slightly darker version of its own colour instead of being lit.
+ */
+function calmBackFaces(m: THREE.Material): void {
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (shader, renderer) => {
+    prev.call(m, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      '#include <dithering_fragment>' + String.fromCharCode(10) + '  if (!gl_FrontFacing) gl_FragColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)) * 0.55, vec3(0.4545));',
+    );
+  };
+  m.needsUpdate = true;
+}
+
+/**
  * Creates the render material for one mesh. The model's own textures (colour, normal, roughness) always win:
  * a textured source material is cloned and only tuned. Untextured meshes get the layer palette with
  * a per-structure colour variation and, when UVs exist, a fine bump.
@@ -88,6 +104,7 @@ function getBump(): THREE.CanvasTexture {
 export function makeMaterial(original: THREE.Material | THREE.Material[], kind: MaterialKind, seed: string, hasUv: boolean, hasVertexColors: boolean, keepColor = false): THREE.MeshStandardMaterial {
   const src = Array.isArray(original) ? original[0] : original;
   const std = src as THREE.MeshStandardMaterial;
+  const thin = kind === 'muscle' || kind === 'tendon';
   if (std && std.isMeshStandardMaterial && (std.map || std.normalMap || hasVertexColors || keepColor)) {
     const m = std.clone();
     m.envMapIntensity = 1.2;
@@ -95,10 +112,11 @@ export function makeMaterial(original: THREE.Material | THREE.Material[], kind: 
     m.metalness = 0;
     m.vertexColors = hasVertexColors;
     const ph = m as THREE.MeshPhysicalMaterial;
-    if (ph.isMeshPhysicalMaterial) { // a little wet shine on bone and cartilage, a soft sheen on muscle and tendon
+    if (ph.isMeshPhysicalMaterial) { // a little wet shine on bone and cartilage; none on muscle and tendon (see calmBackFaces)
       if (kind === 'bone' || kind === 'cartilage') { ph.clearcoat = Math.max(ph.clearcoat, 0.18); ph.clearcoatRoughness = Math.min(ph.clearcoatRoughness || 0.5, 0.45); }
-      if (kind === 'muscle' || kind === 'tendon') { ph.sheen = Math.max(ph.sheen, 0.25); ph.sheenRoughness = 0.55; ph.sheenColor.set(0xffb0a0); }
+      if (thin) { ph.sheen = 0; ph.clearcoat = 0; }
     }
+    if (thin) calmBackFaces(m);
     return m;
   }
   const p = PALETTES[kind];
@@ -109,10 +127,11 @@ export function makeMaterial(original: THREE.Material | THREE.Material[], kind: 
   color.setHSL(hsl.h + (r - 0.5) * p.vary * 0.4, Math.max(0, hsl.s + (r2 - 0.5) * p.vary * 1.5), Math.min(1, Math.max(0, hsl.l + (r - 0.5) * p.vary * 2)));
   const m = new THREE.MeshPhysicalMaterial({
     color, roughness: Math.min(1, Math.max(0.2, p.roughness + (r2 - 0.5) * 0.12)), metalness: 0,
-    clearcoat: p.clearcoat, clearcoatRoughness: p.clearcoatRoughness,
-    sheen: p.sheen, sheenColor: new THREE.Color(p.sheenColor), sheenRoughness: 0.6,
+    clearcoat: thin ? 0 : p.clearcoat, clearcoatRoughness: p.clearcoatRoughness,
+    sheen: thin ? 0 : p.sheen, sheenColor: new THREE.Color(p.sheenColor), sheenRoughness: 0.6,
     envMapIntensity: 1,
   });
   if (hasUv) { m.bumpMap = getBump(); m.bumpScale = kind === 'bone' ? 0.7 : 0.25; }
+  if (thin) calmBackFaces(m);
   return m;
 }
