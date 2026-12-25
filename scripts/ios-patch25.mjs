@@ -1,5 +1,6 @@
-// Twenty-fifth set of patches: a short click on empty space clears the selection (the same as Esc), for the camera rig of patch 18.
+// Twenty-fifth set of patches: a short click on empty space clears the selection (the same as Esc) and goes back to the whole body, for the camera rig of patch 18.
 // A click counts when the primary button goes down and up within 6 px and 450 ms, with no Shift, Ctrl or Cmd. It does nothing in a quiz or when nothing is selected.
+// After clearing, everything that was hidden or dimmed comes back and the camera returns to the whole body (a part alone is only shown on the second click).
 import fs from 'node:fs';
 
 const NL = String.fromCharCode(10);
@@ -7,7 +8,7 @@ const L = (...lines) => lines.join(NL);
 const ENGINE = 'src/renderer/viewer/engine.ts';
 
 const METHOD = L(
-  '  /** A short click on empty space clears the selection, like Esc. */',
+  '  /** A short click on empty space clears the selection, like Esc, and shows the whole body again. */',
   '  private deselectListen(el: HTMLElement): void {',
   '    let d: { x: number; y: number; t: number; id: number } | null = null;',
   "    el.addEventListener('pointerdown', (ev: PointerEvent) => {",
@@ -22,8 +23,11 @@ const METHOD = L(
   '        const hit = this.pick(x, y) as unknown as Record<string, unknown> | null;',
   '        if (hit && Object.values(hit).some((v) => v !== null && v !== undefined && v !== false)) return;',
   '        const self = this as unknown as Record<string, unknown>;',
-  "        for (const name of ['clearSelection', 'deselect']) { const f = self[name]; if (typeof f === 'function') { (f as () => void).call(this); return; } }",
-  "        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));",
+  '        let cleared = false;',
+  "        for (const name of ['clearSelection', 'deselect']) { const f = self[name]; if (typeof f === 'function') { (f as () => void).call(this); cleared = true; break; } }",
+  "        if (!cleared) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));",
+  '        if (this.isolatedIds) this.showAll();',
+  "        if (this.focus.kind !== 'body') this.backToBody();",
   '      }, 30);',
   '    });',
   '  }',

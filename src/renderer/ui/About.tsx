@@ -1,12 +1,12 @@
-// About: what the app is, who made it, privacy statement, share-alike explanation, credits (from CREDITS.json) and licences.
-import { useEffect, useRef, useState } from 'react';
+// About: short and sleek. Tabs: About, Controls (every button and key), Sources (credits), Licences.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Bootstrap, CreditEntry, LegalBundle } from '../../shared/types';
 import { t, type Lang } from '../i18n';
 import { useDialog } from './useDialog';
 import { Icon, Skeleton } from './States';
 import '../about.css';
 
-type Tab = 'about' | 'credits' | 'licenses';
+type Tab = 'about' | 'controls' | 'credits' | 'licenses';
 
 function CreditCard({ lang, e }: { lang: Lang; e: CreditEntry }) {
   return (
@@ -17,7 +17,6 @@ function CreditCard({ lang, e }: { lang: Lang; e: CreditEntry }) {
         <dt>{t(lang, 'authorWord')}</dt><dd>{e.author}</dd>
         <dt>{t(lang, 'linkWord')}</dt><dd><code>{e.sourceUrl}</code></dd>
         <dt>{t(lang, 'licenseWord')}</dt><dd><code>{e.licenseUrl}</code></dd>
-        <dt>{t(lang, 'statusWord')}</dt><dd>{e.status}</dd>
       </dl>
     </li>
   );
@@ -26,11 +25,48 @@ function CreditCard({ lang, e }: { lang: Lang; e: CreditEntry }) {
 const LICENCES: { name: string; use: [string, string]; url: string }[] = [
   { name: 'CC BY-SA 4.0', use: ['3D-modellen (Z-Anatomy, BodyParts3D)', '3D models (Z-Anatomy, BodyParts3D)'], url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
   { name: 'CC BY-SA 3.0', use: ['Beschrijvingen uit Wikipedia', 'Descriptions from Wikipedia'], url: 'https://creativecommons.org/licenses/by-sa/3.0/' },
-  { name: 'CC BY-NC 4.0', use: ['Anatomy Standard (alleen voor niet-commercieel studiegebruik)', 'Anatomy Standard (non-commercial study use only)'], url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
+  { name: 'CC BY-NC 4.0', use: ['Anatomy Standard: termen en afbeeldingen (alleen niet-commercieel)', 'Anatomy Standard: terms and pictures (non-commercial only)'], url: 'https://creativecommons.org/licenses/by-nc/4.0/' },
   { name: 'MIT', use: ['De programmacode van deze app', 'The program code of this app'], url: 'https://opensource.org/license/mit' },
 ];
 
 const EMPTY_LEGAL: LegalBundle = { credits: null, thirdParty: '', licenses: [] };
+
+type Row = [string, string];
+interface Card { title: string; rows: Row[] }
+
+function controls(nl: boolean): Card[] {
+  const T = (a: string, b: string): string => (nl ? a : b);
+  return [
+    { title: T('Muis', 'Mouse'), rows: [
+      [T('Slepen', 'Drag'), T('draaien', 'turn')], [T('Scrollen', 'Scroll'), T('zoomen', 'zoom')], [T('Rechts slepen', 'Right-drag'), T('verschuiven', 'move')],
+      [T('Klik', 'Click'), T('selecteren', 'select')], [T('Tweede klik', 'Second click'), T('onderdeel apart', 'part on its own')], [T('Klik ernaast', 'Click away'), T('terug naar het hele lichaam', 'back to the whole body')],
+    ] },
+    { title: T('Aanraken', 'Touch'), rows: [
+      [T('1 vinger slepen', 'Drag 1 finger'), T('draaien', 'turn')], [T('Knijpen', 'Pinch'), T('zoomen', 'zoom')], [T('2 vingers slepen', 'Drag 2 fingers'), T('verschuiven', 'move')],
+      [T('Tikken', 'Tap'), T('selecteren', 'select')], [T('Tweede tik', 'Second tap'), T('onderdeel apart', 'part on its own')], [T('Ernaast tikken', 'Tap away'), T('terug naar het hele lichaam', 'back to the whole body')],
+    ] },
+    { title: T('Toetsenbord', 'Keyboard'), rows: [
+      [T('Pijltjes', 'Arrows'), T('draaien', 'turn')], ['Z Q S D', T('verschuiven', 'move')], ['A / E  of  + / \u2212', T('zoomen', 'zoom')], ['Home', T('hele lichaam', 'whole body')],
+      ['Ctrl + K', T('opdrachten en zoeken', 'commands and search')], ['L', T('namen aan/uit', 'names on/off')], ['X', T('r\u00f6ntgen aan/uit', 'x-ray on/off')],
+      ['F', T('favoriet', 'favourite')], ['M', T('geleerd', 'learned')], ['I', T('infopaneel', 'info panel')], ['Esc', T('selectie wissen', 'clear selection')], ['? / F1', T('sneltoetsen', 'shortcuts')],
+    ] },
+    { title: T('Links (computer)', 'Left (computer)'), rows: [
+      [T('Lagen, Regio\u2019s, Mijn lijst', 'Layers, Regions, My list'), T('panelen', 'panels')], [T('Zoeken', 'Search'), 'Ctrl + K'],
+      [T('Leren', 'Learn'), T('Atlas, Cursus, CT, Oor 3D, MRCS, Zenuwkaarten', 'Atlas, Course, CT, Ear 3D, MRCS, Nerve maps')], ['Quiz', T('vragen en flashcards', 'questions and flashcards')],
+      [T('Gereedschap', 'Tools'), T('weergave en niveau', 'display and level')], ['Info', T('infopaneel', 'info panel')], [T('Instellingen', 'Settings'), T('thema, namen, kwaliteit, privacy', 'theme, names, quality, privacy')],
+      [T('Over', 'About'), T('dit scherm', 'this screen')], ['NL / EN', T('taal', 'language')],
+    ] },
+    { title: T('Rechts (computer)', 'Right (computer)'), rows: [
+      [T('Kubus', 'Cube'), T('kijkrichting, klik een zijde', 'view direction, click a side')], [T('Verschuifpad', 'Move pad'), T('omhoog, omlaag, links, rechts, hele lichaam', 'up, down, left, right, whole body')],
+      [T('Draaipad', 'Turn pad'), T('draaien, kantelen, in- en uitzoomen', 'turn, tilt, zoom in and out')],
+      [T('Weergave', 'Display'), T('r\u00f6ntgen, namen, alles tonen, doorsnede, doorzichtigheid, uit elkaar, vorige/volgende, 3D-print', 'x-ray, names, show all, section, opacity, spread, previous/next, 3D print')],
+    ] },
+    { title: T('Telefoon (onderbalk)', 'Phone (bottom bar)'), rows: [
+      [T('Verken', 'Explore'), T('hele lichaam, tikken om te selecteren', 'whole body, tap to select')], [T('Studie', 'Study'), T('richting kiezen, knijpen om te zoomen', 'choose a direction, pinch to zoom')],
+      [T('Lagen', 'Layers'), T('lagen en lijst', 'layers and list')], [T('Leren', 'Learn'), T('quiz en flashcards', 'quiz and flashcards')], [T('Meer', 'More'), T('instellingen, gereedschap, over', 'settings, tools, about')],
+    ] },
+  ];
+}
 
 export default function About({ lang, boot, onClose }: { lang: Lang; boot: Bootstrap; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -51,52 +87,62 @@ export default function About({ lang, boot, onClose }: { lang: Lang; boot: Boots
     return () => { alive = false; };
   }, []);
   const nl = lang === 'nl';
-  const tabs: [Tab, string][] = [['about', t(lang, 'aboutTab')], ['credits', nl ? 'Bronnen' : 'Sources'], ['licenses', t(lang, 'licensesTab')]];
-  const entries = legal?.credits?.entries ?? [];
-  const link = (href: string, text: string) => <a href={href} target="_blank" rel="noopener noreferrer">{text}</a>;
+  const tabs: [Tab, string][] = [['about', t(lang, 'aboutTab')], ['controls', nl ? 'Besturing' : 'Controls'], ['credits', nl ? 'Bronnen' : 'Sources'], ['licenses', t(lang, 'licensesTab')]];
+  const link = (href: string, text: string): ReactNode => <a href={href} target="_blank" rel="noopener noreferrer">{text}</a>;
+
+  // Anatomy Standard is always listed, also when the credits file does not mention it
+  const as = boot.anatomyStandard?.source;
+  const asEntry: CreditEntry = {
+    id: 'anatomy-standard', kind: 'terminology', name: 'Anatomy Standard', author: as?.authors || 'anatomystandard.com',
+    license: as?.license || 'CC BY-NC 4.0', licenseUrl: as?.licenseUrl || 'https://creativecommons.org/licenses/by-nc/4.0/', sourceUrl: as?.url || 'https://anatomystandard.com/',
+    attribution: as?.attribution || (nl ? 'Anatomische termen en afbeeldingen van anatomystandard.com, onder CC BY-NC 4.0 (alleen niet-commercieel gebruik).' : 'Anatomical terms and pictures from anatomystandard.com, under CC BY-NC 4.0 (non-commercial use only).'),
+    bundled: !!boot.anatomyStandard, status: '', usedFor: 'terms',
+  };
+  const base = legal?.credits?.entries ?? [];
+  const entries: CreditEntry[] = base.some((e) => /anatomy\s*standard/i.test(e.name + ' ' + e.id)) ? base : [...base, asEntry];
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
       <div ref={ref} className="modal glass wide about" role="dialog" aria-modal="true" aria-labelledby="about-title" onMouseDown={(e) => e.stopPropagation()}>
-        <header className="modal-head"><h3 id="about-title">{boot.config.fullName}</h3><button className="icon-btn" onClick={onClose} aria-label={t(lang, 'close')}><Icon name="close" /></button></header>
+        <header className="modal-head"><h3 id="about-title">{boot.config.fullName}<span className="about-pill">v{boot.config.version}</span></h3><button className="icon-btn" onClick={onClose} aria-label={t(lang, 'close')}><Icon name="close" /></button></header>
         <div className="tabs" role="tablist">
           {tabs.map(([id, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>{label}</button>)}
         </div>
 
         {tab === 'about' && (
           <div className="about-body">
-            <p>{nl
-              ? 'OsteoAtlas is een gratis 3D-atlas van de menselijke anatomie om mee te studeren. Draai en zoom door skelet, gewrichten, spieren, zenuwen, vaten en organen, zoek in het Latijn of Nederlands en test jezelf met quizzen en flashcards.'
-              : 'OsteoAtlas is a free 3D atlas of human anatomy for studying. Turn and zoom through the skeleton, joints, muscles, nerves, vessels and organs, search in Latin or Dutch, and test yourself with quizzes and flashcards.'}</p>
-            <p className="muted">{t(lang, 'version')} {boot.config.version}</p>
-            <p>{nl ? 'Gemaakt door ' : 'Made by '}{link('https://github.com/PwndAtomic/osteoatlas', 'PwndAtomic')} {'\u00b7'} {nl ? 'Met \u2665 in Poonch' : 'With \u2665 in Poonch'}</p>
-            <p>{nl ? 'Met behulp van AI.' : 'With the help of AI.'}</p>
+            <p className="about-lead">{nl ? 'Een gratis 3D-atlas van de menselijke anatomie om mee te studeren: skelet, spieren, zenuwen, vaten en organen, met quiz en flashcards.' : 'A free 3D atlas of human anatomy for studying: skeleton, muscles, nerves, vessels and organs, with quizzes and flashcards.'}</p>
+            <dl className="about-rows">
+              <div><dt>{nl ? 'Gemaakt door' : 'Made by'}</dt><dd>{link('https://github.com/PwndAtomic/osteoatlas', 'PwndAtomic')} {'\u00b7'} {nl ? 'Met \u2665 in Poonch' : 'With \u2665 in Poonch'}<br />{nl ? 'Met behulp van AI.' : 'With the help of AI.'}</dd></div>
+              <div><dt>{nl ? 'Doel' : 'Purpose'}</dt><dd>{nl ? 'Alleen om te leren, niet voor diagnose of behandeling.' : 'For learning only, not for diagnosis or treatment.'}</dd></div>
+              <div><dt>Privacy</dt><dd>{nl
+                ? 'Geen account, geen reclame. Alleen anonieme tellers (o.a. platform, schermsoort, browser, taal, land en provincie) en een controle op nieuwe versies. Uitzetten kan bij Instellingen. Je voortgang blijft op je toestel.'
+                : 'No account, no ads. Only anonymous counters (platform, kind of screen, browser, language, country and province among them) and a check for new versions. You can turn it off in Settings. Your progress stays on your device.'}</dd></div>
+              <div><dt>{nl ? 'Licentie' : 'Licence'}</dt><dd>{nl ? 'Modellen en teksten zijn CC BY-SA en blijven dat bij hergebruik. ' : 'Models and texts are CC BY-SA and stay so when reused. '}<a href="#" onClick={(e) => { e.preventDefault(); setTab('licenses'); }}>{nl ? 'Alle licenties' : 'All licences'}</a></dd></div>
+            </dl>
+          </div>
+        )}
 
-            <h4>{nl ? 'Alleen voor onderwijs' : 'For education only'}</h4>
-            <p>{nl ? 'OsteoAtlas is bedoeld om te leren en niet om een diagnose te stellen of een behandeling te kiezen.' : 'OsteoAtlas is meant for learning, not for making a diagnosis or choosing a treatment.'}</p>
-
-            <h4>{t(lang, 'privacyTitle')}</h4>
-            <p>{nl
-              ? 'De atlas werkt zonder account en zonder reclame. De modellen en gegevens zitten in de app of op de site zelf. Er zijn twee kleine uitzonderingen. Ten eerste telt OsteoAtlas anoniem hoeveel mensen het gebruiken: alleen tellers voor het aantal gebruikers nu en in totaal, platform, soort scherm, thema, taal, versie, land en provincie, zonder naam, adres of apparaatnummer. Land en provincie worden door het netwerk geschat en nergens per persoon bewaard. Dat kun je uitzetten bij Instellingen, Voortgang en privacy. Ten tweede wordt elke 90 seconden een klein bestand opgehaald om te zien of er een nieuwe versie is. De Anatomy Standard-afbeeldingen komen, als ze worden getoond, van cdn.jsdelivr.net. Je voortgang, favorieten en instellingen blijven op je eigen toestel.'
-              : 'The atlas works without an account and without ads. The models and data are in the app or on the site itself. There are two small exceptions. First, OsteoAtlas counts anonymously how many people use it: only counters for the number of users now and in total, platform, kind of screen, theme, language, version, country and province, with no name, address or device number. Country and province are estimated by the network and never stored per person. You can turn this off in Settings, Progress and privacy. Second, a small file is fetched every 90 seconds to see whether there is a new version. The Anatomy Standard pictures, when shown, come from cdn.jsdelivr.net. Your progress, favourites and settings stay on your own device.'}</p>
-
-            <h4>{t(lang, 'shareAlikeTitle')}</h4><p>{t(lang, 'shareAlikeText')}</p>
-            <h4>{t(lang, 'layers')}</h4>
-            <ul className="plain-list">{boot.layers.map((l) => <li key={l.id}>{l.latin}: {l.status === 'ready' ? t(lang, 'ready') : l.status === 'not-available' ? t(lang, 'notAvailable') : t(lang, 'modelsMissing')}</li>)}</ul>
+        {tab === 'controls' && (
+          <div className="about-body">
+            <div className="keys-grid">
+              {controls(nl).map((c) => (
+                <section className="keys-card" key={c.title}>
+                  <h4>{c.title}</h4>
+                  <ul>{c.rows.map(([k, d]) => <li key={k + d}><kbd>{k}</kbd><span>{d}</span></li>)}</ul>
+                </section>
+              ))}
+            </div>
           </div>
         )}
 
         {tab === 'credits' && (
           <div className="about-body">
             {!legal && <Skeleton lines={5} label={t(lang, 'loading')} />}
-            {legal && !legal.credits && <p>{t(lang, 'noCredits')}</p>}
-            {legal?.credits && (
+            {legal && (
               <>
-                <p className="muted small">{legal.credits.shareAlikeNote}</p>
-                <h4>{t(lang, 'creditsBundled')}</h4>
-                <ul className="credit-list">{entries.filter((e) => e.bundled).map((e) => <CreditCard key={e.id} lang={lang} e={e} />)}</ul>
-                <h4>{t(lang, 'creditsNotBundled')}</h4>
-                <ul className="credit-list">{entries.filter((e) => !e.bundled).map((e) => <CreditCard key={e.id} lang={lang} e={e} />)}</ul>
+                {legal.credits && <p className="lic-note">{legal.credits.shareAlikeNote}</p>}
+                <ul className="credit-list">{entries.map((e) => <CreditCard key={e.id} lang={lang} e={e} />)}</ul>
               </>
             )}
           </div>
@@ -104,9 +150,9 @@ export default function About({ lang, boot, onClose }: { lang: Lang; boot: Boots
 
         {tab === 'licenses' && (
           <div className="about-body">
-            <h4>{nl ? 'Licenties in deze app' : 'Licences in this app'}</h4>
-            <ul className="plain-list">
-              {LICENCES.map((l) => <li key={l.name}><strong>{l.name}</strong>: {nl ? l.use[0] : l.use[1]} {'\u00b7'} {link(l.url, nl ? 'volledige tekst' : 'full text')}</li>)}
+            <p className="lic-note">{nl ? 'Wat je gebruikt of aanpast moet de bronvermelding houden. Wat uit CC BY-SA komt, blijft onder dezelfde licentie. Dit is een samenvatting, geen juridisch advies.' : 'What you use or change must keep the credit. What comes from CC BY-SA stays under the same licence. This is a summary, not legal advice.'}</p>
+            <ul className="lic-list">
+              {LICENCES.map((l) => <li key={l.name}><strong>{l.name}</strong><span>{nl ? l.use[0] : l.use[1]}</span>{link(l.url, nl ? 'volledige tekst' : 'full text')}</li>)}
             </ul>
             {!legal && <Skeleton lines={4} label={t(lang, 'loading')} />}
             {legal && legal.thirdParty && (
@@ -124,7 +170,6 @@ export default function About({ lang, boot, onClose }: { lang: Lang; boot: Boots
                 <pre className="license-text" tabIndex={0}>{legal.licenses.find((l) => l.name === licenseName)?.text ?? ''}</pre>
               </>
             )}
-            {legal && !legal.thirdParty && legal.licenses.length === 0 && <p className="muted small">{nl ? 'De volledige licentieteksten staan achter de links hierboven.' : 'The full licence texts are behind the links above.'}</p>}
           </div>
         )}
         <div className="modal-foot"><button className="primary" onClick={onClose}>{t(lang, 'close')}</button></div>

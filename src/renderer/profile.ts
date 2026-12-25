@@ -1,8 +1,10 @@
 // Anonymous statistics and your own daily goal, for the site and the apps (same code).
 // - The daily goal and the overview in Settings stay on this device (localStorage) and are never sent anywhere. There is no name and no account.
 // - Anonymous statistics: while the page or app is open it tells the statistics service (osteoatlas-stats) every 30 seconds that a session is alive. It sends only a random code that exists in memory
-//   for this session, the platform (web, ios, android, desktop), the kind of screen (phone, tablet, computer), the theme (light or dark), the language and the version number: no address, no device number.
-//   The service forgets the code 90 seconds after the last sign. Country and province are worked out by the network and only counted. Settings, Profile has the switch and a test button.
+//   for this session and coarse classes, never exact values: platform, kind of screen, theme, language, version, browser, system, screen width class, pixel density class, connection type,
+//   processor and memory class, installed or in the browser, WebGL yes or no, quality setting, visit count class, how long ago the first visit was, and how much has been learned (class).
+//   No address, no device number, nothing that needs a permission. The service forgets the code 90 seconds after the last sign. Country and province are worked out by the network and only counted.
+//   Settings, Profile has the switch and a test button.
 // A new user sees one short notice about this before anything is sent.
 
 const STATS_URL = 'https://osteoatlas-stats.pwndatomic.workers.dev';
@@ -10,6 +12,8 @@ const VERSION = '1.7.0';
 const K_STATS = 'osteo.profile.stats'; // '0' = off
 const K_ASKED = 'osteo.profile.asked'; // the notice has been shown
 const K_GOAL = 'osteo.profile.goal';
+const K_FIRST = 'osteo.profile.first'; // time of the first visit (stays on this device, only a class is sent)
+const K_VISITS = 'osteo.profile.visits'; // number of visits (stays on this device, only a class is sent)
 const K_OLD_NAME = 'osteo.profile.name'; // an earlier version kept a name here: removed
 const BEAT_MS = 30000;
 
@@ -43,6 +47,39 @@ function randomCode(): string {
   return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** Coarse classes about this device and how it is used. Sent once per session, with the first message. */
+function classes(): Record<string, string> {
+  const out: Record<string, string> = {};
+  try {
+    const ua = navigator.userAgent || '';
+    out.browser = /Edg\//.test(ua) ? 'edge' : /OPR\/|Opera/.test(ua) ? 'opera' : /SamsungBrowser/.test(ua) ? 'samsung' : /Firefox|FxiOS/.test(ua) ? 'firefox' : /Chrome|CriOS/.test(ua) ? 'chrome' : /Safari/.test(ua) ? 'safari' : 'other';
+    out.os = /Windows/.test(ua) ? 'windows' : /Android/.test(ua) ? 'android' : (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) ? 'ios' : /Mac OS X|Macintosh/.test(ua) ? 'macos' : /Linux|X11/.test(ua) ? 'linux' : 'other';
+    const w = window.innerWidth;
+    out.viewport = w < 480 ? 'xs' : w < 768 ? 'sm' : w < 1100 ? 'md' : w < 1600 ? 'lg' : 'xl';
+    const r = window.devicePixelRatio || 1;
+    out.dpr = r < 1.25 ? 'd1' : r < 1.75 ? 'd15' : r < 2.5 ? 'd2' : 'd3';
+    const nav = navigator as Navigator & { connection?: { effectiveType?: string }; deviceMemory?: number; standalone?: boolean };
+    const c = nav.connection?.effectiveType;
+    out.conn = c === 'slow-2g' || c === '2g' ? 'c2g' : c === '3g' ? 'c3g' : c === '4g' ? 'c4g' : 'unknown';
+    const k = navigator.hardwareConcurrency || 0;
+    if (k > 0) out.cores = k <= 2 ? 'k2' : k <= 4 ? 'k4' : k <= 8 ? 'k8' : 'k12';
+    const m = nav.deviceMemory;
+    out.mem = !m ? 'unknown' : m <= 2 ? 'm2' : m <= 4 ? 'm4' : 'm8';
+    const p = platform();
+    out.mode = p === 'ios' || p === 'android' || window.matchMedia('(display-mode: standalone)').matches || nav.standalone === true ? 'installed' : 'browser';
+    try { const cv = document.createElement('canvas'); out.webgl = cv.getContext('webgl2') || cv.getContext('webgl') ? 'yes' : 'no'; } catch { out.webgl = 'no'; }
+    try { const q = (JSON.parse(read('osteo.settings') || '{}') as { quality?: string }).quality; if (q) out.quality = q; } catch { /* no settings */ }
+    const visits = Number(read(K_VISITS)) || 1;
+    out.visits = visits <= 1 ? 'v1' : visits <= 5 ? 'v2_5' : 'v6';
+    const days = (Date.now() - (Number(read(K_FIRST)) || Date.now())) / 86400000;
+    out.age = days < 1 ? 'a0' : days < 7 ? 'a7' : days < 30 ? 'a30' : 'a31';
+    const ov = readOverview();
+    out.learned = ov.learned === 0 ? 'l0' : ov.learned < 10 ? 'l1_9' : ov.learned < 50 ? 'l10_49' : ov.learned < 200 ? 'l50_199' : 'l200';
+    out.fav = ov.favourites > 0 ? 'yes' : 'no';
+  } catch { /* the classes are optional */ }
+  return out;
+}
+
 let sid = '';
 let timer = 0;
 let started = false;
@@ -64,7 +101,7 @@ function send(first: boolean): Promise<void> {
       credentials: 'omit',
       keepalive: true,
       headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ sid, first, platform: platform(), device: device(), theme: theme(), lang, version: VERSION }),
+      body: JSON.stringify({ sid, first, platform: platform(), device: device(), theme: theme(), lang, version: VERSION, ...(first ? classes() : {}) }),
     }).then((r) => { status = { ok: r.ok, code: r.status, at: Date.now() }; })
       .catch(() => { status = { ok: false, code: 0, at: Date.now() }; });
   } catch { status = { ok: false, code: 0, at: Date.now() }; return Promise.resolve(); }
@@ -160,11 +197,20 @@ function showNotice(): void {
   window.setTimeout(close, 20000);
 }
 
+/** Shows the notice once the welcome dialog (language, theme, colour) is gone, at the latest after 30 seconds. */
+function whenCalm(run: () => void): void {
+  const t0 = Date.now();
+  const tick = (): void => { if (!document.querySelector('.modal-backdrop') || Date.now() - t0 > 30000) run(); else window.setTimeout(tick, 1500); };
+  window.setTimeout(tick, 1200);
+}
+
 export function startProfile(): void {
   erase(K_OLD_NAME); // no names are kept any more
+  if (!read(K_FIRST)) write(K_FIRST, String(Date.now()));
+  write(K_VISITS, String((Number(read(K_VISITS)) || 0) + 1));
   const go = (): void => {
     if (!statsEnabled()) { write(K_ASKED, '1'); return; }
-    if (read(K_ASKED) === '1') startStats(); else window.setTimeout(showNotice, 1200);
+    if (read(K_ASKED) === '1') startStats(); else whenCalm(showNotice);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
   else go();
