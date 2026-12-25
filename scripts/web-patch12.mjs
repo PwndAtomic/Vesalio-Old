@@ -4,6 +4,7 @@
 //   - a Move button in the right dock: while it is on, dragging a part moves THAT part loose (in the plane facing the camera) instead of turning the view; dragging empty space still turns the view.
 //   - the moves come on top of the Spread slider, so you can pull everything apart first and then place single parts where you want them.
 //   - a button that puts every moved part back.
+//   - the progress of loading all layers is a slim vertical bar in the right dock (src/renderer/loadbar.css hides the wide horizontal bar on the computer layout).
 // Parts are only moved for display (rigid translation, in world coordinates); the models and the data are not changed. Moves are not saved: a reload puts everything back.
 import fs from 'node:fs';
 
@@ -86,6 +87,19 @@ const MOVE_ICON = "  spread: 'M15 3h6v6|M9 21H3v-6|M21 3l-7 7|M3 21l7-7'," + NL 
   "  move: 'M5 9l-3 3 3 3|M9 5l3-3 3 3|M15 19l-3 3-3-3|M19 9l3 3-3 3|M2 12h20|M12 2v20'," + NL +
   "  putback: 'M1 4v6h6|M3.51 15a9 9 0 1 0 2.13-9.36L1 10',";
 
+const CUBE_CARD = '<div className="web-card web-cube-card"><ViewCube lang={lang} engine={engine} /></div>';
+const LOAD_CARD = CUBE_CARD + NL +
+  '        {vs?.preload.active && (() => {' + NL +
+  '          const pct = vs.preload.total > 0 ? Math.round((vs.preload.done / vs.preload.total) * 100) : 0;' + NL +
+  "          const label = (nl ? 'Alle lagen laden' : 'Loading all layers') + ' ' + vs.preload.done + '/' + vs.preload.total;" + NL +
+  '          return (' + NL +
+  '            <div className="web-card web-load" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={label} data-tip={label} title={label}>' + NL +
+  '              <div className="web-load-track"><i style={{ height: pct + "%" }} /></div>' + NL +
+  '              <span>{vs.preload.done}/{vs.preload.total}</span>' + NL +
+  '            </div>' + NL +
+  '          );' + NL +
+  '        })()}';
+
 const PATCHES = [
   { file: ENGINE, marker: 'web-patch12 move: drag parts loose', find: 'private selectionMembers = new Set<string>();', replace: ENGINE_CODE },
   { file: ENGINE, marker: 'this.userMoves.get(e.id)', find: 'wp.copy(e.baseWorldPos).add(off);', replace: 'wp.copy(e.baseWorldPos).add(off);' + NL + '      const um = this.userMoves.get(e.id);' + NL + '      if (um) wp.add(um);' },
@@ -100,6 +114,8 @@ const PATCHES = [
       "            {D('putback', nl ? 'Verplaatste onderdelen terugzetten' : 'Put moved parts back', undefined, () => moveApi.resetMoves())}" + NL +
       "            {D('back', nl ? 'Vorige weergave' : 'Previous view'",
   },
+  { file: EXTRAS, marker: "import '../loadbar.css';", find: "import '../web4.css';", replace: "import '../web4.css';" + NL + "import '../loadbar.css';" },
+  { file: EXTRAS, marker: 'web-card web-load', find: CUBE_CARD, replace: LOAD_CARD },
 ];
 
 let applied = 0, skipped = 0;
