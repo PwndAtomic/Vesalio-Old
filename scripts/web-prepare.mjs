@@ -1,5 +1,5 @@
 // Prepares the browser version: builds the renderer into www-web/ and copies the data, models and legal files next to it (same inputs as the iPhone build).
-// Run by .github/workflows/web-pages.yml. Set VITE_NO_AS=1 to leave Anatomy Standard out.
+// Run by .github/workflows/web-pages.yml, and by the Windows app build (the desktop app packs this same folder). Set VITE_NO_AS=1 to leave Anatomy Standard out.
 // Anatomy Standard: only data-as/pages.json goes into the site (a few hundred KB); the pictures come from the public repository (see src/renderer/ui/asData.ts).
 // Also writes version.json (the id of this build and the app version): the page and the apps look at it every 90 seconds to find out whether there is something newer.
 import { spawnSync } from 'node:child_process';
@@ -15,7 +15,7 @@ process.env.OSTEO_BUILD = BUILD_ID;
 try {
   console.log('node ' + process.version + ', VITE_NO_AS=' + (process.env.VITE_NO_AS ?? '') + ', build ' + BUILD_ID);
   for (const f of ['vite.web.config.ts', 'src/renderer/index.html', 'package.json', 'app.config.json']) if (!fs.existsSync(f)) fail('file missing in the repository', f);
-  const r = spawnSync('npx', ['vite', 'build', '--config', 'vite.web.config.ts'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', OSTEO_BUILD: BUILD_ID } });
+  const r = spawnSync('npx', ['vite', 'build', '--config', 'vite.web.config.ts'], { encoding: 'utf8', shell: process.platform === 'win32', maxBuffer: 256 * 1024 * 1024, env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', OSTEO_BUILD: BUILD_ID } });
   process.stdout.write(r.stdout ?? ''); process.stderr.write(r.stderr ?? '');
   if (r.status !== 0) fail('vite build failed', clean((r.stdout ?? '') + '\n' + (r.stderr ?? '')).trim().split('\n').slice(-25).join('\n'));
 

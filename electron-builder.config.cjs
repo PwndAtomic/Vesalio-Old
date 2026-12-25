@@ -1,4 +1,5 @@
 // electron-builder configuration. Every name comes from app.config.json (single source of truth).
+// The app is the shell in desktop/ plus the complete website build (www-web/, made by scripts/web-prepare.mjs) in resources/web.
 const cfg = require('./app.config.json');
 
 module.exports = {
@@ -6,14 +7,11 @@ module.exports = {
   productName: cfg.fullName,
   copyright: 'Vesalio - education only, not for diagnosis',
   directories: { output: 'release', buildResources: 'build' },
-  files: ['dist/**/*', 'dist-electron/**/*', 'build/icon.ico', 'package.json', 'app.config.json'],
-  // Only the files above and the extra resources below are packaged. sketchfab_token.txt, .env files and logs are never included.
+  files: ['desktop/**/*', 'build/icon.ico', 'package.json', 'app.config.json'],
   extraResources: [
-    { from: 'data', to: 'data', filter: ['**/*.json'] },
-    { from: 'models', to: 'models', filter: ['**/*.glb', '**/*.json', '**/*.txt', '!z-anatomy/*.json'] },
-    { from: 'build/legal', to: 'legal' },
+    { from: 'www-web', to: 'web' },
   ],
-  publish: null, // no auto-update and no publishing: the app never contacts a server
+  publish: null, // no automatic updating: the app tells you when a newer version exists
   asar: true,
   compression: 'normal',
   win: {

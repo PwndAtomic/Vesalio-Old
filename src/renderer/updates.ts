@@ -1,6 +1,6 @@
 // Looks for a newer version every 90 seconds and tells the user once per new version.
 // Site: version.json next to the page holds the id of the newest build; when it differs from the id this page was built with, you can reload.
-// Apps (iPhone, Android): the app compares its own version number with the one in the site's version.json (app.config.json is the source of both) and asks you to install the update.
+// Apps (iPhone, Android, Windows): the app compares its own version number with the one in the site's version.json (app.config.json is the source of both) and asks you to install the update.
 // Closing the message is remembered per new version, so it only comes back when there is a newer one again.
 
 declare const __OSTEO_BUILD__: string | undefined;
@@ -15,9 +15,9 @@ const write = (k: string, v: string): void => { try { localStorage.setItem(k, v)
 const nl = (): boolean => (document.documentElement.lang || navigator.language || 'en').toLowerCase().startsWith('nl');
 const T = (a: string, b: string): string => (nl() ? a : b);
 
-function kind(): 'web' | 'app' | 'desktop' {
+function kind(): 'web' | 'app' {
   const ua = navigator.userAgent || '';
-  if (ua.includes('Electron')) return 'desktop';
+  if (ua.includes('Electron')) return 'app'; // the Windows app
   if (location.protocol === 'capacitor:') return 'app';
   if (location.hostname === 'localhost' && /Android/i.test(ua)) return 'app';
   return 'web';
@@ -69,7 +69,6 @@ function showBanner(latest: string, app: boolean, version: string): void {
 
 async function check(): Promise<void> {
   const k = kind();
-  if (k === 'desktop') return;
   try {
     const res = await fetch((k === 'app' ? SITE : '') + 'version.json?t=' + Date.now(), { cache: 'no-store', credentials: 'omit' });
     if (!res.ok) return;

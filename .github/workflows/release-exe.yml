@@ -1,0 +1,76 @@
+name: Release Windows
+
+# Builds the Windows app (installer and portable EXE) from the same build as the website, and attaches it to a new GitHub Release.
+# Starts by itself when .release/exe.txt changes, or by hand (Actions > Release Windows > Run workflow).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.release/exe.txt'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-exe
+  cancel-in-progress: false
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install the project (without the Electron download)
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Legal texts
+        run: node scripts/generate-legal.mjs
+      - name: Build the web folder (the same as the website)
+        run: node scripts/web-prepare.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www-web
+          path: www-web
+          if-no-files-found: error
+          compression-level: 1
+
+  exe:
+    needs: web
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: www-web
+          path: www-web
+      - name: Install the project
+        run: npm install --no-audit --no-fund
+      - name: Icon and installer texts
+        run: |
+          node scripts/generate-icon.mjs
+          node scripts/generate-legal.mjs
+      - name: Package the installer and the portable app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis portable --x64 --config electron-builder.config.cjs --publish never
+      - name: Show the files
+        run: dir release
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.7.0-exe${{ github.run_number }}
+          name: Vesalio 1.7.0 for Windows (build ${{ github.run_number }})
+          body: |
+            Vesalio, free 3D human anatomy atlas for study (education only).
+            - Setup: installer (Start menu shortcut, uninstaller)
+            - Portable: runs without installing
+            Windows may warn about an unknown publisher (the app is not code-signed): More info > Run anyway.
+          files: |
+            release/*.exe
