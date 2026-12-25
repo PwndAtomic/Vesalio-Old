@@ -1,5 +1,5 @@
 // Extra menu: share link, ruler, drawing (saved as PNG), and peeling the layers one by one; more tools live in more.tsx.
-// A Share button also appears right at a structure when you click it.
+// A Share button sits in the info panel next to the favourite and learned buttons.
 // It reaches the viewer through window.__vesalioEngine (see scripts/web-patch8.mjs) and never changes the engine itself.
 // The button sits in the left rail (computer) or in the top bar (phone). Study+ opens from here too.
 import { useEffect, useRef, useState } from 'react';
@@ -247,58 +247,35 @@ async function applyPeel(step: number): Promise<boolean> {
   return true;
 }
 
-// ---------------------------------------------------------------- share button right at a clicked structure
 const measure = new Measure();
 const draw = new Draw();
 
-function startSelectionShare(): void {
-  let pin: HTMLButtonElement | null = null;
-  let hideTimer = 0;
-  let attached: HTMLElement | null = null;
-  let down: { x: number; y: number } | null = null;
+// ---------------------------------------------------------------- share button in the info panel
+const SHARE_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+const CHECK_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 
-  const hide = (): void => { window.clearTimeout(hideTimer); pin?.remove(); pin = null; };
-  const show = (x: number, y: number): void => {
-    hide();
+function startInfoShare(): void {
+  const add = (): void => {
+    const box = document.querySelector('.info-panel .title-actions');
+    if (!box || box.querySelector('.ex-share-info')) return;
+    const idle = T('Link naar deze weergave kopi\u00ebren', 'Copy a link to this view');
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip ex-pin';
-    b.textContent = T('Delen', 'Share');
-    b.setAttribute('aria-label', T('Deel dit onderdeel', 'Share this part'));
-    b.style.left = Math.max(8, Math.min(window.innerWidth - 110, x + 14)) + 'px';
-    b.style.top = Math.max(8, Math.min(window.innerHeight - 50, y - 18)) + 'px';
-    b.addEventListener('pointerdown', (ev) => ev.stopPropagation());
-    b.addEventListener('click', (ev) => {
-      ev.stopPropagation();
+    b.type = 'button'; b.className = 'icon-btn ex-share-info';
+    b.setAttribute('aria-label', T('Delen', 'Share'));
+    b.title = idle; b.innerHTML = SHARE_SVG;
+    b.addEventListener('click', () => {
       void shareCurrent().then((r) => {
-        b.textContent = r === 'copied' ? T('Link gekopieerd', 'Link copied') : r === 'shared' ? T('Gedeeld', 'Shared') : T('Delen', 'Share');
-        window.clearTimeout(hideTimer);
-        hideTimer = window.setTimeout(hide, 1600);
+        const ok = r === 'copied' || r === 'shared';
+        b.innerHTML = ok ? CHECK_SVG : SHARE_SVG;
+        b.title = r === 'copied' ? T('Link gekopieerd', 'Link copied') : r === 'shared' ? T('Gedeeld', 'Shared') : idle;
+        window.setTimeout(() => { b.innerHTML = SHARE_SVG; b.title = idle; }, 1800);
       });
     });
-    document.body.appendChild(b);
-    pin = b;
-    hideTimer = window.setTimeout(hide, 7000);
+    box.appendChild(b);
   };
-
-  const onDown = (ev: PointerEvent): void => { down = { x: ev.clientX, y: ev.clientY }; };
-  const onUp = (ev: PointerEvent): void => {
-    const d = down; down = null;
-    if (!d || Math.hypot(ev.clientX - d.x, ev.clientY - d.y) > 5 || measure.active || draw.active) return;
-    const x = ev.clientX, y = ev.clientY;
-    window.setTimeout(() => {
-      const e = eng();
-      if (e?.selectionId) show(x, y); else hide();
-    }, 120);
-  };
-  const attach = (): void => {
-    const el = eng()?.renderer?.domElement as HTMLElement | undefined;
-    if (!el || el === attached) return;
-    attached?.removeEventListener('pointerdown', onDown); attached?.removeEventListener('pointerup', onUp);
-    el.addEventListener('pointerdown', onDown); el.addEventListener('pointerup', onUp);
-    attached = el;
-  };
-  window.setInterval(() => { attach(); if (pin && !eng()?.selectionId) hide(); }, 600);
-  window.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') hide(); });
+  let timer = 0;
+  new MutationObserver(() => { if (!timer) timer = window.setTimeout(() => { timer = 0; add(); }, 120); }).observe(document.body, { childList: true, subtree: true });
+  add();
 }
 
 // ---------------------------------------------------------------- menu
@@ -410,6 +387,6 @@ export function mountExtras(): void {
     }
   }, 6000);
   applyLinkWhenReady();
-  startSelectionShare();
+  startInfoShare();
   startMore();
 }
