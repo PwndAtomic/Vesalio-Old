@@ -1,9 +1,10 @@
 name: Compress models
 
 # Compresses vessels.glb and nerves.glb in place with Meshopt (the viewer reads Meshopt already) and commits the result to main.
-# A file is only replaced when it passes the check in scripts/compress-glb.mjs (same nodes, names, meshes and triangles, and smaller).
+# A file is only replaced when it passes the check in scripts/compress-glb.mjs (same nodes, names, hierarchy, meshes, triangles, every mesh in the same place, and smaller).
+# A file that fails the check stays as it was; the files that passed are still committed (the table in the run summary says which is which).
 # Runs by hand (Actions > Compress models, the layers can be changed) and once when scripts/compress-glb.mjs changes.
-# To undo: revert the commit "Compress models: ..." - the originals are in the history.
+# To undo: run "Restore original models" (vessels and nerves), or revert the commit "Compress models: ..." - the originals are in the history.
 on:
   workflow_dispatch:
     inputs:
@@ -35,6 +36,7 @@ jobs:
       - name: Install the project (without the Electron download)
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Compress
+        continue-on-error: true
         env:
           LAYERS: ${{ github.event.inputs.layers || 'vessels nerves' }}
         run: node scripts/compress-glb.mjs $LAYERS

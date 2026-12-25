@@ -3,8 +3,7 @@
 //
 // What the quantizer does to the scene tree: a node that has a transform gets a NEW unnamed child node that carries the mesh (so the dequantisation scale does not reach the other children of that node).
 // The viewer then finds a named node without a mesh and a nameless child under it, and selecting parts gave trouble.
-// Third attempt, after the check of the second one showed that the named nodes have OTHER children as well (branches of a vessel): the extra level is merged back anyway.
-// For a named node W without mesh that has exactly one nameless leaf child C with a mesh (C is only a translation and a scale):
+// So the extra level is merged back. For a named node W without mesh that has exactly one nameless leaf child C with a mesh (C is only a translation and a scale):
 //   W.matrix := W.matrix * C.matrix, W gets the mesh, C is removed, and every other child D of W gets D.matrix := inverse(C.matrix) * D.matrix,
 //   so the position of D in the world (W * C * inverse(C) * D = W * D) is the same as before.
 // The node tree is then exactly the original one (same nodes, same names, same hierarchy), only the meshes are smaller.
@@ -14,6 +13,7 @@
 //  - the total number of triangles is unchanged;
 //  - every named node that carried a mesh itself in the original still does, and the others still do not (nothing moved to another level);
 //  - no new node carries a name;
+//  - every mesh is in the same place in the world (the middle of its box within 0.5 mm; meshes are matched by name and by the order in which that name occurs, because names are not unique);
 //  - the file is smaller than the original.
 // The table says exactly why a file failed. Files that are already compressed are skipped. Exit code 1 means a file failed (the original is then untouched).
 import fs from 'node:fs';
@@ -106,20 +106,32 @@ function profile(doc) {
   return { byName, names, own, nodeCount, total, meshes: doc.getRoot().listMeshes().length };
 }
 
-// world position of the centre of the bounding box of every named node's own mesh: the merge must not move anything
+// world position of the centre of the bounding box of every named mesh node. Key: name + order of occurrence (names are not unique, for example the left and right sides of a structure).
 function centres(doc) {
   const out = new Map();
+  const seen = new Map();
   const world = (node) => { let m = node.getMatrix(); let p = node.getParentNode(); while (p) { m = mul(p.getMatrix(), m); p = p.getParentNode(); } return m; };
-  for (const node of doc.getRoot().listNodes()) {
+  const visit = (node) => {
     const mesh = node.getMesh(), name = node.getName();
-    if (!mesh || !name) continue;
-    const pos = mesh.listPrimitives()[0]?.getAttribute('POSITION');
-    if (!pos) continue;
-    const lo = pos.getMin([]), hi = pos.getMax([]);
-    const m = world(node);
-    const c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
-    out.set(name, [0, 1, 2].map((r) => m[r] * c[0] + m[4 + r] * c[1] + m[8 + r] * c[2] + m[12 + r]));
-  }
+    if (mesh && name) {
+      const k = seen.get(name) ?? 0;
+      seen.set(name, k + 1);
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (const prim of mesh.listPrimitives()) {
+        const pos = prim.getAttribute('POSITION');
+        if (!pos) continue;
+        const a = pos.getMin([]), b = pos.getMax([]);
+        for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], a[i]); hi[i] = Math.max(hi[i], b[i]); }
+      }
+      if (Number.isFinite(lo[0])) {
+        const m = world(node);
+        const c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+        out.set(name + '#' + k, [0, 1, 2].map((r) => m[r] * c[0] + m[4 + r] * c[1] + m[8 + r] * c[2] + m[12 + r]));
+      }
+    }
+    for (const child of node.listChildren()) visit(child);
+  };
+  for (const scene of doc.getRoot().listScenes()) for (const n of scene.listChildren()) visit(n);
   return out;
 }
 
@@ -139,13 +151,14 @@ function compare(a, b, ca, cb) {
   const moved = [];
   for (const [name, n] of a.own) if ((b.own.get(name) ?? 0) !== n) moved.push(name);
   if (moved.length > 0) problems.push(`${moved.length} named node(s) carry their mesh on another level, for example "${moved[0]}"`);
+  if (ca.size !== cb.size) problems.push(`${ca.size} meshes with a name before, ${cb.size} after`);
   // position check: the middle of every mesh may differ by at most 0.5 mm (the model is in metres; quantisation to 14 bits stays well below that)
-  let off = 0, worst = '';
-  for (const [name, p] of ca) {
-    const q = cb.get(name);
-    if (!q) continue;
+  let off = 0, worst = '', worstD = 0;
+  for (const [key, p] of ca) {
+    const q = cb.get(key);
+    if (!q) { off++; if (!worst) worst = `"${key}" is gone`; continue; }
     const d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-    if (d > 0.0005) { off++; if (!worst) worst = `"${name}" moved ${(d * 1000).toFixed(1)} mm`; }
+    if (d > 0.0005) { off++; if (d > worstD) { worstD = d; worst = `"${key}" moved ${(d * 1000).toFixed(1)} mm`; } }
   }
   if (off > 0) problems.push(`${off} mesh(es) moved in the world, for example ${worst}`);
   return problems;
