@@ -6,7 +6,6 @@ import { installWebShim } from './ios/osteoShim';
 import { startProfile } from './profile';
 import { startUpdates } from './updates';
 import { installGuards } from './guards';
-import { mountStudyHub } from './study/StudyHub';
 import { mountExtras } from './extras/extras';
 import { startZoomSettings } from './extras/zoomSettings';
 import './styles.css';
@@ -24,11 +23,30 @@ createRoot(container).render(
     <App />
   </StrictMode>,
 );
-startProfile(); // anonymous statistics (see profile.ts)
-startUpdates(); // looks for a newer version every 90 seconds (see updates.ts)
-mountStudyHub(); // Study+: spaced repetition, exam, notes (see study/StudyHub.tsx)
-mountExtras(); // Extra menu: share link, ruler, drawing, layer peeling (see extras/extras.tsx)
-startZoomSettings(); // computer: zoom speed of the wheel and the touchpad pinch, set in Settings
+mountExtras(); // Extra menu: share link, ruler, drawing, layer peeling, views (see extras/)
+
+// Everything that is not needed for the first picture waits until the browser is idle, so the 3D view appears sooner.
+const idle = (fn: () => void): void => {
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 3000 }); else window.setTimeout(fn, 1200);
+};
+idle(() => { startProfile(); startUpdates(); startZoomSettings(); }); // anonymous statistics, update check, zoom speed
+
+// Study+ is a separate part of the code, loaded the first time it is opened (button in the Extra menu or Ctrl+Shift+L).
+let studyLoading = false;
+const loadStudy = (): void => {
+  if (studyLoading) return;
+  studyLoading = true;
+  void import('./study/StudyHub').then((m) => {
+    m.mountStudyHub();
+    for (const ms of [150, 700]) window.setTimeout(() => window.dispatchEvent(new Event('vesalio:study')), ms);
+  });
+};
+window.addEventListener('vesalio:study', loadStudy);
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); loadStudy(); }
+  if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'e') { e.preventDefault(); window.dispatchEvent(new Event('vesalio:extra')); }
+});
 
 // Website only (https): keep the app and the models for offline use. Not in the Windows app or the phone apps (they carry everything themselves).
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !navigator.userAgent.includes('Electron')) {

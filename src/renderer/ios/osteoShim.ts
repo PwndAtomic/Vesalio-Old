@@ -1,9 +1,11 @@
 // window.osteo for the web, Windows and phone builds: the same API the old Electron main process offered, kept in the web view
-// (localStorage) and the app bundle (data/*.json and models/*.glb served next to index.html).
+// (localStorage, IndexedDB for thumbnails) and the app bundle (data/*.json and models/*.glb served next to index.html).
 import type { Bootstrap, LandmarkAnchor, LayerInfo, LayerStatus, LegalBundle, OsteoApi, Settings, Structure } from '../../shared/types';
 import { applyOp, defaultProgress, makeExport, parseImport, sanitizeOp, sanitizeProgress, type Progress } from '../../shared/progressModel';
 import { sanitizeSession, type Session } from '../../shared/sessionModel';
 import { defaultQuizData, sanitizeQuizData, type QuizData } from '../../shared/quizModel';
+
+declare const __OSTEO_APP__: string | undefined;
 
 const KEY = { settings: 'osteo.settings', progress: 'osteo.progress', session: 'osteo.session', quiz: 'osteo.quiz', anchors: 'osteo.anchors', dutch: 'osteo.dutch' };
 
@@ -29,6 +31,60 @@ let present: Set<string> | null = null;
 async function exists(url: string): Promise<boolean> {
   if (!present) present = new Set(await json<{ files: string[] }>('models/manifest.json').then((m) => m.files).catch(() => []));
   return present.has(url);
+}
+
+// ---- once, on first start of this version: a strong computer on a good connection loads every layer in the background, so switching layers on is instant.
+// Phones and weak or slow setups keep loading on demand. The setting can be changed in Settings at any time.
+function performanceDefaults(): void {
+  try {
+    if (localStorage.getItem('osteo.perfv3')) return;
+    localStorage.setItem('osteo.perfv3', '1');
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+    const fine = !!window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+    const slow = !!nav.connection?.saveData || ['slow-2g', '2g', '3g'].includes(nav.connection?.effectiveType ?? '');
+    const app = navigator.userAgent.includes('Electron');
+    if (fine && !slow && (app || (nav.deviceMemory ?? 0) >= 8)) write(KEY.settings, { ...read<Partial<Settings>>(KEY.settings, {}), preloadAll: true });
+  } catch { /* keep the defaults */ }
+}
+
+// ---- thumbnails are kept between sessions (IndexedDB), so the lists do not have to be drawn again at every start
+const THUMB_PREFIX = (typeof __OSTEO_APP__ === 'string' ? __OSTEO_APP__ : '0') + ':';
+let dbPromise: Promise<IDBDatabase | null> | null = null;
+function thumbDb(): Promise<IDBDatabase | null> {
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve) => {
+      try {
+        const r = indexedDB.open('osteo-thumbs', 1);
+        r.onupgradeneeded = () => { r.result.createObjectStore('t'); };
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => resolve(null);
+      } catch { resolve(null); }
+    });
+  }
+  return dbPromise;
+}
+async function thumbsGet(keys: string[]): Promise<Record<string, string>> {
+  const db = await thumbDb();
+  if (!db || keys.length === 0) return {};
+  return new Promise((resolve) => {
+    const out: Record<string, string> = {};
+    try {
+      const tx = db.transaction('t', 'readonly');
+      const st = tx.objectStore('t');
+      for (const k of keys) { const rq = st.get(THUMB_PREFIX + k); rq.onsuccess = () => { if (typeof rq.result === 'string') out[k] = rq.result; }; }
+      tx.oncomplete = () => resolve(out); tx.onerror = () => resolve(out); tx.onabort = () => resolve(out);
+    } catch { resolve(out); }
+  });
+}
+async function thumbPut(key: string, value: string): Promise<void> {
+  const db = await thumbDb();
+  if (!db) return;
+  try { db.transaction('t', 'readwrite').objectStore('t').put(value, THUMB_PREFIX + key); } catch { /* storage full */ }
+}
+async function thumbsClear(): Promise<void> {
+  const db = await thumbDb();
+  if (!db) return;
+  try { db.transaction('t', 'readwrite').objectStore('t').clear(); } catch { /* ignore */ }
 }
 
 // ---- files: save a picture or a backup to the device, and open one
@@ -97,6 +153,7 @@ async function loadLayers(): Promise<LayerInfo[]> {
 export function installWebShim(): void {
   const api: OsteoApi = {
     async bootstrap(): Promise<Bootstrap> {
+      performanceDefaults();
       const [config, layers, regions, landmarks, defaults] = await Promise.all([
         json<Bootstrap['config']>('app.config.json'),
         loadLayers(),
@@ -182,15 +239,16 @@ export function installWebShim(): void {
     },
     async clearCache() {
       try { for (const k of await caches.keys()) if (k.startsWith('vesalio-')) await caches.delete(k); } catch { /* no cache storage */ }
+      await thumbsClear();
     },
     async clearHistory() {
       const next = applyOp(sanitizeProgress(read<unknown>(KEY.progress, null)) ?? defaultProgress(), { type: 'clearHistory' });
       write(KEY.progress, next);
       return next;
     },
-    async resetApp() { Object.values(KEY).forEach((k) => localStorage.removeItem(k)); location.reload(); return true; },
-    getThumbs: async () => ({}),
-    putThumb: async () => undefined,
+    async resetApp() { Object.values(KEY).forEach((k) => localStorage.removeItem(k)); await thumbsClear(); location.reload(); return true; },
+    getThumbs: (keys: string[]) => thumbsGet(keys),
+    putThumb: (key: string, dataUrl: string) => thumbPut(key, dataUrl),
     saveQuiz: async (data: QuizData) => { write(KEY.quiz, data); },
     async getLegal(): Promise<LegalBundle> {
       const credits = await json<NonNullable<LegalBundle['credits']>>('legal/CREDITS.json').catch(() => null);
