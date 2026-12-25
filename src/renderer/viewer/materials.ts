@@ -80,17 +80,23 @@ function getBump(): THREE.CanvasTexture {
 }
 
 /**
- * Muscle and tendon meshes are drawn on both sides (they are open sheets). On the inside, clearcoat and sheen lighting go wrong and show as black patches,
- * so these two kinds get neither, and the back of a face is drawn as a flat, slightly darker version of its own colour instead of being lit.
+ * Shader guard for every kind of tissue, added to the material's own shader:
+ * 1. Nothing is ever black. Parts of the muscle model carry black vertex colours (or a black base colour); where the colour is almost black, the tissue colour of its kind is used instead.
+ * 2. The back of a face (muscle and tendon meshes are open sheets, drawn on both sides) is a flat, slightly darker version of its own colour instead of being lit, because lighting of back faces shows as black patches.
  */
-function calmBackFaces(m: THREE.Material): void {
+function guardShader(m: THREE.Material, kind: MaterialKind): void {
+  const base = new THREE.Color(PALETTES[kind].color);
+  const f = (n: number): string => n.toFixed(4);
+  const floor = `{ float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); if (lum < 0.012) diffuseColor.rgb = vec3(${f(base.r)}, ${f(base.g)}, ${f(base.b)}); }`;
+  const thin = kind === 'muscle' || kind === 'tendon';
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (shader, renderer) => {
     prev.call(m, shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <dithering_fragment>',
-      '#include <dithering_fragment>' + String.fromCharCode(10) + '  if (!gl_FrontFacing) gl_FragColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)) * 0.55, vec3(0.4545));',
-    );
+    const NL = String.fromCharCode(10);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + NL + '  ' + floor);
+    if (thin) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>' + NL + '  if (!gl_FrontFacing) gl_FragColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)) * 0.55, vec3(0.4545));');
+    }
   };
   m.needsUpdate = true;
 }
@@ -112,11 +118,11 @@ export function makeMaterial(original: THREE.Material | THREE.Material[], kind: 
     m.metalness = 0;
     m.vertexColors = hasVertexColors;
     const ph = m as THREE.MeshPhysicalMaterial;
-    if (ph.isMeshPhysicalMaterial) { // a little wet shine on bone and cartilage; none on muscle and tendon (see calmBackFaces)
+    if (ph.isMeshPhysicalMaterial) { // a little wet shine on bone and cartilage; none on muscle and tendon (see guardShader)
       if (kind === 'bone' || kind === 'cartilage') { ph.clearcoat = Math.max(ph.clearcoat, 0.18); ph.clearcoatRoughness = Math.min(ph.clearcoatRoughness || 0.5, 0.45); }
       if (thin) { ph.sheen = 0; ph.clearcoat = 0; }
     }
-    if (thin) calmBackFaces(m);
+    guardShader(m, kind);
     return m;
   }
   const p = PALETTES[kind];
@@ -132,6 +138,6 @@ export function makeMaterial(original: THREE.Material | THREE.Material[], kind: 
     envMapIntensity: 1,
   });
   if (hasUv) { m.bumpMap = getBump(); m.bumpScale = kind === 'bone' ? 0.7 : 0.25; }
-  if (thin) calmBackFaces(m);
+  guardShader(m, kind);
   return m;
 }
