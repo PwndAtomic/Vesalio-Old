@@ -1,15 +1,18 @@
 // Compresses Z-Anatomy GLB files in place with Meshopt (the viewer already reads Meshopt: see setMeshoptDecoder in the engine).
 // Usage: node scripts/compress-glb.mjs vessels nerves
 //
-// Second attempt. The first version left what the quantizer does to the scene tree: a node that has a transform gets a NEW unnamed child node that carries the mesh (so the extra
-// scale does not reach the other children). The viewer then found a named node without a mesh and a nameless child under it, and selecting the parts gave trouble.
-// Now that extra level is merged back: when a named node has no mesh and exactly one child, which has a mesh and no children, the mesh moves up into the named node and
-// the transform of the child is multiplied into that of the named node. The node tree is then exactly the original one (same nodes, same names, same hierarchy), only the meshes are smaller.
+// What the quantizer does to the scene tree: a node that has a transform gets a NEW unnamed child node that carries the mesh (so the dequantisation scale does not reach the other children of that node).
+// The viewer then finds a named node without a mesh and a nameless child under it, and selecting parts gave trouble.
+// Third attempt, after the check of the second one showed that the named nodes have OTHER children as well (branches of a vessel): the extra level is merged back anyway.
+// For a named node W without mesh that has exactly one nameless leaf child C with a mesh (C is only a translation and a scale):
+//   W.matrix := W.matrix * C.matrix, W gets the mesh, C is removed, and every other child D of W gets D.matrix := inverse(C.matrix) * D.matrix,
+//   so the position of D in the world (W * C * inverse(C) * D = W * D) is the same as before.
+// The node tree is then exactly the original one (same nodes, same names, same hierarchy), only the meshes are smaller.
 // A file is only replaced when:
 //  - the number of nodes and the number of meshes are the same as before;
 //  - every named node of the original is still there, with the same triangles and vertices on and under it;
 //  - the total number of triangles is unchanged;
-//  - every node with a mesh in the original still has a mesh, and nodes without a mesh in the original still have none (nothing moved to another level);
+//  - every named node that carried a mesh itself in the original still does, and the others still do not (nothing moved to another level);
 //  - no new node carries a name;
 //  - the file is smaller than the original.
 // The table says exactly why a file failed. Files that are already compressed are skipped. Exit code 1 means a file failed (the original is then untouched).
@@ -30,15 +33,32 @@ function mul(a, b) {
   return o;
 }
 
+/** Inverse of a matrix that is only a translation and a scale (what the quantizer writes). Returns null when the node has a rotation or a zero scale. */
+function inverseTS(node) {
+  const [qx, qy, qz, qw] = node.getRotation();
+  if (Math.abs(qx) > 1e-9 || Math.abs(qy) > 1e-9 || Math.abs(qz) > 1e-9 || Math.abs(Math.abs(qw) - 1) > 1e-9) return null;
+  const [sx, sy, sz] = node.getScale();
+  const [tx, ty, tz] = node.getTranslation();
+  if (!sx || !sy || !sz) return null;
+  return [1 / sx, 0, 0, 0, 0, 1 / sy, 0, 0, 0, 0, 1 / sz, 0, -tx / sx, -ty / sy, -tz / sz, 1];
+}
+
 /** Merges the nameless child that the quantizer added back into its named parent. Returns how many were merged. */
 function mergeWrappers(doc) {
   let merged = 0;
   for (const node of doc.getRoot().listNodes()) {
-    if (node.getMesh() || node.listChildren().length !== 1) continue;
-    const child = node.listChildren()[0];
-    if (!child.getMesh() || child.listChildren().length !== 0 || child.getName()) continue;
-    if (child.getSkin() || child.getCamera()) continue;
-    node.setMatrix(mul(node.getMatrix(), child.getMatrix()));
+    if (node.getMesh() || !node.getName()) continue;
+    const wrappers = node.listChildren().filter((c) => c.getMesh() && c.listChildren().length === 0 && !c.getName() && !c.getSkin() && !c.getCamera());
+    if (wrappers.length !== 1) continue;
+    const child = wrappers[0];
+    const inv = inverseTS(child);
+    if (!inv) continue;
+    const cm = child.getMatrix();
+    for (const other of node.listChildren()) {
+      if (other === child) continue;
+      other.setMatrix(mul(inv, other.getMatrix()));
+    }
+    node.setMatrix(mul(node.getMatrix(), cm));
     node.setMesh(child.getMesh());
     node.removeChild(child);
     child.setMesh(null);
@@ -86,7 +106,24 @@ function profile(doc) {
   return { byName, names, own, nodeCount, total, meshes: doc.getRoot().listMeshes().length };
 }
 
-function compare(a, b) {
+// world position of the centre of the bounding box of every named node's own mesh: the merge must not move anything
+function centres(doc) {
+  const out = new Map();
+  const world = (node) => { let m = node.getMatrix(); let p = node.getParentNode(); while (p) { m = mul(p.getMatrix(), m); p = p.getParentNode(); } return m; };
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh(), name = node.getName();
+    if (!mesh || !name) continue;
+    const pos = mesh.listPrimitives()[0]?.getAttribute('POSITION');
+    if (!pos) continue;
+    const lo = pos.getMin([]), hi = pos.getMax([]);
+    const m = world(node);
+    const c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+    out.set(name, [0, 1, 2].map((r) => m[r] * c[0] + m[4 + r] * c[1] + m[8 + r] * c[2] + m[12 + r]));
+  }
+  return out;
+}
+
+function compare(a, b, ca, cb) {
   const problems = [];
   for (const [name, e] of a.byName) {
     const f = b.byName.get(name);
@@ -102,6 +139,15 @@ function compare(a, b) {
   const moved = [];
   for (const [name, n] of a.own) if ((b.own.get(name) ?? 0) !== n) moved.push(name);
   if (moved.length > 0) problems.push(`${moved.length} named node(s) carry their mesh on another level, for example "${moved[0]}"`);
+  // position check: the middle of every mesh may differ by at most 0.5 mm (the model is in metres; quantisation to 14 bits stays well below that)
+  let off = 0, worst = '';
+  for (const [name, p] of ca) {
+    const q = cb.get(name);
+    if (!q) continue;
+    const d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    if (d > 0.0005) { off++; if (!worst) worst = `"${name}" moved ${(d * 1000).toFixed(1)} mm`; }
+  }
+  if (off > 0) problems.push(`${off} mesh(es) moved in the world, for example ${worst}`);
   return problems;
 }
 
@@ -115,6 +161,7 @@ for (const layer of process.argv.slice(2)) {
   const doc = await io.read(file);
   if (doc.getRoot().listExtensionsUsed().some((e) => e.extensionName === 'EXT_meshopt_compression')) { lines.push(`| ${layer} | already compressed | ${mb(before)} | | |`); continue; }
   const p0 = profile(doc);
+  const c0 = centres(doc);
   await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   const merged = mergeWrappers(doc);
   const tmp = file + '.tmp';
@@ -122,7 +169,8 @@ for (const layer of process.argv.slice(2)) {
   const back = await io.read(tmp);
   const after = fs.statSync(tmp).size;
   const p1 = profile(back);
-  const problems = compare(p0, p1);
+  const c1 = centres(back);
+  const problems = compare(p0, p1, c0, c1);
   if (after >= before) problems.push('file did not get smaller');
   const info = `nodes ${p0.nodeCount} -> ${p1.nodeCount} (${merged} wrapper nodes merged back), meshes ${p0.meshes} -> ${p1.meshes}, ${p0.total.toLocaleString('en-GB')} triangles`;
   if (problems.length) {
@@ -132,7 +180,7 @@ for (const layer of process.argv.slice(2)) {
     continue;
   }
   fs.renameSync(tmp, file);
-  lines.push(`| ${layer} | compressed | ${mb(before)} | ${mb(after)} | ${info}; same node tree, same names, same totals |`);
+  lines.push(`| ${layer} | compressed | ${mb(before)} | ${mb(after)} | ${info}; same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |`);
 }
 const md = ['## Model compression', '', '| Layer | Result | Before | After | Check |', '|---|---|---:|---:|---|', ...lines].join('\n');
 console.log(md);
