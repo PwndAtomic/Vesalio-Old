@@ -4,7 +4,9 @@
 // 3. phoneStart(): the whole body from the front, fitted by its height in the free part of the screen. The phone layout calls it once when the skeleton has loaded.
 // 4. The close button of the selection card also shows everything again and returns to the whole body.
 // 5. When the Anatomy Standard pages cannot be loaded, the page says what went wrong at each place (jsDelivr, GitHub, the copy in the app).
+// 6. Patch 27 (the project name Vesalio in every text) is loaded from here, so the web and phone builds get it without a change in their config files.
 import fs from 'node:fs';
+import './ios-patch27.mjs';
 
 const NL = String.fromCharCode(10);
 const L = (...lines) => lines.join(NL);

@@ -81,11 +81,11 @@ jobs:
           mkdir -p out/Payload
           cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
           cd out
-          zip -qry OsteoAtlas.ipa Payload
-          ls -lh OsteoAtlas.ipa
+          zip -qry Vesalio.ipa Payload
+          ls -lh Vesalio.ipa
 
       - uses: actions/upload-artifact@v4
         with:
-          name: OsteoAtlas-ipa
-          path: out/OsteoAtlas.ipa
+          name: Vesalio-ipa
+          path: out/Vesalio.ipa
           if-no-files-found: error

@@ -2,7 +2,7 @@ name: Build Android APK
 
 # Same renderer, data and models as the iPhone app (scripts/ios-prepare.mjs, vite.ios.config.ts), wrapped by Capacitor for Android.
 # Runs by hand, and on a push only when something that is in the phone app changed (not for the website, documents or other workflows).
-# Result: artifact "OsteoAtlas-apk" (a debug-signed APK that installs on any Android 7+ device).
+# Result: artifact "Vesalio-apk" (a debug-signed APK that installs on any Android 7+ device).
 
 on:
   workflow_dispatch:
@@ -89,13 +89,13 @@ jobs:
       - name: Name and measure the APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk out/OsteoAtlas.apk
-          ls -lh out/OsteoAtlas.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/Vesalio.apk
+          ls -lh out/Vesalio.apk
           echo "## Android APK" >> "$GITHUB_STEP_SUMMARY"
-          echo "OsteoAtlas.apk: $(du -h out/OsteoAtlas.apk | cut -f1). Download it under Artifacts (OsteoAtlas-apk) and install it on the phone." >> "$GITHUB_STEP_SUMMARY"
+          echo "Vesalio.apk: $(du -h out/Vesalio.apk | cut -f1). Download it under Artifacts (Vesalio-apk) and install it on the phone." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: OsteoAtlas-apk
-          path: out/OsteoAtlas.apk
+          name: Vesalio-apk
+          path: out/Vesalio.apk
           if-no-files-found: error

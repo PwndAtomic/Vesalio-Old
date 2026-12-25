@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import './scripts/ios-patch27.mjs'; // the project name (Vesalio) in every text of the source
 
 // Renderer build. Output goes to dist/renderer and is served by the app through the osteo://app/ protocol.
 export default defineConfig({
