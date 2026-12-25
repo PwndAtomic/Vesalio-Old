@@ -83,7 +83,8 @@ export interface AnatomyStandardData {
 export interface Settings {
   language: 'nl' | 'en';
   theme: 'system' | 'dark' | 'light';
-  nameDisplay: 'latin' | 'dutch' | 'both';
+  /** latin = Latin only; both = Latin + Dutch; english = Latin + English; dutch = an older value, treated as both. */
+  nameDisplay: 'latin' | 'dutch' | 'both' | 'english';
   backdrop: 'mica' | 'acrylic' | 'none';
   accent: AccentName;
   reduceMotion: 'system' | 'on' | 'off';
@@ -113,6 +114,7 @@ export interface Bootstrap {
   settings: Settings;
   layers: LayerInfo[];
   regions: { id: string; latin: string; dutch: string; english: string; division: string }[];
+  /** True when the window can show Mica or Acrylic at all (Windows 11 22H2 or newer); the setting decides whether it is used. */
   micaActive: boolean;
   windowsBuild: number;
   presentationMode: boolean;

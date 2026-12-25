@@ -15,7 +15,7 @@ const stateFile = () => path.join(dirs.settings, 'window-state.json');
 
 // Only these values are accepted, everything else is ignored (renderer input is never trusted).
 const ALLOWED = {
-  language: ['nl', 'en'], theme: ['system', 'dark', 'light'], nameDisplay: ['latin', 'dutch', 'both'], backdrop: ['mica', 'acrylic', 'none'],
+  language: ['nl', 'en'], theme: ['system', 'dark', 'light'], nameDisplay: ['latin', 'dutch', 'both', 'english'], backdrop: ['mica', 'acrylic', 'none'],
   accent: ['teal', 'blue', 'violet', 'rose', 'amber', 'green'], reduceMotion: ['system', 'on', 'off'], quality: ['eco', 'low', 'medium', 'high'],
 } as const;
 const BOOLEANS = ['onboardingDone', 'pronunciation', 'sounds', 'showFps', 'parallax', 'cursorGlow', 'preloadAll'] as const;
