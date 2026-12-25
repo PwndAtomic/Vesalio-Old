@@ -1,24 +1,17 @@
-// Settings, Profile: your name, the statistics switch, a daily goal and your own overview. Everything here stays on this device.
+// Settings, Profile: a daily goal, your own overview and the statistics switch. Everything here stays on this device, except the anonymous counters the switch controls.
 import { useState } from 'react';
-import { getGoal, getName, readOverview, setGoal, setName, setStatsEnabled, statsEnabled } from '../profile';
+import { getGoal, readOverview, setGoal, setStatsEnabled, statsEnabled } from '../profile';
 
 export function ProfileSection({ lang }: { lang: string }) {
   const nl = lang === 'nl';
-  const [name, setNameState] = useState(getName());
   const [stats, setStats] = useState(statsEnabled());
   const [goal, setGoalState] = useState(getGoal());
   const [ov] = useState(readOverview);
   const pct = Math.min(100, Math.round((ov.today / Math.max(1, goal)) * 100));
-  const hello = name ? (nl ? 'Hallo, ' : 'Hello, ') + name : nl ? 'Hallo' : 'Hello';
 
   return (
     <section aria-labelledby="profile-title">
-      <h4 id="profile-title">{nl ? 'Profiel' : 'Profile'}</h4>
-      <p className="muted small">{hello}. {nl ? 'Je naam, je doel en je overzicht blijven op dit toestel en worden nergens naartoe gestuurd.' : 'Your name, goal and overview stay on this device and are never sent anywhere.'}</p>
-      <label className="form-row"><span>{nl ? 'Je naam' : 'Your name'}</span>
-        <input type="text" maxLength={40} autoComplete="off" value={name} placeholder={nl ? 'Optioneel' : 'Optional'}
-          onChange={(e) => { setNameState(e.target.value); setName(e.target.value); }} style={{ maxWidth: 220 }} />
-      </label>
+      <h4 id="profile-title">{nl ? 'Voortgang en privacy' : 'Progress and privacy'}</h4>
       <label className="form-row"><span>{nl ? 'Doel per dag (te leren onderdelen)' : 'Daily goal (structures to learn)'}</span>
         <input type="number" min={1} max={200} value={goal} style={{ width: 80 }}
           onChange={(e) => { const n = Number(e.target.value); setGoalState(n); if (n >= 1) setGoal(n); }} />
@@ -37,6 +30,7 @@ export function ProfileSection({ lang }: { lang: string }) {
           {nl ? 'Geleerd' : 'Learned'}: {ov.learned} · {nl ? 'Reeks' : 'Streak'}: {ov.streak} {nl ? 'dagen' : 'days'} · {nl ? 'Beste reeks' : 'Best streak'}: {ov.best} · {nl ? 'Favorieten' : 'Favourites'}: {ov.favourites}
         </span>
       </div>
+      <p className="muted small">{nl ? 'Doel en overzicht blijven op dit toestel en worden nergens naartoe gestuurd.' : 'Your goal and overview stay on this device and are never sent anywhere.'}</p>
       <label className="form-row"><span>{nl ? 'Anonieme gebruiksstatistieken delen' : 'Share anonymous usage statistics'}</span>
         <input type="checkbox" checked={stats} onChange={(e) => { setStats(e.target.checked); setStatsEnabled(e.target.checked); }} />
       </label>
