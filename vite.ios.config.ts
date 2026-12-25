@@ -28,6 +28,7 @@ import './scripts/ios-patch25.mjs'; // a click on empty space clears the selecti
 import './scripts/ios-patch26.mjs'; // phone: zoom in Study mode, closer Study fit, start view of the whole body
 import './scripts/web-patch8.mjs'; // the engine is reachable for the Extra menu (share link, ruler, drawing, layer peeling)
 import './scripts/web-patch10.mjs'; // OLED black and compact layout in Settings
+import './scripts/global-patch1.mjs'; // all builds: no Dutch in English texts (last)
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 

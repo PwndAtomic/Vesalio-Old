@@ -13,12 +13,14 @@ import { startThemeBoot } from './extras/themeBoot';
 import { startModelSwitch } from './extras/modelSwitch';
 import { startGhost } from './extras/ghost';
 import { startInstallHint } from './extras/installHint';
+import { startCrumbs } from './extras/crumbs';
 import './styles.css';
 import './tools2.css'; // the Tools panel: grouped cards and switches (after every other style sheet)
 import './align.css'; // alignment pass over the whole interface
 import './polish2.css'; // polish pass: shared rules, themes, accessibility
 import './switches.css'; // one on/off switch design
 import './panels.css'; // left layer list and right info panel: whole words, no sideways scrolling
+import './crumbs.css'; // location bar: the most precise place in full, earlier levels behind an arrow
 import './standalone.css'; // home-screen web app: no rubber-band scrolling (last)
 
 declare const __OSTEO_BUILD__: string | undefined;
@@ -28,6 +30,7 @@ startThemeBoot(); // follow the system theme on a first start, accent colour on 
 startAppearance(); // OLED black and compact layout, before the first picture
 startModelSwitch(); // Settings: switch between Z-Anatomy and BodyParts3D
 startGhost(); // selecting a structure: the rest of its region is a clear ghost, softer glow
+startCrumbs(); // location bar: earlier levels behind an arrow
 installGuards(); // a pinch zooms the 3D window, not the page
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element not found');
