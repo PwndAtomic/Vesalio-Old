@@ -18,7 +18,8 @@ import './scripts/ios-patch14.mjs'; // labels stay when you tap one of them
 import './scripts/ios-patch15.mjs'; // muscles no longer white, no Dutch-name box in English
 import './scripts/ios-patch16.mjs'; // tissue colours of Live Anatomy Atlas, small view cube
 import './scripts/ios-patch17.mjs'; // atlas views with anatomical directions, source line, credits
-import './scripts/ios-patch18.mjs'; // Lescursus under Leren, content policy for Anatomy Standard
+import './scripts/ios-patch18.mjs'; // Lescursus under Leren, content policy for Anatomy Standard, the camera rig
+import './scripts/ios-patch20.mjs'; // content policy: the anonymous statistics service
 
 // iPhone build: the same renderer, built for Safari and written to www/ (Capacitor's web folder).
 export default defineConfig({
