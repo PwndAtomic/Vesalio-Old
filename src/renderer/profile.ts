@@ -1,8 +1,8 @@
 // Anonymous statistics and your own daily goal, for the site and the apps (same code).
 // - The daily goal and the overview in Settings stay on this device (localStorage) and are never sent anywhere. There is no name and no account.
 // - Anonymous statistics: while the page or app is open it tells the statistics service (osteoatlas-stats) that a session is alive. It sends only a random code that exists in memory
-//   for this session, the platform (web, ios, android, desktop), the language and the version number: no address, no device number.
-//   The service forgets the code 2.5 minutes after the last sign. The country is worked out by the network and only counted. Settings, Profile has the switch.
+//   for this session, the platform (web, ios, android, desktop), the kind of screen (phone, tablet, computer), the theme (light or dark), the language and the version number: no address, no device number.
+//   The service forgets the code 2.5 minutes after the last sign. Country and province are worked out by the network and only counted. Settings, Profile has the switch and a test button.
 // A new user sees one short notice about this before anything is sent.
 
 const STATS_URL = 'https://osteoatlas-stats.pwndatomic.workers.dev';
@@ -28,6 +28,15 @@ function platform(): 'web' | 'ios' | 'android' | 'desktop' {
   return 'web';
 }
 
+function device(): 'phone' | 'tablet' | 'desktop' {
+  try {
+    if (!window.matchMedia('(pointer: coarse)').matches) return 'desktop';
+    return Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet';
+  } catch { return 'desktop'; }
+}
+
+function theme(): 'light' | 'dark' { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+
 function randomCode(): string {
   const a = new Uint8Array(12);
   crypto.getRandomValues(a);
@@ -38,21 +47,33 @@ let sid = '';
 let timer = 0;
 let started = false;
 
+/** What the last message to the statistics service did: code -1 = nothing sent yet, 0 = no connection or blocked, otherwise the HTTP code. */
+export interface StatsStatus { ok: boolean; code: number; at: number }
+let status: StatsStatus = { ok: false, code: -1, at: 0 };
+export function getStatus(): StatsStatus { return status; }
+
 export function statsEnabled(): boolean { return read(K_STATS) !== '0'; }
 
-function send(first: boolean): void {
+function send(first: boolean): Promise<void> {
   if (!sid) sid = randomCode();
   const lang = (document.documentElement.lang || navigator.language || 'en').slice(0, 2).toLowerCase();
   try {
-    void fetch(STATS_URL + '/ping', {
+    return fetch(STATS_URL + '/ping', {
       method: 'POST',
       mode: 'cors',
       credentials: 'omit',
       keepalive: true,
       headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ sid, first, platform: platform(), lang, version: VERSION }),
-    }).catch(() => { /* offline: nothing is sent, nothing is lost */ });
-  } catch { /* fetch not available */ }
+      body: JSON.stringify({ sid, first, platform: platform(), device: device(), theme: theme(), lang, version: VERSION }),
+    }).then((r) => { status = { ok: r.ok, code: r.status, at: Date.now() }; })
+      .catch(() => { status = { ok: false, code: 0, at: Date.now() }; });
+  } catch { status = { ok: false, code: 0, at: Date.now() }; return Promise.resolve(); }
+}
+
+/** Sends one message now (only when the statistics are on) and returns what came back. Used by the test button in Settings. */
+export function testNow(): Promise<StatsStatus> {
+  if (!statsEnabled()) return Promise.resolve(status);
+  return send(!started && !sid).then(() => status);
 }
 
 function stopStats(): void {
@@ -64,8 +85,8 @@ function stopStats(): void {
 function startStats(): void {
   if (started || !statsEnabled()) return;
   started = true;
-  send(true);
-  timer = window.setInterval(() => { if (document.visibilityState === 'visible') send(false); }, BEAT_MS);
+  void send(true);
+  timer = window.setInterval(() => { if (document.visibilityState === 'visible') void send(false); }, BEAT_MS);
 }
 
 // ---------------------------------------------------------------- what Settings, Profile uses
@@ -147,5 +168,5 @@ export function startProfile(): void {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
   else go();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && started) send(false); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && started) void send(false); });
 }
