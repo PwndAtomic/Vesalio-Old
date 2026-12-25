@@ -113,11 +113,11 @@ export default function About({ lang, boot, onClose }: { lang: Lang; boot: Boots
           <div className="about-body">
             <p className="about-lead">{nl ? 'Vesalio is een gratis 3D-atlas van de menselijke anatomie om mee te studeren: skelet, spieren, zenuwen, vaten en organen, met quiz en flashcards. Genoemd naar Andreas Vesalius, grondlegger van de moderne anatomie.' : 'Vesalio is a free 3D atlas of human anatomy for studying: skeleton, muscles, nerves, vessels and organs, with quizzes and flashcards. Named after Andreas Vesalius, the founder of modern anatomy.'}</p>
             <dl className="about-rows">
-              <div><dt>{nl ? 'Gemaakt door' : 'Made by'}</dt><dd>{link('https://github.com/PwndAtomic/Vesalio', 'PwndAtomic')} {'\u00b7'} {nl ? 'Met \u2665 in Poonch' : 'With \u2665 in Poonch'}<br />{nl ? 'Met behulp van AI.' : 'With the help of AI.'}</dd></div>
+              <div><dt>{nl ? 'Gemaakt door' : 'Made by'}</dt><dd>{link('https://github.com/PwndAtomic/Vesalio-Old', 'PwndAtomic')} {'\u00b7'} {nl ? 'Met \u2665 in Poonch' : 'With \u2665 in Poonch'}<br />{nl ? 'Met behulp van AI.' : 'With the help of AI.'}</dd></div>
               <div><dt>{nl ? 'Doel' : 'Purpose'}</dt><dd>{nl ? 'Alleen om te leren, niet voor diagnose of behandeling.' : 'For learning only, not for diagnosis or treatment.'}</dd></div>
               <div><dt>Privacy</dt><dd>{nl
-                ? 'Geen account, geen reclame. Alleen anonieme tellers (o.a. platform, schermsoort, browser, taal, land en provincie) en een controle op nieuwe versies. Uitzetten kan bij Instellingen. Je voortgang blijft op je toestel.'
-                : 'No account, no ads. Only anonymous counters (platform, kind of screen, browser, language, country and province among them) and a check for new versions. You can turn it off in Settings. Your progress stays on your device.'}</dd></div>
+                ? 'Geen account, geen reclame. Alleen anonieme tellers. Uitzetten kan bij Instellingen. Je voortgang blijft op je toestel.'
+                : 'No account, no ads. Only anonymous counters. You can turn them off in Settings. Your progress stays on your device.'}</dd></div>
               <div><dt>{nl ? 'Licentie' : 'Licence'}</dt><dd>{nl ? 'Modellen en teksten zijn CC BY-SA en blijven dat bij hergebruik. ' : 'Models and texts are CC BY-SA and stay so when reused. '}<a href="#" onClick={(e) => { e.preventDefault(); setTab('licenses'); }}>{nl ? 'Alle licenties' : 'All licences'}</a></dd></div>
             </dl>
           </div>
