@@ -30,7 +30,8 @@ import './scripts/web-patch8.mjs'; // the engine is reachable for the Extra menu
 import './scripts/web-patch10.mjs'; // OLED black and compact layout in Settings
 import './scripts/web-patch12.mjs'; // Move mode in the engine (the dock button belongs to the computer layout)
 import './scripts/phone-patch1.mjs'; // phone: Move parts in the More sheet
-import './scripts/global-patch1.mjs'; // all builds: no Dutch in English texts, dots only on the selection, nerve and vessel colours (last)
+import './scripts/global-patch1.mjs'; // all builds: no Dutch in English texts, dots only on the selection, nerve and vessel colours
+import './scripts/global-patch2.mjs'; // all builds: no Dutch in the English MRCS notes and nerve maps (last)
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
@@ -46,8 +47,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id: string) {
-          if (id.includes('node_modules/three/')) return 'three';
           if (id.includes('node_modules/react-dom/') || id.includes('node_modules/react/') || id.includes('node_modules/scheduler/')) return 'react';
+          if (id.includes('node_modules/three/')) return 'three';
           return undefined;
         },
       },

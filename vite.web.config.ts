@@ -38,7 +38,8 @@ import './scripts/web-patch9.mjs'; // computer: zoom sliders in Settings
 import './scripts/web-patch10.mjs'; // OLED black and compact layout in Settings
 import './scripts/web-patch11.mjs'; // computer: a clicked structure shows only nearby parts as faint ghosts
 import './scripts/web-patch12.mjs'; // computer: Move mode, drag parts loose
-import './scripts/global-patch1.mjs'; // all builds: no Dutch in English texts (last)
+import './scripts/global-patch1.mjs'; // all builds: no Dutch in English texts, dots only on the selection, nerve and vessel colours
+import './scripts/global-patch2.mjs'; // all builds: no Dutch in the English MRCS notes and nerve maps (last)
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
