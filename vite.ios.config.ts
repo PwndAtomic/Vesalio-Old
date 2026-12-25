@@ -24,6 +24,7 @@ import './scripts/ios-patch20.mjs'; // content policy: the statistics service an
 import './scripts/ios-patch21.mjs'; // Settings, Profile
 import './scripts/ios-patch22.mjs'; // credit line in About (last, over every file)
 import './scripts/ios-patch23.mjs'; // turning: no cursor parallax, no pull back to the middle on a grab
+import './scripts/ios-patch25.mjs'; // a click on empty space clears the selection
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
