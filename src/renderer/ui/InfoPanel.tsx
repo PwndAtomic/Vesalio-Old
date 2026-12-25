@@ -59,6 +59,9 @@ export function InfoPanel({ lang, boot, selectionId, nameDisplay, pronunciation,
   const layer = s ? boot.layers.find((l) => l.id === s.layer) : undefined;
   const source = useModelSource(layer);
   const region = s ? index.regions.get(s.region) : undefined;
+  // The Latin name is always shown. Below it: the Dutch name (Latin + Dutch), the English name from the Anatomy Standard term lists (Latin + English), or nothing (Latin only).
+  const showDutch = !!s && (nameDisplay === 'both' || nameDisplay === 'dutch') && s.dutch !== s.latin;
+  const english = s && nameDisplay === 'english' ? (asHitsFor(asIndex, s.latin)[0]?.term.english ?? '') : '';
 
   return (
     <aside className="info-panel glass" aria-label={t(lang, 'infoWord')}>
@@ -74,8 +77,9 @@ export function InfoPanel({ lang, boot, selectionId, nameDisplay, pronunciation,
         <div className="info-body" key={s.id}>
           <div className="title-row">
             <div>
-              {(nameDisplay !== 'dutch' || s.dutch === s.latin) && <h2 className="latin-name" lang="la">{s.latin}{sideWord(lang, s)}</h2>}
-              {nameDisplay !== 'latin' && s.dutch !== s.latin && <h2 className={nameDisplay === 'both' ? 'dutch-name secondary' : 'dutch-name'} lang="nl">{s.dutch}{sideWord(lang, s)}</h2>}
+              <h2 className="latin-name" lang="la">{s.latin}{sideWord(lang, s)}</h2>
+              {showDutch && <h2 className="dutch-name secondary" lang="nl">{s.dutch}{sideWord(lang, s)}</h2>}
+              {english && <h2 className="dutch-name secondary" lang="en">{english}{sideWord(lang, s)}</h2>}
             </div>
             <div className="title-actions">
               <button className={'icon-btn' + (progress.favorites.includes(s.id) ? ' on' : '')} aria-pressed={progress.favorites.includes(s.id)} onClick={() => onToggleFavorite(s.id)} aria-label={t(lang, 'favorite')} title={t(lang, 'favorite') + ' (F)'}><Icon name="star" /></button>

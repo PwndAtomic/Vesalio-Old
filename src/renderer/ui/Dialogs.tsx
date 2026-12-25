@@ -35,6 +35,8 @@ export function SettingsDialog({ lang, settings, dark, update, onClose, onToast,
   useDialog(ref, onClose);
   useEffect(() => { void window.osteo.cacheSize().then(setCache); }, []);
   const mb = (n: number) => (n / 1048576).toFixed(1) + ' MB';
+  const desktopApp = navigator.userAgent.includes('Electron'); // Mica and Acrylic exist only in the Windows app, not in the browser or on a phone
+  const nl = lang === 'nl';
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
@@ -45,9 +47,9 @@ export function SettingsDialog({ lang, settings, dark, update, onClose, onToast,
         <div className="form-row"><span>{t(lang, 'language')}</span><Segmented<Settings['language']> label={t(lang, 'language')} value={settings.language} options={[['nl', 'Nederlands'], ['en', 'English']]} onChange={(v) => update({ language: v })} /></div>
         <div className="form-row"><span>{t(lang, 'theme')}</span><Segmented<Settings['theme']> label={t(lang, 'theme')} value={settings.theme} options={[['system', t(lang, 'systemWord')], ['dark', t(lang, 'darkWord')], ['light', t(lang, 'lightWord')]]} onChange={(v) => update({ theme: v })} /></div>
         <div className="form-row"><span>{t(lang, 'accentColour')}</span><AccentPicker lang={lang} value={settings.accent} dark={dark} onChange={(a) => update({ accent: a })} /></div>
-        <div className="form-row"><span>{t(lang, 'backdrop')}</span><Segmented<Settings['backdrop']> label={t(lang, 'backdrop')} value={settings.backdrop} options={[['mica', 'Mica'], ['acrylic', 'Acrylic'], ['none', t(lang, 'off')]]} onChange={(v) => update({ backdrop: v })} /></div>
+        {desktopApp && <div className="form-row"><span>{t(lang, 'backdrop')}</span><Segmented<Settings['backdrop']> label={t(lang, 'backdrop')} value={settings.backdrop} options={[['mica', 'Mica'], ['acrylic', 'Acrylic'], ['none', t(lang, 'off')]]} onChange={(v) => update({ backdrop: v })} /></div>}
         <div className="form-row"><span>{t(lang, 'reduceMotion')}</span><Segmented<Settings['reduceMotion']> label={t(lang, 'reduceMotion')} value={settings.reduceMotion} options={[['system', t(lang, 'systemWord')], ['on', t(lang, 'on')], ['off', t(lang, 'off')]]} onChange={(v) => update({ reduceMotion: v })} /></div>
-        <div className="form-row"><span>{t(lang, 'names')}</span><Segmented<Settings['nameDisplay']> label={t(lang, 'names')} value={settings.nameDisplay} options={[['latin', t(lang, 'latin')], ['dutch', t(lang, 'dutch')], ['both', t(lang, 'both')]]} onChange={(v) => update({ nameDisplay: v })} /></div>
+        <div className="form-row"><span>{t(lang, 'names')}</span><Segmented<Settings['nameDisplay']> label={t(lang, 'names')} value={settings.nameDisplay === 'dutch' ? 'both' : settings.nameDisplay} options={[['latin', nl ? 'Latijn' : 'Latin'], ['both', nl ? 'Latijn + Nederlands' : 'Latin + Dutch'], ['english', nl ? 'Latijn + Engels' : 'Latin + English']]} onChange={(v) => update({ nameDisplay: v })} /></div>
         <div className="form-row"><span>{t(lang, 'qualityWord')}</span><Segmented<Settings['quality']> label={t(lang, 'qualityWord')} value={settings.quality} options={[['eco', t(lang, 'qEco')], ['low', t(lang, 'qLow')], ['medium', t(lang, 'qMed')], ['high', t(lang, 'qHigh')]]} onChange={(v) => update({ quality: v })} /></div>
         <p className="muted small">{t(lang, 'qEcoHint')}</p>
         <label className="form-row"><span>{t(lang, 'preloadOpt')}</span><input type="checkbox" checked={settings.preloadAll} onChange={(e) => update({ preloadAll: e.target.checked })} /></label>
