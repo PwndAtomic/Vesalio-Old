@@ -1,5 +1,6 @@
 // iPhone layout: the 3D view fills the screen; a top bar shows where you are (path, model, search), a tab bar at the bottom (Explore, Study, Layers, Learn, More)
 // and bottom sheets hold the panels of the desktop app. Tapping a part selects it, shows its name and a card above the tab bar.
+// In a quiz or with flashcards the top bar is gone and the sheet is small, so most of the screen is 3D.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Bootstrap, LayerId, Settings, Structure } from '../../shared/types';
 import { BODY_PARTS } from '../../shared/bodyParts';
@@ -10,6 +11,7 @@ import { tissueColor } from '../viewer/tissue';
 import { Icon } from './States';
 import '../phone.css';
 import '../phone2.css';
+import '../phone3.css';
 
 const QUERY = '(pointer: coarse) and (max-width: 1100px)';
 const MODEL_KEY = 'osteo.modelSet';
@@ -61,12 +63,12 @@ const SYSTEMS: { id: LayerId; nl: string; en: string; color: number }[] = [
 ];
 const hex = (c: number): string => '#' + c.toString(16).padStart(6, '0');
 
-interface SheetProps { title: string; full: boolean; compact?: boolean; onFull: (v: boolean) => void; onClose: (() => void) | null; children: ReactNode }
+interface SheetProps { title: string; full: boolean; compact?: boolean; quiz?: boolean; onFull: (v: boolean) => void; onClose: (() => void) | null; children: ReactNode }
 
-function Sheet({ title, full, compact, onFull, onClose, children }: SheetProps) {
+function Sheet({ title, full, compact, quiz, onFull, onClose, children }: SheetProps) {
   const start = useRef<number | null>(null);
   return (
-    <section className={'sheet' + (full ? ' full' : '') + (compact && !full ? ' compact' : '')} aria-label={title}>
+    <section className={'sheet' + (full ? ' full' : '') + (compact && !full ? ' compact' : '') + (quiz ? ' quiz' : '')} aria-label={title}>
       <header
         className="sheet-head"
         onPointerDown={(e) => { start.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
@@ -106,6 +108,7 @@ export function PhoneChrome(p: Props) {
   const [switching, setSwitching] = useState<ModelId | null>(null);
   const model = currentModel();
   const crumbsRef = useRef<HTMLDivElement>(null);
+  const started = useRef(false);
   const byId = useMemo(() => new Map<string, Structure>(p.boot.layers.flatMap((l) => l.structures.map((s): [string, Structure] => [s.id, s]))), [p.boot]);
   const total = useMemo(() => p.boot.layers.reduce((n, l) => n + l.structures.length, 0), [p.boot]);
   const sel = selectionId ? byId.get(selectionId) : undefined;
@@ -127,17 +130,30 @@ export function PhoneChrome(p: Props) {
   }, [sheet, engine]);
   useEffect(() => { const el = crumbsRef.current; if (el) el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' }); }, [p.vs.crumbs]);
 
-  // keep the model in the free part of the screen: between the top bar and whatever sits at the bottom (sheet, card or tab bar)
+  // keep the model in the free part of the screen: between the top bar (not there in a quiz) and whatever sits at the bottom (sheet, card or tab bar)
   useEffect(() => {
     const id = window.setTimeout(() => {
       const low = document.querySelector('.sheet, .peek') as HTMLElement | null;
       const tab = document.querySelector('.tabbar') as HTMLElement | null;
       const bar = document.querySelector('.ptop') as HTMLElement | null;
       const bottom = low ? window.innerHeight - low.getBoundingClientRect().top : tab ? tab.getBoundingClientRect().height : 60;
-      engine.setViewInsets(bar ? bar.getBoundingClientRect().bottom : 56, Math.min(bottom, window.innerHeight * 0.62));
+      engine.setViewInsets(bar ? bar.getBoundingClientRect().bottom : 8, Math.min(bottom, window.innerHeight * 0.62));
     }, 420);
     return () => window.clearTimeout(id);
   }, [sheet, full, sel, mode, engine, p.vs.isolated]);
+
+  // first start: the whole body from the front, filling the free part of the screen (once, when the skeleton has loaded and nothing is selected)
+  useEffect(() => {
+    if (started.current || sel) return;
+    const sk = p.vs.layers.find((l) => l.id === 'skeleton');
+    if (!sk || sk.load !== 'loaded') return;
+    const id = window.setTimeout(() => {
+      if (started.current) return;
+      started.current = true;
+      (engine as unknown as { phoneStart?: () => void }).phoneStart?.();
+    }, 750);
+    return () => window.clearTimeout(id);
+  }, [p.vs.layers, sel, engine]);
 
   const open = (id: SheetId): void => { setFull(false); setSheet((s) => (s === id ? null : id)); };
   const title = (s: Structure): string => (p.nameDisplay === 'dutch' && s.dutch !== s.latin ? s.dutch : s.latin);
@@ -165,24 +181,26 @@ export function PhoneChrome(p: Props) {
 
   return (
     <>
-      <header className="ptop">
-        <button className="ptop-btn" disabled={!p.vs.canBack} onClick={() => engine.goBack()} aria-label={t(lang, 'back')}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
-        </button>
-        <nav className="ptop-crumbs" ref={crumbsRef} aria-label="breadcrumbs">
-          {p.vs.crumbs.map((c, i) => (
-            <span className="ptop-crumb-wrap" key={c.label + i}>
-              {i > 0 && <span className="ptop-sep">›</span>}
-              <button className={'ptop-crumb' + (i === p.vs.crumbs.length - 1 ? ' current' : '')} onClick={() => engine.focusTarget(c.target)}>{c.label}</button>
-            </span>
-          ))}
-        </nav>
-        <button className="ptop-model" onClick={() => setModelOpen(true)} aria-label={nl ? 'Model kiezen' : 'Choose model'}>
-          <i className={'ptop-dot ' + model} />
-          <span>{modelShort}</span>
-        </button>
-        <button className="ptop-btn" onClick={p.onSearch} aria-label={nl ? 'Zoeken' : 'Search'}><Icon name="search" size={19} /></button>
-      </header>
+      {mode === 'explore' && (
+        <header className="ptop">
+          <button className="ptop-btn" disabled={!p.vs.canBack} onClick={() => engine.goBack()} aria-label={t(lang, 'back')}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
+          </button>
+          <nav className="ptop-crumbs" ref={crumbsRef} aria-label="breadcrumbs">
+            {p.vs.crumbs.map((c, i) => (
+              <span className="ptop-crumb-wrap" key={c.label + i}>
+                {i > 0 && <span className="ptop-sep">›</span>}
+                <button className={'ptop-crumb' + (i === p.vs.crumbs.length - 1 ? ' current' : '')} onClick={() => engine.focusTarget(c.target)}>{c.label}</button>
+              </span>
+            ))}
+          </nav>
+          <button className="ptop-model" onClick={() => setModelOpen(true)} aria-label={nl ? 'Model kiezen' : 'Choose model'}>
+            <i className={'ptop-dot ' + model} />
+            <span>{modelShort}</span>
+          </button>
+          <button className="ptop-btn" onClick={p.onSearch} aria-label={nl ? 'Zoeken' : 'Search'}><Icon name="search" size={19} /></button>
+        </header>
+      )}
 
       {modelOpen && (
         <>
@@ -243,7 +261,7 @@ export function PhoneChrome(p: Props) {
 
       {sheet === 'info' && sel && <Sheet title={title(sel)} full={full} onFull={setFull} onClose={() => setSheet(null)}>{p.info}</Sheet>}
       {sheet === 'layers' && <Sheet title={nl ? 'Lagen en lijst' : 'Layers and list'} full={full} onFull={setFull} onClose={() => setSheet(null)}>{p.layers}</Sheet>}
-      {sheet === 'quiz' && mode !== 'explore' && <Sheet title={mode === 'quiz' ? 'Quiz' : 'Flashcards'} full={full} compact onFull={setFull} onClose={null}>{p.modePanel}</Sheet>}
+      {sheet === 'quiz' && mode !== 'explore' && <Sheet title={mode === 'quiz' ? 'Quiz' : 'Flashcards'} full={full} compact quiz onFull={setFull} onClose={null}>{p.modePanel}</Sheet>}
       {sheet === 'learn' && (
         <Sheet title={nl ? 'Leren' : 'Learn'} full={full} compact onFull={setFull} onClose={() => setSheet(null)}>
           <div className="more-list">
@@ -291,7 +309,7 @@ export function PhoneChrome(p: Props) {
                 </div>
               </div>
             ) : (
-              <p className="muted small study-hint">{nl ? 'Tik op een deel om de naam te zien. Draaien staat uit, knijp om te zoomen.' : 'Tap a part to see its name. Rotating is off, pinch to zoom.'}</p>
+              <p className="muted small study-hint">{nl ? 'Tik op een deel om de naam te zien. Knijp om te zoomen, sleep met een vinger om te verschuiven. Draaien staat uit.' : 'Tap a part to see its name. Pinch to zoom, drag with one finger to move. Rotating is off.'}</p>
             )}
             <button className="study-test" onClick={() => { leaveStudy(); p.onQuiz(); }}><Icon name="check" size={18} />{nl ? 'Test mezelf met een quiz' : 'Test myself with a quiz'}</button>
           </div>
