@@ -6,7 +6,7 @@
 declare const __OSTEO_BUILD__: string | undefined;
 declare const __OSTEO_APP__: string | undefined;
 
-const SITE = 'https://pwndatomic.github.io/Vesalio/';
+const SITE = 'https://pwndatomic.github.io/Vesalio-Old/';
 const K_DISMISSED = 'osteo.update.dismissed';
 const EVERY_MS = 90000;
 
