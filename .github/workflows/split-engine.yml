@@ -1,0 +1,36 @@
+name: Copy engine in parts (debug)
+
+# Helper: copies src/renderer/viewer/engine.ts in parts of about 24 KB to the branch debug-engine (not main, so the website is not rebuilt),
+# so that the whole file can be read when it is too long to be shown at once. Runs when this file changes or by hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/split-engine.yml
+
+permissions:
+  contents: write
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Split
+        run: |
+          mkdir -p /tmp/parts
+          split -b 24000 -d -a 2 src/renderer/viewer/engine.ts /tmp/parts/engine.part.
+          ls -l /tmp/parts
+      - name: Push to debug-engine
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan debug-engine
+          git rm -rf --quiet . || true
+          mkdir -p parts
+          for f in /tmp/parts/engine.part.*; do cp "$f" "parts/$(basename "$f").txt"; done
+          git add parts
+          git commit -m "engine.ts in parts"
+          git push -f origin debug-engine
