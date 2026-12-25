@@ -1,0 +1,488 @@
+ = q; this.applyQuality(); this.emit(); }
+
+  private resize(): void {
+    const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
+    this.viewW = w; this.viewH = h;
+    const pr = this.pixelRatio();
+    if (Math.abs(pr - this.renderer.getPixelRatio()) > 0.01) { this.renderer.setPixelRatio(pr); this.composer.setPixelRatio(pr); }
+    this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.labelsDirty = true;
+    this.invalidate();
+  }
+
+  private invalidate(): void { this.needRender = Math.max(this.needRender, 3); }
+
+  private frame(time: number): void {
+    if (this.disposed) return;
+    const dt = this.lastTime ? Math.min(0.05, (time - this.lastTime) / 1000) : 1 / 60;
+    const interval = time - this.lastTime;
+    this.lastTime = time;
+    let active = false;
+    if (this.updateParallax(dt)) active = true;
+
+    if (this.flying) {
+      const p = this.camPos.update(dt), t = this.camTarget.update(dt);
+      this.camera.position.set(p[0], p[1], p[2]);
+      this.controls.target.set(t[0], t[1], t[2]);
+      this.camera.lookAt(t[0], t[1], t[2]);
+      this.markMotion();
+      active = true;
+      if (this.camPos.atRest(0.0002) && this.camTarget.atRest(0.0002)) {
+        this.flying = false;
+        this.controls.enabled = true;
+        this.controls.update();
+        this.commitHistoryCamera();
+      }
+    } else if (this.controls.enabled) {
+      if (this.controls.update()) active = true;
+    }
+
+    let springsActive = false;
+    for (const e of this.entries.values()) {
+      if (!e.fade.atRest(0.001) || !e.glow.atRest(0.001)) { e.fade.update(dt); e.glow.update(dt); this.applyEntry(e); springsActive = true; }
+    }
+    if (!this.explodeSpring.atRest(0.0005)) { this.explodeSpring.update(dt); this.applyExplode(); springsActive = true; }
+    if (springsActive) { this.shadowDirty = true; this.labelsDirty = true; }
+
+    this.updateHover(time);
+
+    const needsLabels = this.tools.labels && this.labelsDirty && !this.quizMode;
+    if (!(this.needRender > 0 || active || springsActive || needsLabels)) { this.frameTimes.length = 0; return; }
+    // Frame-rate cap (eco): wait for the next display frame instead of drawing again straight away.
+    if (this.fpsCap > 0 && time - this.lastRenderTime < 1000 / this.fpsCap - 2) return;
+    this.lastRenderTime = time;
+    if (this.needRender > 0) this.needRender--;
+
+    const t0 = performance.now();
+    this.updateMarkers();
+    this.floor.visible = this.focus.kind === 'body' && !this.tools.clipEnabled;
+    if (this.shadowDirty) { this.renderer.shadowMap.needsUpdate = true; this.shadowDirty = false; }
+    this.renderer.info.reset();
+    if (this.useComposer) this.composer.render(dt); else this.renderer.render(this.scene, this.camera);
+    const drawCalls = this.renderer.info.render.calls, tris = this.renderer.info.render.triangles;
+
+    if (this.tools.labels && !this.quizMode) {
+      if (time - this.lastLayout > (performance.now() - this.lastMotion < 400 ? 170 : 300) && this.labelsDirty) {
+        this.lastLayout = time;
+        this.labelsDirty = false;
+        this.layoutLabels();
+      }
+      const rectL = this.renderer.domElement.getBoundingClientRect();
+      this.labels.follow(this.camera, this.viewW, this.viewH, this.pointer.inside ? { x: this.pointer.x - rectL.left, y: this.pointer.y - rectL.top } : null, !!this.down && performance.now() - this.down.t > 160);
+    }
+    this.frameMs = performance.now() - t0;
+
+    // FPS and adaptive quality: only continuous frames count (not the first frame after idle).
+    if (interval > 0 && interval < 80 && (active || springsActive)) {
+      this.frameTimes.push(interval);
+      if (this.frameTimes.length > 60) this.frameTimes.shift();
+      const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length;
+      this.fps = 1000 / avg;
+
+    }
+    if (time - this.lastStats > 500) { this.lastStats = time; this.statsCache = { drawCalls, tris }; this.emit(); }
+  }
+
+  private statsCache = { drawCalls: 0, tris: 0 };
+
+  // ---------------------------------------------------------------- labels
+
+  private captureDepth(): DepthCapture {
+    const w = Math.max(48, Math.round(this.viewW / 6)), h = Math.max(32, Math.round(this.viewH / 6));
+    if (!this.maskTarget || this.maskTarget.width !== w || this.maskTarget.height !== h) {
+      this.maskTarget?.dispose();
+      this.maskTarget = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true });
+    }
+    const prevClear = new THREE.Color(); this.renderer.getClearColor(prevClear);
+    const prevAlpha = this.renderer.getClearAlpha();
+    const prevBg = this.scene.background;
+    const prevOverride = this.scene.overrideMaterial;
+    this.scene.background = null;
+    this.scene.overrideMaterial = this.depthMaterial;
+    this.camera.layers.disable(1);
+    this.renderer.setRenderTarget(this.maskTarget);
+    this.renderer.setClearColor(0xffffff, 1);
+    this.renderer.clear();
+    this.renderer.render(this.scene, this.camera);
+    const buf = new Uint8Array(w * h * 4);
+    this.renderer.readRenderTargetPixels(this.maskTarget, 0, 0, w, h, buf);
+    this.renderer.setRenderTarget(null);
+    this.renderer.setClearColor(prevClear, prevAlpha);
+    this.scene.background = prevBg;
+    this.scene.overrideMaterial = prevOverride;
+    this.camera.layers.enable(1);
+    // GL rows start at the bottom: flip once so row 0 is the top of the picture, then unpack depth to floats.
+    const flipped = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const s = ((h - 1 - y) * w + x) * 4;
+        flipped[y * w + x] = unpackDepth(buf[s], buf[s + 1], buf[s + 2], buf[s + 3]);
+      }
+    }
+    return { w, h, depth: flipped, near: this.camera.near, far: this.camera.far };
+  }
+
+  private readonly labelAnchors = new Map<string, THREE.Vector3>();
+
+  /** Label anchor on the surface: the vertex of the structure that is nearest to the middle of its bounding box (the middle itself can lie in the air, for example in a vertebra). Cached in the local space of the structure. */
+  private labelPoint(e: Entry): THREE.Vector3 {
+    let local = this.labelAnchors.get(e.id);
+    if (!local) {
+      e.root.updateWorldMatrix(true, true);
+      this.tmpBox.setFromObject(e.root);
+      const c = this.tmpBox.getCenter(new THREE.Vector3());
+      const best = c.clone(), v = new THREE.Vector3();
+      let bestD = Infinity;
+      for (const m of e.meshes) {
+        const pos = m.geometry.getAttribute('position');
+        if (!pos) continue;
+        const step = Math.max(1, Math.floor(pos.count / 4000));
+        for (let i = 0; i < pos.count; i += step) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+          const d = v.distanceToSquared(c);
+          if (d < bestD) { bestD = d; best.copy(v); }
+        }
+      }
+      local = e.root.worldToLocal(best.clone());
+      this.labelAnchors.set(e.id, local);
+    }
+    return e.root.localToWorld(local.clone());
+  }
+
+  private layoutLabels(): void {
+    const cands: LabelCandidate[] = [];
+    const diffOk = (d: Difficulty) => difficultyAllowed(d, this.tools.difficulty);
+    const off = new Set(this.tools.labelCategoriesOff);
+    for (const e of this.entries.values()) {
+      const s = e.structure;
+      if (e.effective < 0.5 || this.tools.labelLayers[e.layer] === false || off.has(`${e.layer}|${s.category}`) || !diffOk(s.difficulty)) continue;
+      if (e.meshes.length === 0) continue; // joints have no mesh; their parts carry the labels
+      // names appear when the pointer is over a part (hover tag) and, after a click, on the clicked part (and the parts of a joint)
+      if (this.selectionId === null || (e.id !== this.selectionId && !this.selectionMembers.has(e.id))) continue;
+      const world = this.labelPoint(e);
+      const member = this.selectionMembers.has(e.id);
+      const sel = e.id === this.selectionId || member, hov = e.id === this.hoverId;
+      cands.push({
+        id: e.id, text: s.latin + sideTag(s.side), world, radius: e.radius,
+        importance: (sel ? 1000 : 0) + (hov ? 300 : 0) + (s.difficulty === 'beginner' ? 20 : s.difficulty === 'intermediate' ? 8 : 0),
+        pinned: sel,
+      });
+    }
+    if (this.tools.landmarks && this.zoom !== 'body') {
+      for (const m of this.markers) {
+        if (!m.mesh.visible) continue;
+        const e = this.entries.get(m.entryId);
+        const focused = !!e && (e.id === this.selectionId || this.zoom === 'detail');
+        cands.push({ id: 'lm:' + m.key, text: m.latin + sideTag(e?.structure.side ?? 'midline'), world: m.mesh.getWorldPosition(new THREE.Vector3()), radius: 0.01, importance: focused ? 500 : 25, pinned: focused });
+      }
+    }
+    const heavy = this.quality !== 'low' && !this.tools.xray;
+    const depth = heavy ? this.captureDepth() : null;
+    this.labels.relayout(cands, depth, this.camera, this.viewW, this.viewH, this.zoom, this.camera.position.distanceTo(this.controls.target));
+  }
+
+
+  // ---------------------------------------------------------------- reduced motion, session, thumbnails
+
+  setReducedMotion(on: boolean): void {
+    this.reduced = on;
+    for (const e of this.entries.values()) { e.fade.smoothTime = on ? 0.001 : 0.3; e.glow.smoothTime = on ? 0.001 : 0.16; }
+    this.explodeSpring.smoothTime = on ? 0.001 : 0.45;
+  }
+
+  /** Subtle parallax: the image shifts by at most 4 px against the pointer (view offset, not a camera move). Off with reduce motion. */
+  setParallax(on: boolean): void { this.parallaxOn = on; this.invalidate(); }
+
+  private updateParallax(dt: number): boolean {
+    const enabled = this.parallaxOn && !this.reduced && !this.quizMode && !this.down && this.pointer.inside && !this.flying;
+    let tx = 0, ty = 0;
+    if (enabled) {
+      const r = this.renderer.domElement.getBoundingClientRect();
+      tx = ((this.pointer.x - (r.left + r.width / 2)) / Math.max(1, r.width)) * -8;
+      ty = ((this.pointer.y - (r.top + r.height / 2)) / Math.max(1, r.height)) * -8;
+    }
+    const k = 1 - Math.exp(-dt * 5);
+    const nx = this.par.x + (tx - this.par.x) * k, ny = this.par.y + (ty - this.par.y) * k;
+    const settled = Math.abs(tx - nx) < 0.02 && Math.abs(ty - ny) < 0.02;
+    this.par.x = nx; this.par.y = ny;
+    if (!enabled && Math.abs(nx) < 0.01 && Math.abs(ny) < 0.01) {
+      if (this.camera.view && this.camera.view.enabled) { this.camera.clearViewOffset(); this.invalidate(); }
+      this.par.x = 0; this.par.y = 0;
+      return false;
+    }
+    this.camera.setViewOffset(this.viewW, this.viewH, nx, ny, this.viewW, this.viewH);
+    return !settled;
+  }
+
+  private snapCamera(pos: [number, number, number], target: [number, number, number]): void {
+    this.flying = false;
+    this.controls.enabled = true;
+    this.camera.position.set(pos[0], pos[1], pos[2]);
+    this.controls.target.set(target[0], target[1], target[2]);
+    this.controls.update();
+    this.markMotion();
+    this.commitHistoryCamera();
+  }
+
+  exportSession(): Pick<Session, 'layers' | 'focus' | 'camera' | 'tools'> {
+    const layers: Session['layers'] = {};
+    for (const L of this.layers.values()) layers[L.info.id] = { visible: L.state.visible, opacity: L.state.opacity };
+    const p = this.camera.position, t = this.controls.target;
+    return {
+      layers,
+      focus: this.focus.kind === 'body' ? { kind: 'body' } : { kind: this.focus.kind, id: this.focus.id },
+      camera: { pos: [p.x, p.y, p.z], target: [t.x, t.y, t.z] },
+      tools: { labels: this.tools.labels, landmarks: this.tools.landmarks, ambientOcclusion: this.tools.ambientOcclusion, difficulty: this.tools.difficulty },
+    };
+  }
+
+  /** Restores layers, opacities, tools, last region/structure and camera from a saved session. */
+  async applySession(s: Session): Promise<void> {
+    const toLoad: Promise<void>[] = [];
+    for (const [id, l] of Object.entries(s.layers)) {
+      const L = this.layers.get(id as LayerId);
+      if (!L || L.state.load === 'unavailable') continue;
+      L.state.visible = l.visible;
+      L.state.opacity = l.opacity;
+      L.group.visible = l.visible;
+      if (l.visible) toLoad.push(this.ensureLayer(L.info.id));
+    }
+    await Promise.all(toLoad);
+    this.tools = { ...this.tools, ...s.tools };
+    this.applyQuality();
+    const f = s.focus;
+    const valid = f.kind !== 'body' && !!f.id && (f.kind === 'structure' ? this.entries.has(f.id) : f.kind === 'region' ? this.index.regions.has(f.id) : this.index.divisions.has(f.id));
+    if (valid && f.id) this.setFocus({ kind: f.kind, id: f.id } as FocusTarget);
+    if (s.camera) this.snapCamera(s.camera.pos, s.camera.target);
+    this.recompute();
+    this.emit();
+  }
+
+  /** Renders the target on its own (opaque, front view, transparent background) into a PNG data URL. */
+  renderThumbnail(target: FocusTarget, size = 160, layer: LayerId = 'skeleton'): string | null {
+    if (!this.ready || this.disposed) return null;
+    const idSet = new Set<string>();
+    for (const x of this.index.structuresOfTarget(target)) {
+      if (this.entries.get(x.id)?.layer !== layer) continue;
+      if (x.members && x.members.length > 0) { for (const m of x.members) if (this.entries.get(m)?.meshes.length) idSet.add(m); } else idSet.add(x.id);
+    }
+    const ids = [...idSet];
+    if (ids.length === 0) return null;
+    const include = new Set(ids);
+    const box = new THREE.Box3();
+    for (const id of ids) { const e = this.entries.get(id); if (e) { this.tmpBox.setFromObject(e.root); box.union(this.tmpBox); } }
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const r = Math.max(sphere.radius, 0.003);
+    const cam = new THREE.PerspectiveCamera(28, 1, Math.max(0.0005, r * 0.05), r * 60 + 10);
+    cam.position.copy(sphere.center).addScaledVector(new THREE.Vector3(0, 0.12, 1).normalize(), (r / Math.sin(THREE.MathUtils.degToRad(14))) * 1.08);
+    cam.lookAt(sphere.center);
+    cam.updateMatrixWorld(true);
+
+    const markerVis = this.markers.map((m) => m.mesh.visible);
+    const fallbackVis = this.fallbackGroup ? this.fallbackGroup.visible : false;
+    for (const e of this.entries.values()) {
+      const on = include.has(e.id);
+      e.root.visible = on;
+      if (!on) continue;
+      for (const m of e.materials) { m.opacity = 1; m.transparent = false; m.depthWrite = true; m.emissiveIntensity = 0; }
+    }
+    for (const L of this.layers.values()) for (const m of L.unmapped) m.visible = false;
+    for (const m of this.markers) m.mesh.visible = false;
+    if (this.fallbackGroup) this.fallbackGroup.visible = false;
+    const prevBg = this.scene.background, prevClip = this.renderer.clippingPlanes;
+    const prevClear = new THREE.Color(); this.renderer.getClearColor(prevClear);
+    const prevAlpha = this.renderer.getClearAlpha();
+    const floorWas = this.floor.visible;
+    this.floor.visible = false;
+    this.scene.background = null;
+    this.renderer.clippingPlanes = [];
+    const rt = new THREE.WebGLRenderTarget(size, size, { samples: 4 });
+    rt.texture.colorSpace = THREE.SRGBColorSpace;
+    const buf = new Uint8Array(size * size * 4);
+    try {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.renderer.setRenderTarget(rt);
+      this.renderer.setClearColor(0x000000, 0);
+      this.renderer.clear();
+      this.renderer.render(this.scene, cam);
+      this.renderer.readRenderTargetPixels(rt, 0, 0, size, size, buf);
+    } finally {
+      this.renderer.setRenderTarget(null);
+      rt.dispose();
+      this.renderer.setClearColor(prevClear, prevAlpha);
+      this.scene.background = prevBg;
+      this.renderer.clippingPlanes = prevClip;
+      this.floor.visible = floorWas;
+      if (this.fallbackGroup) this.fallbackGroup.visible = fallbackVis;
+      this.markers.forEach((m, i) => { m.mesh.visible = markerVis[i]; });
+      this.applyAll();
+      this.shadowDirty = true;
+      this.invalidate();
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const img = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) img.data.set(buf.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
+    ctx.putImageData(img, 0, 0);
+    return canvas.toDataURL('image/png');
+  }
+
+  hasEntry(id: string): boolean { return this.entries.has(id); }
+  /** Ids of all structures that exist in the loaded 3D scene (quiz questions need them). */
+  availableIds(): Set<string> { return new Set(this.entries.keys()); }
+
+  // ---------------------------------------------------------------- quiz mode
+
+  /** In quiz mode no names are shown anywhere in the 3D view (no labels, hover tags or landmark markers). */
+  setQuizMode(on: boolean): void {
+    this.quizMode = on;
+    this.clearFeedbackTimers();
+    this.feedback = null;
+    this.labels.clear();
+    this.labels.setHover(null, 0, 0);
+    this.quizCam = null; this.quizFramed = '';
+    if (!on) { this.quizClick = null; this.labelsDirty = true; this.setFocus({ kind: 'body' }, { forceCamera: true }); }
+    this.recompute();
+  }
+
+  setQuizClickHandler(handler: ((id: string | null) => void) | null): void { this.quizClick = handler; }
+
+  /** Highlights one structure in its region (type questions), or shows a region/the whole body without highlight (click questions). */
+  quizShow(opts: { highlight?: string; region?: string }): void {
+    this.hoverId = null;
+    this.clearFeedbackTimers();
+    this.feedback = null;
+    const saved = this.quizCam;
+    this.quizCam = null;
+    if (opts.highlight) {
+      // a type question frames its structure, never closer than half a metre and never further out than the view is now
+      this.setFocus({ kind: 'structure', id: opts.highlight }, { record: false, forceCamera: true, minDist: 0.5 });
+      return;
+    }
+    const target: FocusTarget = opts.region && opts.region !== 'all' ? { kind: 'region', id: opts.region } : { kind: 'body' };
+    const key = target.kind === 'body' ? 'body' : target.id;
+    if (saved) this.setFocus(target, { record: false, camera: saved }); // back to the view from before the answer was shown
+    else if (this.quizFramed === key) this.setFocus(target, { record: false, keepCamera: true }); // the camera stays where you put it
+    else { this.setFocus(target, { record: false, forceCamera: true }); this.quizFramed = key; }
+  }
+
+  /** Smooth green (correct) or red (wrong) glow on one structure. */
+  quizFeedback(id: string, kind: 'good' | 'bad'): void {
+    const e = this.entries.get(id);
+    if (!e) return;
+    this.clearFeedbackTimers();
+    this.feedback = { id, kind };
+    e.glow.target = 1.1;
+    this.applyEntry(e);
+    this.invalidate();
+    this.feedbackTimers.push(window.setTimeout(() => { e.glow.target = e.id === this.selectionId ? 0.55 : 0; this.invalidate(); }, kind === 'good' ? 1200 : 600));
+    this.feedbackTimers.push(window.setTimeout(() => { this.feedback = null; this.applyEntry(e); this.invalidate(); }, kind === 'good' ? 2400 : 1500));
+  }
+
+  /** After a wrong answer: switches the right structure on, frames it and keeps it lit in green until the next question. */
+  quizReveal(id: string): void {
+    const e = this.entries.get(id);
+    if (!e) return;
+    this.clearFeedbackTimers();
+    if (!this.quizCam) this.quizCam = { pos: this.camera.position.toArray() as [number, number, number], target: this.controls.target.toArray() as [number, number, number] };
+    this.showLayer(e.structure.layer);
+    if (this.tools.bodyPart && e.structure.bodyPart !== this.tools.bodyPart) this.tools = { ...this.tools, bodyPart: null };
+    this.setFocus({ kind: 'structure', id }, { record: false, forceCamera: true, minDist: 0.5 });
+    this.feedback = { id, kind: 'good' };
+    e.glow.target = 0.9;
+    this.applyEntry(e);
+    this.invalidate();
+  }
+
+  private clearFeedbackTimers(): void { for (const t of this.feedbackTimers) window.clearTimeout(t); this.feedbackTimers = []; }
+
+  // ---------------------------------------------------------------- picking, hover, input
+
+  private pick(clientX: number, clientY: number, onlyEntry?: string): { entry?: Entry; marker?: Marker; point?: THREE.Vector3 } {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const px = clientX - rect.left, py = clientY - rect.top;
+    if (!onlyEntry) {
+      let best: Marker | null = null, bestD = 11;
+      for (const m of this.markers) {
+        if (!m.mesh.visible) continue;
+        m.mesh.getWorldPosition(this.tmpV);
+        this.tmpV.project(this.camera);
+        if (this.tmpV.z > 1) continue;
+        const sx = (this.tmpV.x * 0.5 + 0.5) * rect.width, sy = (-this.tmpV.y * 0.5 + 0.5) * rect.height;
+        const d = Math.hypot(sx - px, sy - py);
+        if (d < bestD) { bestD = d; best = m; }
+      }
+      if (best) return { marker: best };
+    }
+    this.raycaster.setFromCamera(new THREE.Vector2((px / rect.width) * 2 - 1, -(py / rect.height) * 2 + 1), this.camera);
+    const list: THREE.Mesh[] = [];
+    for (const e of this.entries.values()) {
+      if (!e.pickable || (onlyEntry && e.id !== onlyEntry)) continue;
+      for (const m of e.meshes) if (m.visible) list.push(m);
+    }
+    const hits = this.raycaster.intersectObjects(list, false);
+    for (const h of hits) {
+      if (this.tools.clipEnabled && this.clipPlane.distanceToPoint(h.point) < 0) continue;
+      const entry = this.entries.get(String(h.object.userData.entryId));
+      if (entry) return { entry, point: h.point.clone() };
+    }
+    return {};
+  }
+
+  private updateHover(time: number): void {
+    this.lastHoverCheck = time;
+    let entry: Entry | undefined, marker: Marker | undefined;
+    if (this.pointer.inside && !this.down && !this.flying) {
+      const hit = this.pick(this.pointer.x, this.pointer.y);
+      entry = hit.entry; marker = hit.marker;
+    }
+    const newId = entry ? entry.id : null;
+    const newMarker = marker ? marker.key : null;
+    if (newId !== this.hoverId) {
+      const prev = this.hoverId ? this.entries.get(this.hoverId) : undefined;
+      this.hoverId = newId;
+      if (prev) { prev.glow.target = prev.id === this.selectionId ? 0.55 : 0; this.applyEntry(prev); }
+      if (entry) { entry.glow.target = entry.id === this.selectionId ? 0.55 : 0.25; this.applyEntry(entry); }
+      this.invalidate();
+    }
+    this.hoverMarkerKey = newMarker;
+    const text = marker ? marker.latin + sideTag(this.entries.get(marker.entryId)?.structure.side ?? 'midline')
+      : entry ? entry.structure.latin + sideTag(entry.structure.side) : null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this.labels.setHover(this.quizMode ? null : text, this.pointer.x - rect.left, this.pointer.y - rect.top);
+    this.renderer.domElement.style.cursor = text || (this.quizMode && entry) ? 'pointer' : 'grab';
+  }
+
+  private readonly onPointerDown = (ev: PointerEvent): void => {
+    this.down = { x: ev.clientX, y: ev.clientY, t: performance.now(), shift: ev.shiftKey };
+    this.cancelFlight();
+    this.labels.setHover(null, 0, 0);
+  };
+
+  private readonly onPointerUp = (ev: PointerEvent): void => {
+    const d = this.down;
+    this.down = null;
+    if (!d || ev.button !== 0) return;
+    if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 5 && performance.now() - d.t < 600) this.handleClick(ev);
+  };
+
+  private readonly onPointerMove = (ev: PointerEvent): void => {
+    this.pointer = { x: ev.clientX, y: ev.clientY, inside: true };
+    const now = performance.now();
+    if (now - this.lastHoverCheck > 60 && !this.down) this.updateHover(now);
+  };
+
+  private readonly onPointerLeave = (): void => {
+    this.pointer.inside = false;
+    this.updateHover(performance.now());
+  };
+
+  private readonly onKeyDown = (ev: KeyboardEvent): void => {
+    const tag = (ev.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (ev.altKey && ev.

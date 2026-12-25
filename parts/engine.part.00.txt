@@ -1,0 +1,472 @@
+// The 3D viewer engine: scene, rendering, layers, regions, focus/camera, tools, labels, landmarks.
+// It owns all three.js objects and publishes plain state snapshots to the React UI.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import type { Bootstrap, Difficulty, LandmarkAnchor, LayerId, LayerInfo, Structure } from '../../shared/types';
+import { buildFallbackSkeleton } from '../fallbackSkeleton';
+import { Spring, Spring3 } from './spring';
+import { NavHistory } from './history';
+import { AnatomyIndex, difficultyAllowed, focusKey, type FocusTarget } from './regionIndex';
+import { LabelSystem, type DepthCapture, type LabelCandidate } from './labels';
+import { unpackDepth } from './labelLayout';
+import { kindOf, makeMaterial } from './materials';
+import type { Entry } from './entry';
+import type { Session } from '../../shared/sessionModel';
+import {
+  DEFAULT_TOOLS, type LandmarkEntry, type LayerState, type PresetId, type Quality, type ToolState, type ViewerState, type ZoomLevel,
+} from './state';
+
+const BODY_HEIGHT = 1.75; // metres: models are normalised to a standing human of this height
+const THEME_BG: Record<'dark' | 'light', number> = { dark: 0x1a1d22, light: 0xe8eaed };
+
+interface LayerRuntime {
+  info: LayerInfo;
+  group: THREE.Group;
+  state: LayerState;
+  promise: Promise<void> | null;
+  unmapped: THREE.Mesh[];
+  unmappedMaterials: THREE.MeshStandardMaterial[];
+}
+
+interface ViewSnapshot { target: FocusTarget; detail: boolean; camPos: [number, number, number]; camTarget: [number, number, number] }
+interface Marker { key: string; latin: string; entryId: string; mesh: THREE.Mesh; difficulty: Difficulty; local: THREE.Vector3 }
+interface ModelTransform { rotation: THREE.Euler; scale: number; position: THREE.Vector3 }
+
+export interface EngineOptions {
+  container: HTMLElement;
+  labelHost: HTMLElement;
+  boot: Bootstrap;
+  theme: 'dark' | 'light';
+  onState: (s: ViewerState) => void;
+}
+
+export interface SmokeReport { rendered: boolean; modelsLoaded: string[]; fallbackSkeleton: boolean; triangles: number; error: string | null }
+
+const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
+const sideTag = (side: string): string => (side === 'dexter' ? ' (dext.)' : side === 'sinister' ? ' (sin.)' : '');
+
+export class ViewerEngine {
+  private readonly container: HTMLElement;
+  private readonly boot: Bootstrap;
+  private readonly onState: (s: ViewerState) => void;
+  private readonly index: AnatomyIndex;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.PerspectiveCamera(32, 1, 0.05, 100);
+  private readonly controls: OrbitControls;
+  private readonly composer: EffectComposer;
+  private readonly gtao: GTAOPass;
+  private readonly modelRoot = new THREE.Group();
+  private readonly floor: THREE.Mesh;
+  private readonly keyLight = new THREE.DirectionalLight(0xfff1e0, 1.7);
+  private readonly pmrem: THREE.PMREMGenerator;
+  private readonly envTexture: THREE.Texture;
+  private readonly draco: DRACOLoader;
+  private readonly ktx2: KTX2Loader;
+  private readonly loader: GLTFLoader;
+  private readonly labels: LabelSystem;
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly clipPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+  private readonly depthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  private maskTarget: THREE.WebGLRenderTarget | null = null;
+  private readonly ro: ResizeObserver;
+
+  private readonly layers = new Map<LayerId, LayerRuntime>();
+  private readonly entries = new Map<string, Entry>();
+  private readonly markers: Marker[] = [];
+  private readonly markerGeometry = new THREE.SphereGeometry(1, 14, 10);
+  private readonly markerMaterial = new THREE.MeshBasicMaterial({ color: 0x59d2e0, toneMapped: false });
+  private anchors: Record<string, LandmarkAnchor>;
+  private bodyTransform: ModelTransform | null = null;
+  private fallbackGroup: THREE.Group | null = null;
+
+  private tools: ToolState = { ...DEFAULT_TOOLS };
+  private focus: FocusTarget = { kind: 'body' };
+  private selectionId: string | null = null;
+  private hoverId: string | null = null;
+  private detailRequested = false;
+  private hidden = new Set<string>();
+  private isolatedIds: Set<string> | null = null;
+  private zoom: ZoomLevel = 'body';
+  private landmarkEditKey: string | null = null;
+  private notice: string | null = null;
+  private ready = false;
+  private quality: Quality = 'balanced';
+  private reduced = false;
+  private quizMode = false;
+  private parallaxOn = true;
+  private par = { x: 0, y: 0 };
+  private quizClick: ((id: string | null) => void) | null = null;
+  private feedback: { id: string; kind: 'good' | 'bad' } | null = null;
+  private feedbackTimers: number[] = [];
+  private theme: 'dark' | 'light';
+
+  private readonly history = new NavHistory<ViewSnapshot>();
+  private readonly camPos = new Spring3([0, 1, 4], 0.5);
+  private readonly camTarget = new Spring3([0, 0.9, 0], 0.5);
+  private flying = false;
+  private readonly explodeSpring = new Spring(0, 0.45);
+  private explodeCenter = new THREE.Vector3();
+  private needRender = 3;
+  private shadowDirty = true;
+  private labelsDirty = true;
+  private lastLayout = 0;
+  private lastMotion = 0;
+  private lastTime = 0;
+  private lastStats = 0;
+  private frameTimes: number[] = [];
+  private fps = 60;
+  private frameMs = 16;
+  private fpsCap = 0;
+  private lastRenderTime = 0;
+  private disposed = false;
+  private viewW = 1;
+  private viewH = 1;
+  private pointer: { x: number; y: number; inside: boolean } = { x: 0, y: 0, inside: false };
+  private down: { x: number; y: number; t: number; shift: boolean } | null = null;
+  private lastHoverCheck = 0;
+  private hoverMarkerKey: string | null = null;
+  private historyTimer: number | undefined;
+  private readonly tmpBox = new THREE.Box3();
+  private readonly tmpV = new THREE.Vector3();
+
+  constructor(opts: EngineOptions) {
+    this.container = opts.container;
+    this.boot = opts.boot;
+    this.onState = opts.onState;
+    this.theme = opts.theme;
+    this.index = new AnatomyIndex(opts.boot);
+    this.anchors = { ...opts.boot.landmarkAnchors };
+
+    // WebGL renderer: physically based, correct colour management (sRGB output, linear working space), MSAA.
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false; // shadows are re-rendered only when something moved
+    this.renderer.domElement.style.touchAction = 'none';
+    this.renderer.domElement.className = 'viewer-canvas';
+    this.container.appendChild(this.renderer.domElement);
+
+    // Studio lighting: procedural image-based lighting + soft key, fill and rim.
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envTexture = this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environment = this.envTexture;
+    this.scene.environmentIntensity = 0.85;
+    this.scene.background = new THREE.Color(THEME_BG[this.theme]);
+    this.keyLight.position.set(2.4, 4.2, 3.2);
+    this.keyLight.castShadow = true;
+    this.keyLight.shadow.mapSize.set(2048, 2048);
+    this.keyLight.shadow.bias = -0.0003;
+    this.keyLight.shadow.normalBias = 0.01;
+    const sc = this.keyLight.shadow.camera;
+    sc.left = -1.6; sc.right = 1.6; sc.top = 1.6; sc.bottom = -1.6; sc.near = 0.5; sc.far = 12;
+    this.scene.add(this.keyLight);
+    this.scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a342c, 0.22));
+    const rim = new THREE.DirectionalLight(0xbfd4ff, 0.55);
+    rim.position.set(-3, 2.5, -3);
+    this.scene.add(rim);
+    this.floor = new THREE.Mesh(new THREE.CircleGeometry(3, 64), new THREE.ShadowMaterial({ opacity: 0.2 }));
+    this.floor.rotation.x = -Math.PI / 2;
+    this.floor.receiveShadow = true;
+    this.floor.layers.set(1);
+    this.scene.add(this.floor);
+    this.scene.add(this.modelRoot);
+    this.camera.layers.enable(1);
+
+    // Camera controls: rotate, pan, zoom with inertia; mouse, touchpad and touch.
+    this.camera.position.set(0, 1.1, 4.4);
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.09;
+    this.controls.screenSpacePanning = true;
+    this.controls.zoomToCursor = true;
+    this.controls.minDistance = 0.004;
+    this.controls.maxDistance = 15;
+    this.controls.rotateSpeed = 0.7;
+    this.controls.target.set(0, 0.9, 0);
+    this.controls.update();
+    this.controls.addEventListener('change', () => { this.markMotion(); });
+    this.controls.addEventListener('end', () => { this.scheduleHistoryCamera(); });
+
+    // Post-processing: MSAA render target + ground-truth ambient occlusion + output (tone mapping / sRGB).
+    const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 });
+    this.composer = new EffectComposer(this.renderer, rt);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.gtao = new GTAOPass(this.scene, this.camera, 2, 2);
+    this.gtao.blendIntensity = 0.85;
+    this.gtao.updateGtaoMaterial({ radius: 0.1, samples: 8 });
+    this.composer.addPass(this.gtao);
+    this.composer.addPass(new OutputPass());
+
+    this.draco = new DRACOLoader().setDecoderPath('./draco/');
+    this.ktx2 = new KTX2Loader().setTranscoderPath('./basis/').detectSupport(this.renderer);
+    this.loader = new GLTFLoader().setDRACOLoader(this.draco).setKTX2Loader(this.ktx2).setMeshoptDecoder(MeshoptDecoder);
+    this.labels = new LabelSystem(opts.labelHost);
+
+    for (const info of this.boot.layers) {
+      const group = new THREE.Group();
+      group.name = 'layer:' + info.id;
+      group.visible = false;
+      this.modelRoot.add(group);
+      const unavailable = info.status !== 'ready';
+      this.layers.set(info.id, {
+        info, group, promise: null, unmapped: [], unmappedMaterials: [],
+        state: {
+          id: info.id, visible: false, opacity: info.id === 'bodyregions' || info.id === 'reference' ? 0.4 : 1, load: unavailable ? 'unavailable' : 'idle', triangles: 0, trianglesLod: 0,
+          structures: 0, unmapped: 0, hasDepthLevels: false, error: null,
+        },
+      });
+      this.tools.labelLayers[info.id] = true;
+    }
+
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(this.container);
+    this.resize();
+    const el = this.renderer.domElement;
+    el.addEventListener('pointerdown', this.onPointerDown);
+    el.addEventListener('pointerup', this.onPointerUp);
+    el.addEventListener('pointermove', this.onPointerMove);
+    el.addEventListener('pointerleave', this.onPointerLeave);
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('mouseup', this.onMouseButtons);
+    this.applyQuality();
+    this.renderer.setAnimationLoop((t) => this.frame(t));
+  }
+
+  // ---------------------------------------------------------------- startup and loading
+
+  async start(): Promise<SmokeReport> {
+    let error: string | null = null;
+    const skeleton = this.layers.get('skeleton');
+    if (skeleton && skeleton.info.status === 'ready') {
+      skeleton.state.visible = true;
+      skeleton.group.visible = true;
+      await this.ensureLayer('skeleton');
+      if (skeleton.state.load === 'error') error = skeleton.state.error;
+    }
+    const fallback = !skeleton || skeleton.state.load !== 'loaded';
+    if (fallback) {
+      this.fallbackGroup = buildFallbackSkeleton();
+      this.modelRoot.add(this.fallbackGroup);
+      this.notice = 'fallback-skeleton';
+      this.fitCameraToBox(new THREE.Box3().setFromObject(this.fallbackGroup), true, false);
+    } else if ((skeleton?.state.structures ?? 0) === 0) {
+      this.notice = 'skeleton-unmapped';
+    }
+    this.history.push('body', this.snapshot({ kind: 'body' }, false));
+    this.ready = true;
+    this.recompute();
+    this.emit();
+    await nextFrame(); await nextFrame();
+    this.invalidate();
+    await nextFrame();
+    const rendered = this.checkRendered();
+    { // one line that tells whether something is on screen: shows up in the log
+      const visible = [...this.entries.values()].filter((e) => e.root.visible).length;
+      const cam = this.camera.position.toArray().map((n) => n.toFixed(2)).join(', ');
+      window.osteo.log('info', `viewer: entries=${this.entries.size} visible=${visible} rendered=${String(rendered)} camera=(${cam}) drawCalls=${this.renderer.info.render.calls} triangles=${this.renderer.info.render.triangles}`);
+    }
+    const loaded = [...this.layers.values()].filter((l) => l.state.load === 'loaded').map((l) => l.info.id);
+    const triangles = [...this.layers.values()].reduce((a, l) => a + l.state.triangles, 0) + (this.fallbackGroup ? this.countTriangles(this.fallbackGroup) : 0);
+    void this.preloadAll();
+    return { rendered, modelsLoaded: loaded, fallbackSkeleton: !!this.fallbackGroup, triangles, error };
+  }
+
+  /** Loads every layer in the background behind a progress bar, so that switching layers on later is instant. Not in Eco quality (memory). */
+  private async preloadAll(): Promise<void> {
+    if (this.quality === 'eco' || this.disposed || this.boot.settings.preloadAll === false) return;
+    const ready = [...this.layers.values()].filter((l) => l.info.status === 'ready' && l.state.load !== 'unavailable');
+    const todo = ready.filter((l) => l.state.load !== 'loaded');
+    if (todo.length === 0) return;
+    this.preload = { active: true, done: ready.length - todo.length, total: ready.length, label: '' };
+    this.emit();
+    for (const L of todo) {
+      if (this.disposed) return;
+      this.preload.label = L.info.latin;
+      this.emit();
+      await this.ensureLayer(L.info.id);
+      if (L.state.load === 'loaded') this.warmUp(L);
+      this.preload.done++;
+      this.emit();
+      await nextFrame();
+    }
+    this.preload = { active: false, done: ready.length, total: ready.length, label: '' };
+    this.emit();
+  }
+
+  /** Draws a layer once into a tiny hidden target so that its geometry is already on the graphics card when the user switches it on. */
+  private warmUp(L: LayerRuntime): void {
+    const box = new THREE.Box3().setFromObject(L.group);
+    if (box.isEmpty()) return;
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const cam = new THREE.PerspectiveCamera(50, 1, 0.01, 100);
+    cam.position.copy(sphere.center).add(new THREE.Vector3(0, 0, Math.max(0.5, sphere.radius * 3)));
+    cam.lookAt(sphere.center);
+    cam.updateMatrixWorld(true);
+    const groupWas = L.group.visible;
+    const entries = [...this.entries.values()].filter((e) => e.layer === L.info.id);
+    const was = entries.map((e) => e.root.visible);
+    L.group.visible = true;
+    for (const e of entries) e.root.visible = true;
+    const target = new THREE.WebGLRenderTarget(8, 8);
+    try { this.renderer.setRenderTarget(target); this.renderer.render(this.scene, cam); } catch { /* the warm-up is only an optimisation */ } finally { this.renderer.setRenderTarget(null); target.dispose(); }
+    entries.forEach((e, i) => { e.root.visible = was[i] ?? false; });
+    L.group.visible = groupWas;
+    this.invalidate();
+  }
+
+  ensureLayer(id: LayerId): Promise<void> {
+    const rt = this.layers.get(id);
+    if (!rt) return Promise.resolve();
+    if (rt.state.load === 'loaded' || rt.state.load === 'unavailable') return Promise.resolve();
+    if (rt.promise) return rt.promise;
+    rt.state.load = 'loading';
+    rt.state.error = null;
+    this.emit();
+    rt.promise = this.loadLayer(rt)
+      .then(() => { rt.state.load = 'loaded'; })
+      .catch((e: unknown) => { rt.state.load = 'error'; rt.state.error = String(e); window.osteo.log('error', `layer ${id}: ${String(e)}`); })
+      .finally(() => { rt.promise = null; this.recompute(); this.emit(); });
+    return rt.promise;
+  }
+
+  private readonly gltfCache = new Map<string, Promise<THREE.Group>>();
+
+  /** Loads a GLB once; layers that share a file (joints and ligaments) each get their own copy of the node tree (geometry is shared). */
+  private async loadModelScene(u: string): Promise<THREE.Group> {
+    let p = this.gltfCache.get(u);
+    if (!p) {
+      p = this.loader.loadAsync(u).then((gltf) => gltf.scene);
+      this.gltfCache.set(u, p);
+    }
+    try {
+      const base = await p;
+      return base.clone(true);
+    } catch (err) {
+      this.gltfCache.delete(u);
+      throw new Error(`cannot load ${u}: ${String(err)}`);
+    }
+  }
+
+  /** Structures that sit inside another structure (nerve branches, liver segments) are moved to the top, keeping their place in space, so each one can be selected and shown on its own. */
+  private flattenStructures(rt: LayerRuntime, scene: THREE.Group): void {
+    const names = new Set(rt.info.structures.map((s) => s.meshName));
+    scene.updateMatrixWorld(true);
+    const hits: THREE.Object3D[] = [];
+    scene.traverse((o) => { if (o !== scene && names.has(o.name)) hits.push(o); });
+    for (const o of hits) if (o.parent !== scene) scene.attach(o);
+  }
+
+  private async fetchJson<T>(url: string): Promise<T | null> {
+    try {
+      const r = await fetch(url);
+      return r.ok ? ((await r.json()) as T) : null;
+    } catch { return null; }
+  }
+
+  private async loadLayer(rt: LayerRuntime): Promise<void> {
+    const url = rt.info.modelUrl;
+    if (!url) throw new Error('model file not found');
+    // The Z-Anatomy export: one GLB per layer (organs also has the lymphoid file). Node names are the Z-Anatomy names without
+    // spaces and dots (that is what three.js makes of them) and the data uses the same spelling, so no mapping file is needed.
+    const zana = rt.info.modelFolder === 'z-anatomy';
+    let scene: THREE.Group;
+    let mapping: Record<string, string> | null = null;
+    if (zana) {
+      scene = new THREE.Group();
+      scene.name = 'zanatomy:' + rt.info.id;
+      for (const u of [url, ...rt.info.extraModelUrls]) scene.add(await this.loadModelScene(u));
+      if (!this.bodyTransform) this.bodyTransform = { rotation: new THREE.Euler(), scale: 1, position: new THREE.Vector3() };
+      this.flattenStructures(rt, scene);
+    } else {
+      const base = url.replace(/[^/]+$/, '');
+      const [map, tf] = await Promise.all([
+        this.fetchJson<Record<string, string>>(base + 'mapping.json'),
+        this.fetchJson<{ scale?: number; rotationDeg?: number[]; offset?: number[] }>(base + 'transform.json'),
+      ]);
+      mapping = map;
+      // Draco / KTX2 decoding runs in web workers; image decoding uses ImageBitmap off the main thread.
+      const gltf = await this.loader.loadAsync(url).catch((err: unknown) => { throw new Error(`cannot load ${url}: ${String(err)}`); });
+      scene = gltf.scene;
+      this.normalize(scene, tf, rt.info.id);
+    }
+    rt.group.add(scene);
+    scene.updateMatrixWorld(true);
+    { // log where this layer sits in the world, to check that layers from different files line up
+      const b = new THREE.Box3().setFromObject(scene), sz = b.getSize(new THREE.Vector3()), ce = b.getCenter(new THREE.Vector3());
+      const f = (v: THREE.Vector3) => [v.x, v.y, v.z].map((n) => n.toFixed(3)).join(', ');
+      window.osteo.log('info', `bounds ${rt.info.id}: size (${f(sz)}) m, center (${f(ce)}) m`);
+    }
+    await this.registerEntries(rt, scene, mapping ?? {});
+    if (zana) { // meshes that belong to no structure of this layer (the other layer of a shared file) are not shown
+      for (const m of rt.unmapped) m.removeFromParent();
+      rt.unmapped.length = 0; rt.unmappedMaterials.length = 0;
+    }
+    rt.state.triangles = this.countTriangles(scene);
+    rt.state.structures = rt.info.structures.filter((s) => this.entries.has(s.id)).length;
+    rt.state.unmapped = rt.unmapped.length;
+    rt.state.hasDepthLevels = rt.info.structures.some((s) => typeof s.depthLevel === 'number');
+    this.shadowDirty = true;
+    if (rt.info.id === 'skeleton') this.fitCameraToBox(this.bodyBox(), true, false);
+    // Optional lower level of detail, loaded in the background after the first paint (not for the Z-Anatomy files).
+    if (zana) return;
+    const lodUrl = url.replace(/\.glb$/i, '.lod1.glb');
+    this.loader.loadAsync(lodUrl).then((lod) => {
+      if (this.disposed) return;
+      lod.scene.updateMatrixWorld(true);
+      rt.state.trianglesLod = this.countTriangles(lod.scene);
+      this.attachLod(rt, lod.scene);
+      this.emit();
+    }).catch(() => { /* no lod1 file: full detail only */ });
+  }
+
+  private normalize(scene: THREE.Group, tf: { scale?: number; rotationDeg?: number[]; offset?: number[] } | null, id: LayerId): void {
+    const finite = (a: number[] | undefined): a is [number, number, number] => !!a && a.length === 3 && a.every((n) => Number.isFinite(n));
+    if (tf && typeof tf.scale === 'number' && tf.scale > 0) {
+      scene.scale.setScalar(tf.scale);
+      if (finite(tf.rotationDeg)) scene.rotation.set(THREE.MathUtils.degToRad(tf.rotationDeg[0]), THREE.MathUtils.degToRad(tf.rotationDeg[1]), THREE.MathUtils.degToRad(tf.rotationDeg[2]));
+      if (finite(tf.offset)) scene.position.set(tf.offset[0], tf.offset[1], tf.offset[2]);
+      if (id === 'skeleton' && !this.bodyTransform) this.bodyTransform = { rotation: scene.rotation.clone(), scale: tf.scale, position: scene.position.clone() };
+      return;
+    }
+    if (this.bodyTransform) {
+      scene.rotation.copy(this.bodyTransform.rotation);
+      scene.scale.setScalar(this.bodyTransform.scale);
+      scene.position.copy(this.bodyTransform.position);
+      return;
+    }
+    // Automatic normalisation: stand the longest axis upright, scale to a 1.75 m human, feet on the floor.
+    scene.updateMatrixWorld(true);
+    let size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+    if (size.z > size.y * 1.2 && size.z >= size.x) scene.rotation.x = -Math.PI / 2;
+    else if (size.x > size.y * 1.2) scene.rotation.z = Math.PI / 2;
+    scene.updateMatrixWorld(true);
+    size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
+    const scale = size.y > 0 ? BODY_HEIGHT / size.y : 1;
+    scene.scale.setScalar(scale);
+    scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(scene);
+    const c = box.getCenter(new THREE.Vector3());
+    scene.position.set(scene.position.x - c.x, scene.position.y - box.min.y, scene.position.z - c.z);
+    this.bodyTransform = { rotation: scene.rotation.clone(), scale, position: scene.position.clone() };
+  }
+
+  private async registerEntries(rt: LayerRuntime, scene: THREE.Group, mapping: Record<string, string>): Promise<void> {
+    const byMesh = new Map(rt.info.structures.map((s) => [s.meshName, s]));
+    const claimed = new WeakSet<THREE.Object3D>();
+    const roots: { s: (typeof rt.info.structures)[number]; o: THREE.Object3D }[] = [];
+    const visit = (o: THREE.Object3D): void => {
+      const s = byMesh.get(mapping[o.name] ?? o.name);
+      if (s && !this.entries.has(s.id) && !roots.some((r) => r.

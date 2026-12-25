@@ -1,0 +1,198 @@
+key === 'ArrowLeft') { ev.preventDefault(); this.goBack(); }
+    else if (ev.altKey && ev.key === 'ArrowRight') { ev.preventDefault(); this.goForward(); }
+    else if (ev.key === 'Home') this.backToBody();
+    else if (ev.key === 'Escape' && !document.fullscreenElement) this.clearSelection();
+  };
+
+  private readonly onMouseButtons = (ev: MouseEvent): void => {
+    if (ev.button === 3) { ev.preventDefault(); this.goBack(); }
+    else if (ev.button === 4) { ev.preventDefault(); this.goForward(); }
+  };
+
+  private handleClick(ev: PointerEvent): void {
+    if (this.quizMode) { const h = this.pick(ev.clientX, ev.clientY); this.quizClick?.(h.entry ? h.entry.id : null); return; }
+    if (this.landmarkEditKey && ev.shiftKey) { this.placeAnchor(ev.clientX, ev.clientY); return; }
+    const hit = this.pick(ev.clientX, ev.clientY);
+    if (hit.marker) { this.setFocus({ kind: 'structure', id: hit.marker.entryId }, { detail: true }); return; }
+    if (hit.entry) { this.clickEntry(hit.entry); return; }
+    this.clearSelection();
+  }
+
+  // ---------------------------------------------------------------- landmarks
+
+  private rebuildMarkers(): void {
+    for (const m of this.markers) m.mesh.removeFromParent();
+    this.markers.length = 0;
+    for (const def of this.boot.landmarks) {
+      for (const e of this.entries.values()) {
+        if (e.structure.latin !== def.structureLatin) continue;
+        const key = `${def.id}@${e.id}`;
+        const a = this.anchors[key];
+        if (!a) continue;
+        const mesh = new THREE.Mesh(this.markerGeometry, this.markerMaterial);
+        mesh.position.set(a.local[0], a.local[1], a.local[2]);
+        mesh.renderOrder = 10;
+        mesh.visible = false;
+        mesh.userData.unit = e.root.getWorldScale(new THREE.Vector3()).x || 1;
+        mesh.raycast = () => { /* markers are picked in screen space */ };
+        e.root.add(mesh);
+        this.markers.push({ key, latin: def.latin, entryId: e.id, mesh, difficulty: def.difficulty, local: mesh.position.clone() });
+      }
+    }
+  }
+
+  private updateMarkers(): void {
+    for (const m of this.markers) {
+      const e = this.entries.get(m.entryId);
+      // markers only for the selected structure (or for everything in focus at the closest zoom): otherwise they crowd the view
+      const vis = this.tools.landmarks && !this.quizMode && this.zoom !== 'body' && !!e && e.effective > 0.5 && (m.entryId === this.selectionId || this.zoom === 'detail') && difficultyAllowed(m.difficulty, this.tools.difficulty);
+      m.mesh.visible = vis;
+      if (!vis) continue;
+      m.mesh.getWorldPosition(this.tmpV);
+      const dist = this.camera.position.distanceTo(this.tmpV);
+      const unit = Number(m.mesh.userData.unit) || 1;
+      m.mesh.scale.setScalar(((dist * 0.0042) / unit) * (m.key === this.hoverMarkerKey ? 1.6 : 1));
+    }
+  }
+
+  setLandmarkEdit(key: string | null): void { this.landmarkEditKey = key; this.emit(); }
+
+  private placeAnchor(x: number, y: number): void {
+    const key = this.landmarkEditKey;
+    if (!key) return;
+    const entryId = key.split('@')[1];
+    const e = this.entries.get(entryId);
+    if (!e) return;
+    const hit = this.pick(x, y, entryId);
+    if (!hit.point) { this.notice = 'landmark-miss'; this.emit(); return; }
+    e.root.updateWorldMatrix(true, false);
+    const local = e.root.worldToLocal(hit.point.clone());
+    this.anchors[key] = { local: [local.x, local.y, local.z] };
+    this.persistAnchors();
+    this.rebuildMarkers();
+    this.labelsDirty = true;
+    this.invalidate();
+    this.emit();
+  }
+
+  removeAnchor(key: string): void {
+    if (!this.anchors[key]) return;
+    delete this.anchors[key];
+    this.persistAnchors();
+    this.rebuildMarkers();
+    this.invalidate();
+    this.emit();
+  }
+
+  private persistAnchors(): void {
+    window.osteo.saveLandmarkAnchors(this.anchors).catch((e: unknown) => window.osteo.log('error', 'saving landmark anchors failed: ' + String(e)));
+  }
+
+  // ---------------------------------------------------------------- screenshot, render check, state
+
+  /** Returns a PNG data URL of the current view. Transparent mode renders without background and floor shadow. */
+  captureImage(transparent: boolean, scale: number): string {
+    const pr = this.renderer.getPixelRatio();
+    const target = Math.min(pr * scale, 4096 / Math.max(1, this.viewW));
+    const prevBg = this.scene.background;
+    const floorWas = this.floor.visible;
+    this.renderer.setPixelRatio(target);
+    this.composer.setPixelRatio(target);
+    this.renderer.setSize(this.viewW, this.viewH, false);
+    this.composer.setSize(this.viewW, this.viewH);
+    let url: string;
+    try {
+      this.shadowDirty = true;
+      this.renderer.shadowMap.needsUpdate = true;
+      if (transparent) {
+        this.scene.background = null;
+        this.floor.visible = false;
+        this.renderer.setClearColor(0x000000, 0);
+        this.renderer.render(this.scene, this.camera);
+      } else if (this.useComposer) this.composer.render(0.016);
+      else this.renderer.render(this.scene, this.camera);
+      url = this.renderer.domElement.toDataURL('image/png');
+    } finally {
+      this.scene.background = prevBg;
+      this.floor.visible = floorWas;
+      this.renderer.setPixelRatio(pr);
+      this.composer.setPixelRatio(pr);
+      this.renderer.setSize(this.viewW, this.viewH, false);
+      this.composer.setSize(this.viewW, this.viewH);
+      this.invalidate();
+    }
+    return url;
+  }
+
+  /** Proves that the scene produces pixels: renders into a small target without background and counts covered pixels. */
+  private checkRendered(): boolean {
+    const bg = this.scene.background, fv = this.floor.visible;
+    this.scene.background = null;
+    this.floor.visible = false;
+    const rt = new THREE.WebGLRenderTarget(96, 96);
+    const buf = new Uint8Array(96 * 96 * 4);
+    this.renderer.setRenderTarget(rt);
+    this.renderer.setClearColor(0x000000, 0);
+    this.renderer.clear();
+    this.renderer.render(this.scene, this.camera);
+    this.renderer.readRenderTargetPixels(rt, 0, 0, 96, 96, buf);
+    this.renderer.setRenderTarget(null);
+    rt.dispose();
+    this.scene.background = bg;
+    this.floor.visible = fv;
+    let covered = 0;
+    for (let i = 3; i < buf.length; i += 4) if (buf[i] > 0) covered++;
+    return covered > 150;
+  }
+
+  private emit(): void {
+    if (this.disposed) return;
+    const layers = [...this.layers.values()].map((l) => ({ ...l.state }));
+    const landmarkList: LandmarkEntry[] = [];
+    for (const def of this.boot.landmarks) {
+      for (const e of this.entries.values()) {
+        if (e.structure.latin !== def.structureLatin) continue;
+        const key = `${def.id}@${e.id}`;
+        landmarkList.push({ key, latin: def.latin + sideTag(e.structure.side), structureId: e.id, placed: !!this.anchors[key] });
+      }
+    }
+    const depthLevels = this.boot.layers.find((l) => l.id === 'muscles')?.structures.map((s) => s.depthLevel ?? 1) ?? [1];
+    this.onState({
+      ready: this.ready, layers, focus: this.focus, crumbs: this.index.crumbs(this.focus), canBack: this.history.canBack, canForward: this.history.canForward,
+      selectionId: this.selectionId, hiddenCount: this.hidden.size, isolated: this.isolatedIds !== null, zoom: this.zoom, tools: { ...this.tools },
+      maxMuscleDepth: Math.max(1, ...depthLevels),
+      stats: { fps: Math.round(this.fps), trianglesVisible: this.statsCache.tris, drawCalls: this.statsCache.drawCalls, quality: this.quality, frameMs: Math.round(this.frameMs * 10) / 10 },
+      landmarkList, landmarkEditKey: this.landmarkEditKey, notice: this.notice, preload: { ...this.preload },
+    });
+  }
+
+  dismissNotice(): void { this.notice = null; this.emit(); }
+
+  dispose(): void {
+    this.disposed = true;
+    window.clearTimeout(this.historyTimer);
+    this.clearFeedbackTimers();
+    this.renderer.setAnimationLoop(null);
+    const el = this.renderer.domElement;
+    el.removeEventListener('pointerdown', this.onPointerDown);
+    el.removeEventListener('pointerup', this.onPointerUp);
+    el.removeEventListener('pointermove', this.onPointerMove);
+    el.removeEventListener('pointerleave', this.onPointerLeave);
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('mouseup', this.onMouseButtons);
+    this.ro.disconnect();
+    this.labels.dispose();
+    this.controls.dispose();
+    this.composer.dispose();
+    this.maskTarget?.dispose();
+    this.draco.dispose();
+    this.ktx2.dispose();
+    this.envTexture.dispose();
+    this.pmrem.dispose();
+    this.markerGeometry.dispose();
+    this.markerMaterial.dispose();
+    this.depthMaterial.dispose();
+    this.renderer.dispose();
+    el.remove();
+  }
+}

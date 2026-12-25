@@ -1,0 +1,494 @@
+s.id === s.id)) { roots.push({ s, o }); o.traverse((c) => claimed.add(c)); return; }
+      for (const c of [...o.children]) visit(c);
+    };
+    for (const c of [...scene.children]) visit(c);
+    let n = 0;
+    for (const r of roots) {
+      this.makeEntry(rt, r.s, r.o);
+      if (++n % 10 === 0) await nextFrame(); // time-slice so the UI never blocks
+    }
+    for (const s of rt.info.structures) if (s.members && s.members.length > 0 && !this.entries.has(s.id)) this.makeVirtualEntry(rt, s);
+    scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || claimed.has(m)) return;
+      const mat = makeMaterial(m.material, kindOf(rt.info.id, null), m.name || 'unmapped', !!m.geometry.attributes.uv, !!m.geometry.attributes.color, rt.info.modelFolder === 'z-anatomy');
+      m.material = mat; m.castShadow = true; m.receiveShadow = true;
+      rt.unmapped.push(m); rt.unmappedMaterials.push(mat);
+    });
+    this.rebuildMarkers();
+  }
+
+  /** A joint: no mesh of its own, it is shown through the structures it is made of (bones, capsule, ligaments). */
+  private makeVirtualEntry(rt: LayerRuntime, s: Structure): void {
+    const root = new THREE.Group();
+    root.name = 'virtual:' + s.id;
+    root.visible = false;
+    rt.group.add(root);
+    this.entries.set(s.id, {
+      id: s.id, structure: s, layer: rt.info.id, root, meshes: [], materials: [], fade: new Spring(0, this.reduced ? 0.001 : 0.3), glow: new Spring(0, this.reduced ? 0.001 : 0.16),
+      baseLocalPos: new THREE.Vector3(), baseWorldPos: new THREE.Vector3(), baseCenter: new THREE.Vector3(), radius: 0.01, effective: 0, pickable: false,
+    });
+  }
+
+  private makeEntry(rt: LayerRuntime, s: (typeof rt.info.structures)[number], root: THREE.Object3D): void {
+    const meshes: THREE.Mesh[] = [];
+    const materials: THREE.MeshStandardMaterial[] = [];
+    const kind = kindOf(rt.info.id, s);
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = makeMaterial(m.material, kind, s.id, !!m.geometry.attributes.uv, !!m.geometry.attributes.color, rt.info.modelFolder === 'z-anatomy');
+      m.material = mat; m.castShadow = true; m.receiveShadow = true; m.userData.entryId = s.id;
+      meshes.push(m); materials.push(mat);
+    });
+    root.updateWorldMatrix(true, true);
+    const box = new THREE.Box3().setFromObject(root);
+    const center = box.getCenter(new THREE.Vector3());
+    const radius = Math.max(0.002, box.getSize(new THREE.Vector3()).length() / 2);
+    const entry: Entry = {
+      id: s.id, structure: s, layer: rt.info.id, root, meshes, materials, fade: new Spring(0, this.reduced ? 0.001 : 0.3), glow: new Spring(0, this.reduced ? 0.001 : 0.16),
+      baseLocalPos: root.position.clone(), baseWorldPos: root.getWorldPosition(new THREE.Vector3()), baseCenter: center, radius, effective: 0, pickable: false,
+    };
+    root.visible = false;
+    this.entries.set(s.id, entry);
+  }
+
+  /** Adds a lower-detail copy of each mesh (same node names) and switches by camera distance (THREE.LOD). */
+  private attachLod(rt: LayerRuntime, lodScene: THREE.Object3D): void {
+    const lodMeshes = new Map<string, THREE.Mesh>();
+    lodScene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.name) lodMeshes.set(m.name, m); });
+    for (const e of this.entries.values()) {
+      if (e.layer !== rt.info.id) continue;
+      for (const full of [...e.meshes]) {
+        const lm = lodMeshes.get(full.name);
+        const parent = full.parent;
+        if (!lm || !parent || full.userData.lodDone) continue;
+        const lod = new THREE.LOD();
+        lod.name = full.name;
+        lod.position.copy(full.position); lod.quaternion.copy(full.quaternion); lod.scale.copy(full.scale);
+        full.position.set(0, 0, 0); full.quaternion.identity(); full.scale.set(1, 1, 1);
+        const low = new THREE.Mesh(lm.geometry, full.material);
+        low.castShadow = true; low.receiveShadow = true; low.userData.entryId = e.id; low.name = full.name + '.lod1';
+        parent.remove(full);
+        lod.addLevel(full, 0);
+        const far = Math.max(0.6, e.radius * 14);
+        lod.userData.lodFar = far;
+        lod.addLevel(low, far);
+        parent.add(lod);
+        full.userData.lodDone = true;
+        e.meshes.push(low);
+        if (e.root === full) e.root = lod;
+      }
+    }
+    this.applyLodBias();
+    this.invalidate();
+  }
+
+  /** In eco mode the lighter mesh level is used at every distance. */
+  private applyLodBias(): void {
+    for (const e of this.entries.values()) {
+      const lod = e.root as THREE.LOD;
+      if (!lod.isLOD || lod.levels.length < 2) continue;
+      lod.levels[1].distance = this.quality === 'eco' ? 0.0001 : (lod.userData.lodFar as number | undefined) ?? lod.levels[1].distance;
+    }
+    this.invalidate();
+  }
+
+  private countTriangles(root: THREE.Object3D): number {
+    let t = 0;
+    root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const g = m.geometry;
+      t += g.index ? g.index.count / 3 : (g.attributes.position?.count ?? 0) / 3;
+    });
+    return Math.round(t);
+  }
+
+  // ---------------------------------------------------------------- camera, focus, history
+
+  private snapshot(target: FocusTarget, detail: boolean): ViewSnapshot {
+    const p = this.camera.position, t = this.controls.target;
+    return { target, detail, camPos: [p.x, p.y, p.z], camTarget: [t.x, t.y, t.z] };
+  }
+
+  /** The box around what is shown: loaded structures of visible layers (and of the chosen body part). Far-away strays are ignored. */
+  private bodyBox(): THREE.Box3 {
+    const boxes: THREE.Box3[] = [];
+    for (const e of this.entries.values()) {
+      if (e.meshes.length === 0) continue;
+      const L = this.layers.get(e.layer);
+      if (!L || !L.state.visible) continue;
+      if (this.tools.bodyPart && e.structure.bodyPart !== this.tools.bodyPart) continue;
+      boxes.push(new THREE.Box3().setFromObject(e.root));
+    }
+    if (boxes.length === 0) for (const e of this.entries.values()) if (e.meshes.length > 0) boxes.push(new THREE.Box3().setFromObject(e.root));
+    const b = new THREE.Box3();
+    if (boxes.length > 0) {
+      // median centre; boxes whose centre is more than 1.2 m away from it are strays and do not count
+      const cs = boxes.map((x) => x.getCenter(new THREE.Vector3()));
+      const med = (f: (v: THREE.Vector3) => number): number => { const a = cs.map(f).sort((p, q) => p - q); return a[Math.floor(a.length / 2)] ?? 0; };
+      const m = new THREE.Vector3(med((v) => v.x), med((v) => v.y), med((v) => v.z));
+      boxes.forEach((x, i) => { if (cs[i]!.distanceTo(m) < 1.2) b.union(x); });
+    }
+    if (b.isEmpty()) b.setFromObject(this.modelRoot);
+    return b;
+  }
+
+  private boxOfTarget(t: FocusTarget): THREE.Box3 {
+    if (t.kind === 'body') return this.bodyBox();
+    const b = new THREE.Box3();
+    for (const s of this.index.structuresOfTarget(t)) {
+      for (const id of s.members && s.members.length > 0 ? s.members : [s.id]) {
+        const e = this.entries.get(id);
+        if (e && e.meshes.length > 0) { this.tmpBox.setFromObject(e.root); b.union(this.tmpBox); }
+      }
+    }
+    return b.isEmpty() ? this.bodyBox() : b;
+  }
+
+  private focusRadius = 1;
+
+  private fitCameraToBox(box: THREE.Box3, snap: boolean, keepDirection: boolean, factor = 1.12, noZoomOut = false, minDist = 0): void {
+    if (box.isEmpty()) return;
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const r = Math.min(Math.max(sphere.radius, 0.003), 1.4); // never frame more than a body
+    const vHalf = THREE.MathUtils.degToRad(this.camera.fov / 2);
+    const hHalf = Math.atan(Math.tan(vHalf) * this.camera.aspect);
+    let dist = (r / Math.sin(Math.min(vHalf, hHalf))) * factor;
+    if (noZoomOut) dist = Math.min(dist, this.camera.position.distanceTo(this.controls.target));
+    dist = Math.max(dist, minDist);
+    const dir = keepDirection ? this.camera.position.clone().sub(this.controls.target) : new THREE.Vector3(0, 0.12, 1);
+    if (dir.lengthSq() < 1e-8) dir.set(0, 0.12, 1);
+    dir.normalize();
+    const pos = sphere.center.clone().addScaledVector(dir, dist);
+    this.focusRadius = r;
+    if (snap) {
+      this.camera.position.copy(pos);
+      this.controls.target.copy(sphere.center);
+      this.controls.update();
+      this.markMotion();
+    } else {
+      this.flyTo(pos, sphere.center);
+    }
+  }
+
+  private flyTo(pos: THREE.Vector3, target: THREE.Vector3): void {
+    if (this.reduced) { this.snapCamera([pos.x, pos.y, pos.z], [target.x, target.y, target.z]); return; }
+    const c = this.camera.position, t = this.controls.target;
+    this.camPos.snap([c.x, c.y, c.z]);
+    this.camTarget.snap([t.x, t.y, t.z]);
+    this.camPos.setTarget([pos.x, pos.y, pos.z]);
+    this.camTarget.setTarget([target.x, target.y, target.z]);
+    this.flying = true;
+    this.controls.enabled = false;
+    this.invalidate();
+  }
+
+  private cancelFlight(): void {
+    if (!this.flying) return;
+    this.flying = false;
+    this.controls.enabled = true;
+    this.controls.update();
+  }
+
+  private markMotion(): void {
+    this.lastMotion = performance.now();
+    this.labelsDirty = true;
+    const dist = this.camera.position.distanceTo(this.controls.target);
+    const near = Math.max(0.0008, dist * 0.015), far = dist * 30 + 8;
+    if (Math.abs(near - this.camera.near) > near * 0.05 || Math.abs(far - this.camera.far) > far * 0.05) {
+      this.camera.near = near; this.camera.far = far; this.camera.updateProjectionMatrix();
+    }
+    this.invalidate();
+    const z = this.computeZoom(dist);
+    if (z !== this.zoom) { this.zoom = z; this.emit(); }
+  }
+
+  private computeZoom(dist = this.camera.position.distanceTo(this.controls.target)): ZoomLevel {
+    const base = this.focus.kind === 'body' ? 0 : this.focus.kind === 'structure' ? 2 : 1;
+    const closer = dist < this.focusRadius * 0.9 ? 1 : 0;
+    const level = Math.min(3, base + closer + (this.detailRequested ? 1 : 0));
+    return (['body', 'region', 'structure', 'detail'] as const)[level];
+  }
+
+  private scheduleHistoryCamera(): void {
+    window.clearTimeout(this.historyTimer);
+    this.historyTimer = window.setTimeout(() => this.commitHistoryCamera(), 350);
+  }
+
+  private commitHistoryCamera(): void {
+    const cur = this.history.current;
+    if (!cur) return;
+    const p = this.camera.position, t = this.controls.target;
+    cur.camPos = [p.x, p.y, p.z];
+    cur.camTarget = [t.x, t.y, t.z];
+  }
+
+  private selectionMembers = new Set<string>();
+  private quizCam: { pos: [number, number, number]; target: [number, number, number] } | null = null;
+  private quizFramed = '';
+  private preload = { active: false, done: 0, total: 0, label: '' };
+
+  /** Switches a layer on (for example the skeleton when a joint is selected while only the ligaments are shown). */
+  private showLayer(id: LayerId): void {
+    const L = this.layers.get(id);
+    if (L && !L.state.visible && L.state.load !== 'unavailable') this.setLayerVisible(id, true);
+  }
+
+  private focusSet: Set<string> | null = null;
+  private contextSet: Set<string> | null = null;
+
+  private setFocus(t: FocusTarget, o: { record?: boolean; detail?: boolean; keepCamera?: boolean; forceCamera?: boolean; minDist?: number; camera?: { pos: [number, number, number]; target: [number, number, number] } } = {}): void {
+    this.focus = t;
+    const joint = t.kind === 'structure' ? this.index.structures.get(t.id) : undefined;
+    if (joint && this.tools.bodyPart && joint.bodyPart !== this.tools.bodyPart) this.tools = { ...this.tools, bodyPart: null };
+    this.selectionMembers = new Set(joint?.members ?? []);
+    for (const id of this.selectionMembers) { const L = this.index.structures.get(id)?.layer; if (L) this.showLayer(L); }
+    this.detailRequested = !!o.detail;
+    this.selectionId = t.kind === 'structure' ? t.id : null;
+    if (t.kind === 'body') { this.focusSet = null; this.contextSet = null; }
+    else {
+      this.focusSet = new Set(this.index.structuresOfTarget(t).map((s) => s.id));
+      for (const id of this.selectionMembers) this.focusSet.add(id);
+      this.contextSet = null;
+      if (t.kind === 'structure') {
+        const s = this.index.structures.get(t.id);
+        if (s) this.contextSet = new Set(this.index.structuresOfRegion(s.region).map((x) => x.id));
+      }
+    }
+    for (const e of this.entries.values()) e.glow.target = e.id === this.selectionId ? 0.55 : this.selectionMembers.has(e.id) ? 0.4 : e.id === this.hoverId ? 0.25 : 0;
+    this.updateExplodeCenter();
+    this.recompute();
+    if (o.camera) {
+      this.flyTo(new THREE.Vector3(...o.camera.pos), new THREE.Vector3(...o.camera.target));
+      const box = this.boxOfTarget(t);
+      if (!box.isEmpty()) this.focusRadius = Math.max(0.003, box.getBoundingSphere(new THREE.Sphere()).radius);
+    } else if (!o.keepCamera && (this.tools.autoZoom || o.forceCamera)) {
+      const factor = t.kind === 'body' ? 1.1 : t.kind === 'structure' ? (o.detail ? 0.85 : 1.5) : 1.15;
+      this.fitCameraToBox(this.boxOfTarget(t), false, t.kind !== 'body', factor, t.kind === 'structure' && !o.detail && (!o.forceCamera || o.minDist !== undefined), o.minDist ?? 0);
+    }
+    if (o.record !== false) this.history.push(focusKey(t) + (o.detail ? '!' : ''), this.snapshot(t, !!o.detail));
+    this.zoom = this.computeZoom();
+    this.labelsDirty = true;
+    this.emit();
+  }
+
+  focusTarget(t: FocusTarget): void { this.setFocus(t, { forceCamera: true }); }
+  backToBody(): void { this.setFocus({ kind: 'body' }, { forceCamera: true }); }
+  focusDetail(id: string): void { this.setFocus({ kind: 'structure', id }, { detail: true, forceCamera: true }); }
+
+  goBack(): void { const s = this.history.back(); if (s) this.restore(s); }
+  goForward(): void { const s = this.history.forward(); if (s) this.restore(s); }
+  private restore(s: ViewSnapshot): void { this.setFocus(s.target, { record: false, detail: s.detail, camera: { pos: s.camPos, target: s.camTarget } }); }
+
+  private clearSelection(): void {
+    if (this.focus.kind !== 'structure') return;
+    const s = this.index.structures.get(this.focus.id);
+    // Clicking on empty space only drops the selection: the camera stays where it is.
+    this.setFocus(s ? { kind: 'region', id: s.region } : { kind: 'body' }, { keepCamera: true });
+  }
+
+  private clickEntry(e: Entry): void {
+    // A click goes straight to that structure (never to its whole region, which can be far bigger than the view); a second click on it zooms in.
+    if (this.focus.kind === 'structure' && this.focus.id === e.id) { this.setFocus(this.focus, { detail: !this.detailRequested, forceCamera: true }); return; }
+    this.setFocus({ kind: 'structure', id: e.id });
+  }
+
+  // ---------------------------------------------------------------- layers, tools, visibility
+
+  private layerOpacity(id: LayerId): number { return this.layers.get(id)?.state.opacity ?? 1; }
+
+  private targetFor(e: Entry): number {
+    const L = this.layers.get(e.layer);
+    if (!L || !L.state.visible) return 0;
+    const s = e.structure;
+    if (this.hidden.has(e.id)) return 0;
+    if (this.isolatedIds && !this.isolatedIds.has(e.id)) return 0;
+    if (this.tools.bodyPart && s.bodyPart !== this.tools.bodyPart && !this.selectionMembers.has(e.id)) return 0;
+    if (this.tools.difficultyHidesModel && !difficultyAllowed(s.difficulty, this.tools.difficulty)) return 0;
+    if (e.layer === 'muscles' && typeof s.depthLevel === 'number' && s.depthLevel > this.tools.muscleDepth) return 0;
+    if (this.focus.kind === 'body') return 1;
+    if (this.focusSet && this.focusSet.has(e.id)) return 1;
+    if (this.contextSet && this.contextSet.has(e.id)) return 0.62;
+    return 0;
+  }
+
+  /** Recomputes all fade targets and applies the non-animated factors (layer opacity, transparency, x-ray). */
+  private recompute(): void {
+    for (const e of this.entries.values()) e.fade.target = this.targetFor(e);
+    this.applyAll();
+    this.shadowDirty = true;
+    this.labelsDirty = true;
+    this.invalidate();
+  }
+
+  private applyAll(): void {
+    for (const e of this.entries.values()) this.applyEntry(e);
+    for (const L of this.layers.values()) {
+      const show = L.state.visible && this.focus.kind === 'body' && !this.isolatedIds;
+      const op = L.state.opacity * (1 - this.tools.transparency) * (this.tools.xray ? 0.3 : 1);
+      for (const m of L.unmappedMaterials) { m.opacity = op; m.transparent = op < 0.995; m.needsUpdate = true; }
+      for (const m of L.unmapped) m.visible = show && op > 0.01;
+    }
+  }
+
+  private applyEntry(e: Entry): void {
+    const selected = e.id === this.selectionId, hovered = e.id === this.hoverId;
+    let mul = 1 - this.tools.transparency;
+    if (this.tools.xray && !selected && !hovered) mul *= 0.26;
+    const eff = e.fade.value * this.layerOpacity(e.layer) * mul;
+    e.effective = eff;
+    e.pickable = eff > 0.25;
+    e.root.visible = eff > 0.01;
+    const transparent = eff < 0.995;
+    const side = this.tools.clipEnabled ? THREE.DoubleSide : THREE.FrontSide;
+    const fb = this.feedback && this.feedback.id === e.id ? this.feedback.kind : null;
+    for (const m of e.materials) {
+      m.opacity = eff;
+      if (m.wireframe !== this.tools.wireframe) { m.wireframe = this.tools.wireframe; m.needsUpdate = true; }
+      if (m.transparent !== transparent || m.side !== side) { m.transparent = transparent; m.side = side; m.needsUpdate = true; }
+      m.depthWrite = !(transparent && eff < 0.55);
+      if (fb === 'good') m.emissive.setRGB(0.12, 0.8, 0.38); else if (fb === 'bad') m.emissive.setRGB(0.9, 0.14, 0.1); else m.emissive.setRGB(0.12, 0.55, 0.62);
+      m.emissiveIntensity = e.glow.value;
+    }
+  }
+
+  setLayerVisible(id: LayerId, visible: boolean): void {
+    const L = this.layers.get(id);
+    if (!L || L.state.load === 'unavailable') return;
+    L.state.visible = visible;
+    L.group.visible = visible;
+    if (visible && L.state.load === 'idle') void this.ensureLayer(id);
+    this.recompute();
+    this.emit();
+  }
+
+  setLayerOpacity(id: LayerId, opacity: number): void {
+    const L = this.layers.get(id);
+    if (!L) return;
+    L.state.opacity = Math.min(1, Math.max(0, opacity));
+    this.applyAll();
+    this.shadowDirty = true;
+    this.invalidate();
+    this.emit();
+  }
+
+  soloLayer(id: LayerId): void {
+    for (const L of this.layers.values()) if (L.state.load !== 'unavailable') { L.state.visible = L.info.id === id; L.group.visible = L.state.visible; }
+    void this.ensureLayer(id);
+    this.recompute();
+    this.emit();
+  }
+
+  applyPreset(id: PresetId): void {
+    const plan: Record<PresetId, Partial<Record<LayerId, number>>> = {
+      skeleton: { skeleton: 1 },
+      muscles: { skeleton: 0.5, muscles: 1 },
+      neurovascular: { skeleton: 0.35, nerves: 1, vessels: 1 },
+      full: { skeleton: 1, joints: 1, ligaments: 1, muscles: 1, nerves: 1, vessels: 1, organs: 1 },
+    };
+    const p = plan[id];
+    for (const L of this.layers.values()) {
+      if (L.state.load === 'unavailable') continue;
+      const op = p[L.info.id];
+      L.state.visible = op !== undefined;
+      L.group.visible = L.state.visible;
+      if (op !== undefined) { L.state.opacity = op; void this.ensureLayer(L.info.id); }
+    }
+    this.recompute();
+    this.emit();
+  }
+
+  hideStructure(id: string): void { this.hidden.add(id); if (this.selectionId === id) this.clearSelection(); this.recompute(); this.emit(); }
+  isolateStructure(id: string | null): void { this.isolatedIds = id ? new Set([id]) : null; this.recompute(); this.emit(); }
+  showAll(): void { this.hidden.clear(); this.isolatedIds = null; this.recompute(); this.emit(); }
+
+  setTools(patch: Partial<ToolState>): void {
+    const prev = this.tools;
+    this.tools = { ...prev, ...patch };
+    if (patch.labelLayers) this.tools.labelLayers = { ...prev.labelLayers, ...patch.labelLayers };
+    if (patch.explode !== undefined) { this.updateExplodeCenter(); this.explodeSpring.target = this.tools.explode; }
+    if (patch.clipEnabled !== undefined || patch.clipAxis !== undefined || patch.clipPosition !== undefined || patch.clipFlip !== undefined) this.updateClipPlane();
+    if (patch.ambientOcclusion !== undefined || patch.shadows !== undefined) this.applyQuality();
+    if (patch.exposure !== undefined) this.renderer.toneMappingExposure = patch.exposure;
+    if (patch.fov !== undefined) { this.camera.fov = patch.fov; this.camera.updateProjectionMatrix(); }
+    if (patch.autoRotate !== undefined) { this.controls.autoRotate = patch.autoRotate; this.controls.autoRotateSpeed = 1.2; }
+    if (patch.labels === false) this.labels.clear();
+    this.recompute();
+    if (patch.bodyPart !== undefined) this.setFocus({ kind: 'body' }, { record: false, forceCamera: true });
+    this.emit();
+  }
+
+  setTheme(theme: 'dark' | 'light'): void {
+    this.theme = theme;
+    this.scene.background = new THREE.Color(THEME_BG[theme]);
+    (this.floor.material as THREE.ShadowMaterial).opacity = theme === 'dark' ? 0.32 : 0.18;
+    this.invalidate();
+  }
+
+  private updateClipPlane(): void {
+    const t = this.tools;
+    if (!t.clipEnabled) { this.renderer.clippingPlanes = []; return; }
+    const box = this.bodyBox();
+    const axis = new THREE.Vector3(t.clipAxis === 'x' ? 1 : 0, t.clipAxis === 'y' ? 1 : 0, t.clipAxis === 'z' ? 1 : 0);
+    const lo = box.min.dot(axis), hi = box.max.dot(axis);
+    const p = lo + ((t.clipPosition + 1) / 2) * (hi - lo);
+    const normal = axis.clone().multiplyScalar(t.clipFlip ? -1 : 1);
+    this.clipPlane.set(normal, -normal.dot(axis.clone().multiplyScalar(p)));
+    this.renderer.clippingPlanes = [this.clipPlane];
+  }
+
+  private updateExplodeCenter(): void {
+    const c = new THREE.Vector3();
+    let n = 0;
+    for (const e of this.entries.values()) {
+      if (e.meshes.length === 0 || (this.focusSet && !this.focusSet.has(e.id))) continue;
+      c.add(e.baseCenter); n++;
+    }
+    if (n > 0) this.explodeCenter.copy(c.multiplyScalar(1 / n));
+  }
+
+  private applyExplode(): void {
+    const k = this.explodeSpring.value;
+    const wp = new THREE.Vector3(), off = new THREE.Vector3();
+    for (const e of this.entries.values()) {
+      const parent = e.root.parent;
+      if (!parent) continue;
+      off.copy(e.baseCenter).sub(this.explodeCenter).multiplyScalar(k * 0.9);
+      wp.copy(e.baseWorldPos).add(off);
+      e.root.position.copy(parent.worldToLocal(wp));
+    }
+    this.labelsDirty = true;
+  }
+
+  // ---------------------------------------------------------------- quality and rendering
+
+  private useComposer = true;
+
+  /** Pixel ratio of the canvas: crisp for the quality level, but the canvas never gets more pixels than the level needs (window size x ratio is capped). */
+  private pixelRatio(): number {
+    const dpr = window.devicePixelRatio || 1;
+    const want = this.quality === 'high' ? Math.max(1.5, Math.min(dpr * 1.25, 2.5)) : this.quality === 'balanced' ? Math.max(1.25, Math.min(dpr, 1.75)) : this.quality === 'low' ? 1 : 0.7;
+    const budget = this.quality === 'high' ? 6e6 : this.quality === 'balanced' ? 3.5e6 : this.quality === 'low' ? 1.6e6 : 0.9e6;
+    const cap = Math.sqrt(budget / Math.max(1, this.viewW * this.viewH));
+    return Math.max(0.5, Math.min(want, cap));
+  }
+
+  private applyQuality(): void {
+    // Eco renders into a smaller canvas buffer (70 % of the window size, stretched by CSS), caps the frame rate at 30,
+    // switches off shadows and ambient occlusion and always uses the lighter mesh level. The shapes themselves are not changed.
+    const pr = this.pixelRatio();
+    this.renderer.setPixelRatio(pr);
+    this.composer.setPixelRatio(pr);
+    const fancy = this.quality === 'high' || this.quality === 'balanced';
+    this.useComposer = this.tools.ambientOcclusion && fancy;
+    this.gtao.updateGtaoMaterial({ radius: 0.1, samples: this.quality === 'high' ? 16 : 8 });
+    this.keyLight.castShadow = fancy && this.tools.shadows;
+    this.fpsCap = this.quality === 'eco' ? 30 : 0;
+    this.applyLodBias();
+    this.shadowDirty = true;
+    this.resize();
+  }
+
+  setQuality(q: Quality): void { this.quality
