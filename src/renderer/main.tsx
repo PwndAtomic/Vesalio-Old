@@ -8,13 +8,16 @@ import { startUpdates } from './updates';
 import { installGuards } from './guards';
 import { mountExtras } from './extras/extras';
 import { startZoomSettings } from './extras/zoomSettings';
+import { startAppearance } from './extras/appearance';
 import './styles.css';
 import './tools2.css'; // the Tools panel: grouped cards and switches (after every other style sheet)
-import './align.css'; // alignment pass over the whole interface (last)
+import './align.css'; // alignment pass over the whole interface
+import './polish2.css'; // polish pass: shared rules, themes, accessibility (last)
 
 declare const __OSTEO_BUILD__: string | undefined;
 
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
+startAppearance(); // OLED black and compact layout, before the first picture
 installGuards(); // a pinch zooms the 3D window, not the page
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element not found');

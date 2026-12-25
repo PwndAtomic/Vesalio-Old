@@ -27,6 +27,7 @@ import './scripts/ios-patch23.mjs'; // turning: no cursor parallax, no pull back
 import './scripts/ios-patch25.mjs'; // a click on empty space clears the selection
 import './scripts/ios-patch26.mjs'; // phone: zoom in Study mode, closer Study fit, start view of the whole body
 import './scripts/web-patch8.mjs'; // the engine is reachable for the Extra menu (share link, ruler, drawing, layer peeling)
+import './scripts/web-patch10.mjs'; // OLED black and compact layout in Settings
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 

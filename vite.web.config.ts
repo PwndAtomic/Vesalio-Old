@@ -35,6 +35,7 @@ import './scripts/ios-patch26.mjs'; // phone: zoom in Study mode, closer Study f
 import './scripts/web-patch7.mjs'; // computer: faster zoom
 import './scripts/web-patch8.mjs'; // the engine is reachable for the Extra menu
 import './scripts/web-patch9.mjs'; // computer: zoom sliders in Settings
+import './scripts/web-patch10.mjs'; // OLED black and compact layout in Settings
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
