@@ -1,0 +1,49 @@
+name: CT and MRI build
+
+# Makes the labelled CT series and the MRI series of the CT tab (scripts/ct-mri-build.py) from open datasets (TotalSegmentator CT Lite and MRI v3.0.0, both CC BY 4.0),
+# fetching only the needed files from the big zip archives. The result goes into public/ct/ (pictures, label pictures, sets.json) together with build-report.txt,
+# which says what worked and what did not (it is committed also when the script fails). Then the website build is started.
+# Runs when the script or this file changes, and by hand (Actions > CT and MRI build > Run workflow).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/ct-mri-build.py
+      - .github/workflows/ct-mri-build.yml
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: ct-mri-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install
+        run: pip install --no-cache-dir numpy nibabel pillow remotezip requests
+      - name: Build the series
+        continue-on-error: true
+        run: python scripts/ct-mri-build.py
+      - name: Commit the result and the report
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/ct
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git commit -m "CT and MRI series (made by scripts/ct-mri-build.py; see public/ct/build-report.txt)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run web-pages.yml --ref main
