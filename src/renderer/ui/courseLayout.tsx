@@ -1,4 +1,4 @@
-// The layout rules of the Course, for other tabs that show parts in 3D with a panel over the model (used by the nerve maps):
+// The layout rules of the Course, for other tabs that show parts in 3D with a panel over the model (used by the nerve maps and the CT tab):
 // - while the tab is open the body gets the class crs-open (src/renderer/courseDock.css): the left panels are closed and, on the computer, the 3D view shrinks to the free left part of the window;
 // - a button at the top left shows or hides the left dock (class crs-dock);
 // - on the computer the camera is moved so that the shown parts (or the whole body) fit and are centred in that free part. It waits until the viewer's own camera flight is over,
@@ -59,8 +59,8 @@ export function scheduleFit(engine: unknown, ids: string[]): void {
 }
 export const cancelFit = (): void => { fitToken++; };
 
-/** Left panels closed and the 3D view made room for while the tab is open; returns the state of the dock button. */
-export function useCourseLayout(engine: unknown): [boolean, (v: boolean | ((x: boolean) => boolean)) => void] {
+/** Left panels closed and the 3D view made room for while the tab is open; returns the state of the dock button. fitBody: also fit the whole body when the tab opens (the CT tab moves the camera to the slice itself). */
+export function useCourseLayout(engine: unknown, fitBody = true): [boolean, (v: boolean | ((x: boolean) => boolean)) => void] {
   const [dock, setDock] = useState(false);
   useEffect(() => {
     document.body.classList.add('crs-open');
@@ -68,7 +68,7 @@ export function useCourseLayout(engine: unknown): [boolean, (v: boolean | ((x: b
     kick();
     const t1 = window.setTimeout(kick, 120);
     const t2 = window.setTimeout(kick, 340);
-    scheduleFit(engine, []);
+    if (fitBody) scheduleFit(engine, []);
     return () => {
       cancelFit();
       window.clearTimeout(t1); window.clearTimeout(t2);
