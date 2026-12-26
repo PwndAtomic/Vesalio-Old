@@ -2,6 +2,8 @@
 // the data files for it in data-bp/ (layers, structures, regions: the app switches between data/ and data-bp/), names-latin.csv and a coverage report.
 // Latin comes from models/z-anatomy/translations.csv (English;Latin) and data/bodyparts3d-latin-overrides.csv (English;Latin, your own corrections win).
 // Names with no Latin keep their English name and are listed as "untranslated" in the report.
+// Source: BodyParts3D release 4.0, IS-A tree, polygon reduction 99% (isa_BP3D_4.0_obj_99). Parts that the course (public/data-course/en.json) uses but that have no concept in the IS-A table
+// are added anyway when their OBJ file exists (named "Part FJ...", layer organs); course parts without any OBJ file in this set are listed in the report.
 import fs from 'node:fs';
 import path from 'node:path';
 import { difficultyOf, sanitizeNodeName, slug } from './lib/zanatomy.mjs';
@@ -23,7 +25,20 @@ for (const r of rows) {
   cSize.set(r.concept_id, (cSize.get(r.concept_id) ?? 0) + 1);
   (fjC.get(r.element_file_id) ?? fjC.set(r.element_file_id, new Set()).get(r.element_file_id)).add(r.concept_id);
 }
-const has = (f, re) => [...fjC.get(f)].some((c) => re.test(cName.get(c) ?? ''));
+
+// the parts that the course uses (FJ numbers)
+const courseIds = new Set();
+try {
+  const cj = JSON.parse(fs.readFileSync('public/data-course/en.json', 'utf8'));
+  const walk = (x) => {
+    if (typeof x === 'string') { if (/^FJ\d+M?$/.test(x)) courseIds.add(x); }
+    else if (Array.isArray(x)) x.forEach(walk);
+    else if (x && typeof x === 'object') Object.values(x).forEach(walk);
+  };
+  walk(cj.labs);
+} catch { /* no course data: nothing extra is added */ }
+
+const has = (f, re) => [...(fjC.get(f) ?? [])].some((c) => re.test(cName.get(c) ?? ''));
 const layerOf = (f) => {
   if (has(f, /^bone organ$/)) return 'skeleton';
   if (has(f, /cartilage organ|ligament|joint|intervertebral|disk$/)) return 'joints';
@@ -32,7 +47,7 @@ const layerOf = (f) => {
   if (has(f, /artery|\bvein\b|vascular|lymphatic|vessel/)) return 'vessels';
   return 'organs';
 };
-const nameOf = (f) => cName.get([...fjC.get(f)].sort((a, b) => cSize.get(a) - cSize.get(b))[0]) ?? f;
+const nameOf = (f) => (fjC.has(f) ? (cName.get([...fjC.get(f)].sort((a, b) => cSize.get(a) - cSize.get(b))[0]) ?? f) : 'Part ' + f);
 
 // ---- Latin
 const trPath = 'models/z-anatomy/translations.csv';
@@ -99,7 +114,11 @@ function readObj(file) {
   }
   return { pos, idx };
 }
-const files = fs.readdirSync(OBJ).filter((n) => n.endsWith('.obj')).map((n) => n.slice(0, -4)).filter((f) => fjC.has(f));
+const allObj = fs.readdirSync(OBJ).filter((n) => n.endsWith('.obj')).map((n) => n.slice(0, -4));
+const files = allObj.filter((f) => fjC.has(f) || courseIds.has(f));
+const extra = files.filter((f) => !fjC.has(f));
+const noObj = [...courseIds].filter((f) => !allObj.includes(f)).sort();
+say(`Course parts: ${courseIds.size} different FJ numbers; ${extra.length} have no concept in the IS-A table and are added as "Part FJ..."; ${noObj.length} have no OBJ file in this set${noObj.length ? ': ' + noObj.join(', ') : ''}`);
 const parts = [];
 let minZ = Infinity;
 for (const f of files) {
@@ -157,7 +176,7 @@ const DB = 'data-bp';
 fs.mkdirSync(DB, { recursive: true });
 const LAYER_TITLE = { skeleton: 'Systema skeletale', joints: 'Juncturae', muscles: 'Systema musculare', vessels: 'Systema cardiovasculare', nerves: 'Systema nervosum', organs: 'Systemata visceralia' };
 const GENERIC = /^(physical|anatomical|material|cardinal|organ\b|region|segment|solid|nonparenchymatous|cavitated|zone|component|set\b|cluster|body\b|subdivision|cell|head of|systemic|organ with|irregular|long bone)/i;
-const regionName = (f, layer) => { let bn = null, bs = 0; for (const c of fjC.get(f)) { const sz = cSize.get(c), nm = cName.get(c) ?? ''; if (sz >= 6 && sz <= 170 && !GENERIC.test(nm) && sz > bs) { bs = sz; bn = nm; } } return bn ?? LAYER_TITLE[layer]; };
+const regionName = (f, layer) => { let bn = null, bs = 0; for (const c of (fjC.get(f) ?? [])) { const sz = cSize.get(c), nm = cName.get(c) ?? ''; if (sz >= 6 && sz <= 170 && !GENERIC.test(nm) && sz > bs) { bs = sz; bn = nm; } } return bn ?? LAYER_TITLE[layer]; };
 const regions = new Map();
 const usedIds = new Set();
 const byLayer = {};
@@ -191,6 +210,11 @@ fs.writeFileSync(path.join(DB, 'regions.json'), JSON.stringify({ regions: [...re
 fs.writeFileSync(path.join(DB, 'landmarks.json'), JSON.stringify({ landmarks: [] }) + '\n');
 fs.writeFileSync(path.join(DB, 'landmark-anchors.default.json'), '{}\n');
 say(`data-bp: ${layerDefs.length} layers, ${usedIds.size} structures, ${regions.size} regions`);
+
+// which course parts are in the finished model, which are not
+const inModel = new Set(parts.filter((p) => p.node).map((p) => p.f));
+const stillMissing = [...courseIds].filter((f) => !inModel.has(f)).sort();
+say(`Course parts in the model: ${courseIds.size - stillMissing.length} of ${courseIds.size}${stillMissing.length ? '; missing: ' + stillMissing.join(', ') : ''}`);
 
 const csv = ['file;layer;english;latin;found'].concat(parts.map((p) => [p.f, p.layer, p.en, p.la, p.found ? 'yes' : 'no'].join(';')));
 fs.writeFileSync(path.join(OUT, 'names-latin.csv'), csv.join('\n') + '\n');
