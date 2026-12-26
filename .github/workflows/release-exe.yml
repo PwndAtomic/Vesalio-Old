@@ -1,6 +1,7 @@
 name: Release Windows
 
 # Builds the Windows app (installer and portable EXE) from the same build as the website and puts both files in THE release of this version in PwndAtomic/Vesalio (tag v<version>).
+# The installer's update files (latest.yml and the .blockmap) go into the same release: the app uses them when the user clicks "Update now".
 # The APK and the IPA of the same version go into the same release, always.
 # Runs by hand, or together with the other apps through "Build the apps" (change .release/apps.txt).
 # Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases).
@@ -71,7 +72,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Vesalio-windows
-          path: release/*.exe
+          path: |
+            release/*.exe
+            release/latest.yml
+            release/*.blockmap
           if-no-files-found: error
       - name: Put in the release of this version (v<version>)
         shell: bash
@@ -79,5 +83,8 @@ jobs:
           VER=$(node -p "require('./app.config.json').version")
           TAG="v$VER"
           gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null 2>&1 || gh release create "$TAG" --repo PwndAtomic/Vesalio --title "Vesalio $VER" --notes "Vesalio $VER, free 3D human anatomy atlas for study (education only). Windows: Setup and Portable. Android: the .apk. iPhone: the .ipa (unsigned, see the README). Windows may warn about an unknown publisher (the app is not code-signed): More info > Run anyway. Website: https://pwndatomic.github.io/Vesalio/" || gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null
-          gh release upload "$TAG" release/*.exe --repo PwndAtomic/Vesalio --clobber
-          echo "Added the EXE files to https://github.com/PwndAtomic/Vesalio/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+          shopt -s nullglob
+          FILES=(release/*.exe release/latest.yml release/*.blockmap)
+          if [ ! -f release/latest.yml ]; then echo "::warning title=No latest.yml::The installer build did not write latest.yml, so the app cannot update itself from this release."; fi
+          gh release upload "$TAG" "${FILES[@]}" --repo PwndAtomic/Vesalio --clobber
+          echo "Added ${#FILES[@]} Windows files (EXE, latest.yml, blockmap) to https://github.com/PwndAtomic/Vesalio/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
