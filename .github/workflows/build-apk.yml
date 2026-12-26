@@ -3,7 +3,8 @@ name: Build Android APK
 # Same renderer, data and models as the iPhone app (scripts/ios-prepare.mjs, vite.ios.config.ts), wrapped by Capacitor for Android.
 # Runs by hand, or together with the other apps through "Build the apps" (change .release/apps.txt).
 # Result: Vesalio-<version>.apk in THE release of this version in PwndAtomic/Vesalio (tag v<version>). The Windows files and the IPA of the same version go into the same release, always.
-# The artifact "Vesalio-apk" is a debug-signed APK that installs on any Android 7+ device.
+# The APK installs on any Android 7+ device. It is signed with a stable key from the secrets ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD, so a newer APK installs over the older one
+# and the in-app update works (scripts/android/). Without those secrets the runner's own debug key is used and an update only installs after the old app was removed.
 # Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases).
 
 on:
@@ -76,7 +77,29 @@ jobs:
           find android/app/src/main/assets/public -type f \( -name '*.css' -o -name '*.html' -o -name '*.js' \) -print0 | xargs -0 perl -pi -e 's/env\(safe-area-inset-(top|bottom|left|right)(?:\s*,\s*0px)?\)/var(--safe-area-inset-$1, env(safe-area-inset-$1, 0px))/g'
           grep -n 'screenOrientation\|largeHeap' "$M"
 
+      - name: Update plugin and stable signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          APPID=$(node -p "require('./capacitor.config.json').appId")
+          DIR="android/app/src/main/java/$(echo "$APPID" | tr . /)"
+          mkdir -p "$DIR" android/app/src/main/res/xml
+          sed "s/__PACKAGE__/$APPID/g" scripts/android/UpdaterPlugin.java > "$DIR/UpdaterPlugin.java"
+          sed "s/__PACKAGE__/$APPID/g" scripts/android/MainActivity.java > "$DIR/MainActivity.java"
+          cp scripts/android/update_paths.xml android/app/src/main/res/xml/update_paths.xml
+          ls -l "$DIR"
+          if [ -n "$KS_B64" ] && [ -n "$ANDROID_KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > android/app/vesalio-signing.p12
+            export SIGN=1
+          else
+            echo "::warning title=No stable signing key::The secrets ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD are missing. This APK is signed with the key of this runner only, so it can NOT be installed over an older Vesalio APK and the in-app update will fail."
+          fi
+          node scripts/android/patch-android.mjs
+
       - name: Build the APK
+        env:
+          ANDROID_KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
@@ -89,6 +112,15 @@ jobs:
           ls -lh out/Vesalio.apk
           echo "## Android APK" >> "$GITHUB_STEP_SUMMARY"
           echo "Vesalio.apk: $(du -h out/Vesalio.apk | cut -f1)." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show the signing certificate of the APK
+        run: |
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          AS=$(ls "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          if [ -n "$AS" ]; then
+            echo "Signing certificate (it must be the same in every release, or the update cannot be installed):" >> "$GITHUB_STEP_SUMMARY"
+            "$AS" verify --print-certs out/Vesalio.apk | grep -i 'SHA-256' | head -2 | tee -a "$GITHUB_STEP_SUMMARY" || true
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
