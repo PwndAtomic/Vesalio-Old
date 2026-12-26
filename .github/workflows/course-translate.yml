@@ -1,0 +1,56 @@
+name: Course in Dutch
+
+# Fills public/data-course/nl.json with Dutch text for every lab and block that is still English (scripts/translate-course.py, open model Helsinki-NLP/opus-mt-en-nl, runs here, nothing is sent anywhere).
+# What people wrote by hand in nl.json is kept; only what is missing is added. Runs when the script changes and by hand (Actions > Course in Dutch > Run workflow).
+# After that it starts the website build so the Dutch text is on the site (the apps get it with their next build).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/translate-course.py'
+      - '.github/workflows/course-translate.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: course-translate
+  cancel-in-progress: false
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-opus-mt-en-nl
+      - name: Install the translation model runtime (CPU only)
+        run: |
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir transformers sentencepiece sacremoses
+      - name: Translate
+        run: python scripts/translate-course.py
+      - name: Commit the Dutch text
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- public/data-course/nl.json; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git add public/data-course/nl.json
+          git commit -m "Course: Dutch text for every lab and block (machine translation, not yet reviewed)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run web-pages.yml --ref main
+          echo "Dutch course text committed; the website build was started." >> "$GITHUB_STEP_SUMMARY"
