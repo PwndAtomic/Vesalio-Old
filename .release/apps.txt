@@ -1,1 +1,1 @@
-Apps build requested again: APK, EXE (installer and portable) and IPA, all three into the one release v1.7.2
+Apps build requested for 1.7.3: APK, EXE (installer and portable) and IPA into the one release v1.7.3, with the Anatomy Studio, 3D Slicer and TotalSegmentator notices
