@@ -1,4 +1,4 @@
-// Tests for the skeleton import logic (scripts/wikidata-skeleton.mjs): name keys, joints in muscle actions, following "part of" up to a bone, bone parts by name, side pairing. Run with: npm test
+// Tests for the skeleton import logic (scripts/wikidata-skeleton.mjs): name keys, name fields, joints in muscle actions, following "part of" up to a bone, bone parts by name, side pairing. Run with: npm test
 import assert from 'node:assert/strict';
 import { anatKey, jointTokens, actionMatchesJoint, resolveBone, bonePartFallback, collectNamed, pairUp, sameSide } from './wikidata-skeleton.mjs';
 
@@ -15,7 +15,11 @@ test('names: TA98 abbreviations are written out, order and side do not matter', 
 test('bone names: Z-Anatomy style names fit Wikidata labels, (C1) is ignored', () => {
   assert.equal(anatKey('Atlas (C1)'), anatKey('atlas')); assert.equal(anatKey('Vertebra C5'), anatKey('C5 vertebra'));
   assert.equal(anatKey('Fifth metatarsal bone.r'), anatKey('fifth metatarsal bone'));
-  assert.equal(collectNamed({ a: [{ id: '1', latin: 'Nervus x.r', meshName: 'Median nerve.r' }] })[0].mesh, 'Median nerve.r');
+});
+test('name fields: Latin first, then every short name field, but not descriptions, categories or ids', () => {
+  const n = collectNamed({ a: [{ id: '1', latin: 'Nervus x.r', meshName: 'Median nerve.r', dutch: 'Nervus medianus', description: 'long text '.repeat(20), category: 'Nerve', region: 'Arm', dutchSynonyms: ['a b'], origin: 'Somewhere' }] })[0];
+  assert.deepEqual(n.names, ['Nervus x.r', 'Median nerve.r', 'Nervus medianus', 'a b']); assert.deepEqual(n.keys, ['meshName', 'dutch', 'dutchSynonyms']); assert.equal(n.side, 'dexter');
+  assert.deepEqual(collectNamed({ id: 1, latin: 'x' }), []);
 });
 test('joints in a muscle action: every word of the joint name must be there', () => {
   assert.deepEqual(jointTokens('Elbow joint'), ['elbow']); assert.deepEqual(jointTokens('Interphalangeal joints of hand'), ['interphalangeal', 'hand']);
