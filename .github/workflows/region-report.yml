@@ -1,0 +1,35 @@
+name: Region report
+
+# Measures how big each body part is inside each layer file of models/z-anatomy, and how much gzip and brotli would still save on top of the geometry compression.
+# Runs by hand (Actions > Region report > Run workflow) and when the script changes. It changes nothing; the tables are in the run summary and in the artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/region-report.mjs'
+      - 'scripts/lib/region-report-core.mjs'
+      - '.github/workflows/region-report.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Test the measuring code
+        run: node scripts/test-region-report.mjs
+      - name: Measure the models
+        run: node scripts/region-report.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: region-report
+          path: |
+            region-report.md
+            region-report.json
