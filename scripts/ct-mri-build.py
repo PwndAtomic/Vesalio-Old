@@ -5,7 +5,7 @@
     (v1 and v2 of that dataset are CC BY-NC-SA: only v3 is used. Knee: the dataset has no knee labels, so there is no knee series.)
 Only the needed members are fetched from the big zip files with HTTP range requests (remotezip).
 Output in public/ct/: <set>.json, <set>-<window>-NN.webp, <set>-lab-NN.png (grey value = label number, 0 = nothing), sets.json (the list for the app) and build-report.txt (what happened, also when it failed).
-Safety: the names of the labels come ONLY from the dataset itself (file names of the masks or a legend file inside the zip). If no legend can be found, the labelled CT is skipped and the report says which files were found.
+Safety: the names of the labels come ONLY from the dataset itself (file names of the masks, a legend file inside the zip, or the label list on the dataset card). If no legend can be found, the labelled CT is skipped and the report says which files were found.
 The orientation of the CT is checked against the vertebra labels (the level of every slice must match the existing series); if it does not match, the series is skipped.
 """
 import colorsys, io, json, os, re, sys, tempfile, time, traceback
@@ -24,6 +24,7 @@ def say(s=''):
 
 
 HF = 'https://huggingface.co/datasets/YongchengYAO/TotalSegmentator-CT-Lite/resolve/6f14b84ecf8ad7592fd7ad06c57c26d34ee61067/'
+HF_README = 'https://huggingface.co/datasets/YongchengYAO/TotalSegmentator-CT-Lite/raw/main/README.md'
 ZEN = 'https://zenodo.org/records/22688334/files/TotalsegmentatorMRI_dataset_v300.zip?download=1'
 
 
@@ -208,7 +209,17 @@ def build_ct_abdomen():
                 if legend:
                     say(f'CT abdomen: legend read from {m} ({len(legend)} names)'); break
         if not legend:
-            say('CT abdomen: no legend found in Masks.zip; the labelled CT is skipped (names are never guessed). Members: ' + ', '.join(names_all[:15]))
+            # the dataset card (README.md of the dataset) lists the labels: labels_CT = {1: "spleen", ...}
+            try:
+                import requests
+                txt = requests.get(HF_README, timeout=60).text
+                legend = parse_legend(txt[txt.index('labels_CT'):]) if 'labels_CT' in txt else None
+                if legend:
+                    say(f'CT abdomen: legend read from the dataset card ({len(legend)} names)')
+            except Exception as e:
+                say('CT abdomen: dataset card not readable: ' + str(e)[:120])
+        if not legend:
+            say('CT abdomen: no legend found in Masks.zip or on the dataset card; the labelled CT is skipped (names are never guessed). Members: ' + ', '.join(names_all[:15]))
             return None
         seg_names = legend
     else:
@@ -257,7 +268,7 @@ def level_table():
 
 REGIONS = [
     # id, required labels (all), minimum count of the 'any' labels, any labels, number of slices
-    ('mri-abdomen', ['liver', 'kidney_left', 'kidney_right'], ['vertebrae_L1', 'vertebrae_L2', 'vertebrae_L3', 'vertebrae_L4', 'vertebrae_L5'], 5, 24),
+    ('mri-abdomen', [], ['vertebrae_L1', 'vertebrae_L2', 'vertebrae_L3', 'vertebrae_L4', 'vertebrae_L5'], 3, 24),
     ('mri-pelvis', ['hip_left', 'hip_right', 'sacrum'], [], 0, 24),
     ('mri-brain', ['brain'], [], 0, 20),
     ('mri-shoulder', ['humerus_left', 'scapula_left'], [], 0, 20),
@@ -282,28 +293,52 @@ def build_mri(rz, root, cases, seg_files, rid, req, anyl, any_min, n_slices, yta
             good.append((sum(size(c, n) for n in req + anyl), c))
     say(f'{rid}: {len(good)} suitable cases')
     if not good:
+        say(f'{rid}: structure files of the first case: ' + ', '.join(seg_files))
         return None
     good.sort()
-    case = good[len(good) // 2][1]  # the middle one: not the smallest or the biggest scan
+    mid = len(good) // 2
+    order = [good[mid][1]]
+    for k in range(1, len(good)):
+        for j in (mid + k, mid - k):
+            if 0 <= j < len(good):
+                order.append(good[j][1])
+    for case in order[:8]:
+        try:
+            doc = build_mri_case(rz, root, case, seg_files, rid, req, anyl, n_slices, ytab, size)
+        except Exception as e:
+            say(f'{rid}: case {case} not usable ({str(e)[:140]}); trying the next one')
+            continue
+        if doc:
+            return doc
+    say(f'{rid}: none of the tried cases was usable')
+    return None
+
+
+def build_mri_case(rz, root, case, seg_files, rid, req, anyl, n_slices, ytab, size):
     mri, zm = nii(rz, f'{root}/{case}/mri.nii.gz')
     lab = np.zeros(mri.shape, np.uint8)
     names = {}
+    skipped = 0
     for idx, n in enumerate(sorted(seg_files), 1):
         if size(case, n) <= 5000:
             continue
         d, _ = nii(rz, f'{root}/{case}/segmentations/{n}.nii.gz')
         if d.shape != mri.shape:
+            skipped += 1
             continue
         lab[d > 0] = idx
         names[idx] = n
     byname = {n: i for i, n in names.items()}
+    if skipped:
+        say(f'{rid}: case {case}: {skipped} structure files had another size than the scan and were left out')
     if rid == 'mri-abdomen':
-        z0 = extent_z(lab == byname['vertebrae_L5']); z1 = extent_z(lab == byname['vertebrae_L1'])
-        lo, hi = z0[0], z1[1]
+        use = [byname[n] for n in anyl if n in byname]
     else:
         use = [byname[n] for n in req if n in byname]
-        ext = extent_z(np.isin(lab, use))
-        lo, hi = ext
+    ext = extent_z(np.isin(lab, use)) if use else None
+    if not ext or ext[1] - ext[0] < 8:
+        raise RuntimeError('too few slices with the needed structures')
+    lo, hi = ext
     span = hi - lo
     lo, hi = lo + 0.05 * span, hi - 0.05 * span
     ks = sorted({int(round(v)) for v in np.linspace(lo, hi, n_slices)})
