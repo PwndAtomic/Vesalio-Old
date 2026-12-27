@@ -2,6 +2,8 @@
 // The texts of the maps are English and marked "draft" by their authors. Muscles of a nerve come from the links in the MRCS notes.
 // Same rules as the Course: the left panels close while this tab is open (button at the top left to show them), the shown nerve and muscles are fitted and centred in the free part of the window (computer),
 // and the interface follows the language of the app (html lang attribute): Dutch or English (see ui/courseLayout.tsx).
+// NOTE: scripts/global-patch2.mjs also translates this file at build time. It adds the line "const en = ..." after "const ce = engine as unknown as Eng;" unless that exact pair of lines is already there,
+// so the two lines below must stay together in this order and with this spacing, or the build fails with "The symbol en has already been declared".
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Bootstrap, LayerId, Structure } from '../../shared/types';
 import type { ViewerEngine } from '../viewer/engine';
@@ -30,9 +32,9 @@ const LEVEL_EN: Record<string, string> = { root: 'Root', trunk: 'Trunk', divisio
 const norm = (x: string): string => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(dexter|dextra|dextrum|sinister|sinistra|sinistrum|left|right)\b/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function NerveMapTab({ boot, engine, onClose }: { boot: Bootstrap; engine: ViewerEngine; onClose: () => void }) {
+  const ce = engine as unknown as Eng;
   const en = document.documentElement.lang === 'en';
   const T = (nl: string, e: string): string => (en ? e : nl);
-  const ce = engine as unknown as Eng;
   const [maps, setMaps] = useState<Maps | null | 'loading'>('loading');
   const [notes, setNotes] = useState<Note[]>([]);
   const [region, setRegion] = useState('');

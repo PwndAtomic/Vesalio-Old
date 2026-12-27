@@ -1,1 +1,1 @@
-Apps build requested for 1.8.2: APK, EXE (installer and portable) and IPA into the one release v1.8.2: CT and MRI slices linked to the 3D model, names and practice mode on the MRI series, CT tab and nerve maps like the Course, smaller model files
+Apps build requested for 1.8.2 (second build, after fixing the NerveMapTab build error): APK, EXE (installer and portable) and IPA into the one release v1.8.2: CT and MRI slices linked to the 3D model, names and practice mode on the MRI series, CT tab and nerve maps like the Course, smaller model files
