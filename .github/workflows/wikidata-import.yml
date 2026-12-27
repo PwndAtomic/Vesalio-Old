@@ -1,0 +1,40 @@
+name: Wikidata import
+
+# Step 1 of the source strategy: origin, insertion and innervation of muscles from Wikidata (CC0), matched by name to our muscles.
+# By hand (Actions > Wikidata import > Run workflow). The result goes into public/data-wikidata/ (muscles.json and report.md). Nothing in the app reads it yet.
+# Read report.md first: it says how many muscles matched, which names are ambiguous and which were not found.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wikidata-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Read the muscle data of Wikidata
+        run: node scripts/wikidata-import.mjs
+      - name: Show the report
+        run: cat public/data-wikidata/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the result in the repository
+        run: |
+          git config user.name "vesalio-import"
+          git config user.email "import@users.noreply.github.com"
+          git add public/data-wikidata
+          git commit -m "Wikidata: origin, insertion and innervation of muscles" || { echo "nothing new"; exit 0; }
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            echo "push failed, trying again ($i)"
+            sleep 5
+          done
+          exit 1
