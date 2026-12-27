@@ -51,16 +51,22 @@ export function buildLinks(nerves, muscles, nerveQ, muscleQ, innervatesOf, inner
   return { nerveMuscles, muscleNerves };
 }
 
+/** Asks Wikidata. An answer that is cut off (invalid JSON, seen at 128 KB) is asked again; small queries are far less likely to be cut off than one huge one. */
 async function sparql(query) {
   for (let n = 1; n <= 4; n++) {
     try {
       const res = await fetch(ENDPOINT + '?format=json&query=' + encodeURIComponent(query), { headers: { 'User-Agent': UA, Accept: 'application/sparql-results+json' } });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      return (await res.json()).results.bindings;
+      const text = await res.text();
+      let json;
+      try { json = JSON.parse(text); } catch { throw new Error('the answer was cut off after ' + text.length + ' characters'); }
+      await new Promise((r) => setTimeout(r, 250));
+      return json.results.bindings;
     } catch (e) { console.log('query failed (' + e.message + '), try ' + n + ' of 4'); await new Promise((r) => setTimeout(r, 8000 * n)); }
   }
   throw new Error('Wikidata does not answer');
 }
+const chunks = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
 const q = (prop) => `SELECT ?item ?ila ?ien ?t ?tla ?ten WHERE {
   ${IS_NERVE}
   ?item wdt:${prop} ?t .
@@ -68,10 +74,6 @@ const q = (prop) => `SELECT ?item ?ila ?ien ?t ?tla ?ten WHERE {
   OPTIONAL { ?item rdfs:label ?ien FILTER(lang(?ien) = "en") }
   OPTIONAL { ?t rdfs:label ?tla FILTER(lang(?tla) = "la") }
   OPTIONAL { ?t rdfs:label ?ten FILTER(lang(?ten) = "en") }
-}`;
-const qTa = `SELECT ?item ?ta WHERE {
-  ${IS_NERVE}
-  ?item wdt:P3982 ?ta .
 }`;
 const qid = (u) => (u && u.value ? u.value.split('/').pop() : '');
 const val = (b) => (b && b.value) || '';
@@ -91,11 +93,14 @@ async function main() {
     console.log(field + ' (' + prop + '): ' + rows.length + ' statements');
     for (const b of rows) get(qid(b.item), val(b.ila), val(b.ien))[field].push({ q: qid(b.t), la: val(b.tla), en: val(b.ten) });
   }
-  // TA98 Latin terms (P3982) of the nerve items found above: another name to match on
-  const taRows = await sparql(qTa);
-  let taUsed = 0;
-  for (const b of taRows) { const it = items.get(qid(b.item)); if (it && val(b.ta)) { it.ta.push(val(b.ta)); taUsed++; } }
-  console.log('nerve items with statements: ' + items.size + '; TA98 Latin terms (P3982): ' + taRows.length + ' rows, ' + taUsed + ' on items with statements');
+  // TA98 Latin terms (P3982) of the nerve items found above: another name to match on. Asked for the items we have, 100 at a time.
+  let taRows = 0, taUsed = 0;
+  for (const chunk of chunks([...items.keys()], 100)) {
+    const rows = await sparql(`SELECT ?item ?ta WHERE { VALUES ?item { ${chunk.map((x) => 'wd:' + x).join(' ')} } ?item wdt:P3982 ?ta }`);
+    taRows += rows.length;
+    for (const b of rows) { const it = items.get(qid(b.item)); if (it && val(b.ta)) { it.ta.push(val(b.ta)); taUsed++; } }
+  }
+  console.log('nerve items with statements: ' + items.size + '; TA98 Latin terms (P3982): ' + taRows + ' rows, ' + taUsed + ' used');
 
   const index = new Map();
   for (const [id, it] of items) for (const n of [it.la, it.en, ...it.ta]) { const k = nerveKey(n); if (!k) continue; if (!index.has(k)) index.set(k, new Set()); index.get(k).add(id); }
@@ -145,4 +150,4 @@ async function main() {
   console.log(report);
 }
 
-if (process.argv[1] && process.argv[1].endsWith('wikidata-nerves.mjs')) main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1] && path.basename(process.argv[1]) === 'wikidata-nerves.mjs') main().catch((e) => { console.error(e); process.exit(1); });

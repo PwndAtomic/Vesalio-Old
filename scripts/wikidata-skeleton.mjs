@@ -52,14 +52,17 @@ export function pairUp(aIds, bIds, side) {
 
 const roleOf = (set) => (set.has('origin') && set.has('insertion') ? 'both' : set.has('origin') ? 'origin' : 'insertion');
 
+/** Asks Wikidata. An answer that is cut off (invalid JSON, seen at 128 KB) is asked again; small queries are far less likely to be cut off than one huge one. */
 async function sparql(query) {
   for (let n = 1; n <= 4; n++) {
     try {
       const res = await fetch(ENDPOINT + '?format=json&query=' + encodeURIComponent(query), { headers: { 'User-Agent': UA, Accept: 'application/sparql-results+json' } });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const rows = (await res.json()).results.bindings;
+      const text = await res.text();
+      let json;
+      try { json = JSON.parse(text); } catch { throw new Error('the answer was cut off after ' + text.length + ' characters'); }
       await new Promise((r) => setTimeout(r, 250));
-      return rows;
+      return json.results.bindings;
     } catch (e) { console.log('query failed (' + e.message + '), try ' + n + ' of 4'); await new Promise((r) => setTimeout(r, 8000 * n)); }
   }
   throw new Error('Wikidata does not answer');
@@ -90,7 +93,10 @@ async function main() {
     console.log(`ligaments ${field} (${prop}): ${rows.length} statements`);
     for (const b of rows) { const it = get(qid(b.item)); if (val(b.ila) && !it.la) it.la = val(b.ila); if (val(b.ien) && !it.en) it.en = val(b.ien); it[field].push(qid(b.t)); }
   }
-  for (const b of await sparql(`SELECT ?item ?ta WHERE { ${IS_LIGAMENT} ?item wdt:P3982 ?ta . }`)) { const it = items.get(qid(b.item)); if (it) it.ta.push(val(b.ta)); }
+  // TA98 Latin terms of those ligament items, asked 100 items at a time
+  for (const chunk of chunks([...items.keys()], 100)) {
+    for (const b of await sparql(`SELECT ?item ?ta WHERE { VALUES ?item { ${chunk.map((x) => 'wd:' + x).join(' ')} } ?item wdt:P3982 ?ta }`)) { const it = items.get(qid(b.item)); if (it) it.ta.push(val(b.ta)); }
+  }
   console.log('ligament items with connects/part-of statements: ' + items.size);
 
   // 2. match our ligaments to those items
