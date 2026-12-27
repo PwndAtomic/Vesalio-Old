@@ -5,7 +5,7 @@
 //   muscle -> bones: the origin (P3490) and insertion (P3491) found by the muscle import (public/data-wikidata/muscles.json), resolved to bones in the same way.
 //   muscle -> joint: only when Wikidata's own muscle action names the joint ("extension of the elbow joint", P3310). Nothing is guessed from where a muscle attaches.
 //   joint -> bones: not imported; the model already knows the bones of each joint (data/joint-bones.json, Structure.members).
-// Names are matched like the other imports (order-free key, TA98 Latin term P3982 with lig./art. abbreviations), on our Latin name AND every other short name field of the record (English model name, English name, Dutch name, synonyms); the report says which fields exist.
+// Names are matched like the other imports (order-free key, TA98 Latin term P3982 with lig./art. abbreviations), on our Latin name AND the name fields of the record (English model name, Dutch name, synonyms, which hold the English names); the report says which fields exist.
 // Left stays with left, right with right; a midline structure fits both.
 // Runs in GitHub Actions after the muscle and nerve import. Writes public/data-wikidata/skeleton.json and report-skeleton.md.
 import fs from 'node:fs';
@@ -22,8 +22,17 @@ const DROP = new Set(['bone', 'bones']);
 /** Order-free name key: abbreviations of the TA98 terms are written out, tags like (VI) or (C1) and side words and .l/.r are removed. */
 export const anatKey = (x) => norm(String(x || '').replace(/\s*\(\s*[ivx]+\s*\)\s*/gi, ' ').replace(/\s*\(\s*[a-z]\d+\s*\)\s*/gi, ' ')).split(' ').filter(Boolean).map((w) => ABBR[w] ?? w).filter((w) => !DROP.has(w)).sort().join(' ');
 
-const NOT_A_NAME = /^(id|side|layer|region|category|verification|status|kind|type|color|colour)$|desc|source|licen|mnemonic|clinical|course|innerv|blood|origin|insertion|action|note|url|file|path|hash|model|articulat|member|attach/i;
-/** Every {id, latin, names, keys, side} in a data file. `names` is the Latin name plus every other short text field of the record that can be a name (English model name, English name, Dutch name, synonyms), so that Wikidata's English labels have something to match; `keys` says which fields they came from. */
+// Only fields that hold a name. (Quiz fields such as difficulty or bodyPart must never count as names: "pelvis" would then link every pelvic bone.)
+const NAME_FIELDS = /^(meshName|english\w*|name|dutch|dutchSynonyms|synonyms|aliases)$/i;
+/** Model names come with the side glued on ("Anterior_cells_of_ethmoid_boner") or as an id ("virtual:acromioclavicular-joint.dexter"); this turns them into plain words. */
+export function cleanName(t, side) {
+  const glued = String(t).includes('_');
+  let x = String(t).replace(/^virtual:/i, '').replace(/[_-]+/g, ' ').trim();
+  if (glued && side === 'dexter' && /[a-z]r$/.test(x)) x = x.slice(0, -1);
+  else if (glued && side === 'sinister' && /[a-z]l$/.test(x)) x = x.slice(0, -1);
+  return x;
+}
+/** Every {id, latin, names, keys, side} in a data file. `names` is the Latin name plus the name fields of the record (cleaned English model name, Dutch name, synonyms, which include the English names), so that Wikidata's English labels have something to match; `keys` says which fields they came from. */
 export function collectNamed(node, out = []) {
   if (Array.isArray(node)) { for (const n of node) collectNamed(n, out); return out; }
   if (node && typeof node === 'object') {
@@ -31,9 +40,12 @@ export function collectNamed(node, out = []) {
       const side = node.side === 'dexter' || node.side === 'sinister' || node.side === 'midline' ? node.side : /\.r$/i.test(node.latin) ? 'dexter' : /\.l$/i.test(node.latin) ? 'sinister' : 'midline';
       const names = [node.latin], keys = [];
       for (const [k, v] of Object.entries(node)) {
-        if (k === 'latin' || NOT_A_NAME.test(k)) continue;
+        if (k === 'latin' || !NAME_FIELDS.test(k)) continue;
         const list = typeof v === 'string' ? [v] : Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : [];
-        for (const t of list) if (t.length >= 2 && t.length <= 80 && !/\n/.test(t)) { names.push(t); if (!keys.includes(k)) keys.push(k); }
+        for (const raw of list) {
+          const t = k === 'meshName' ? cleanName(raw, side) : raw;
+          if (t.length >= 2 && t.length <= 80 && !/\n/.test(t)) { names.push(t); if (!keys.includes(k)) keys.push(k); }
+        }
       }
       out.push({ id: node.id, latin: node.latin, names, keys, side });
     }
@@ -169,6 +181,9 @@ async function main() {
       for (const id of jointIdx.get(k) ?? []) { if (!jointByQ.has(q)) jointByQ.set(q, []); if (!jointByQ.get(q).includes(id)) jointByQ.get(q).push(id); }
     }
   }
+  // a Wikidata item that fits more than 6 of our structures is a general term ("pelvis", "hand"), not one bone or joint
+  let genericSkipped = 0;
+  for (const m of [boneByQ, jointByQ]) for (const [q, ids] of [...m]) if (ids.length > 6) { m.delete(q); genericSkipped++; }
 
   // 5. the links
   const ligBones = new Map(), ligJoints = new Map(), muscleBones = new Map(), muscleJoints = new Map();
@@ -223,7 +238,7 @@ async function main() {
     '# Wikidata import: skeleton', '', `Retrieved: ${doc.retrieved}. Source: Wikidata, CC0 1.0. Properties: P2789 connects with, P361 part of, P3490 origin, P3491 insertion, P3310 muscle action, P3982 TA98 Latin term.`, '',
     `- Our bones: ${bones.length}, ligaments: ${ligaments.length}, joints: ${joints.length} (left and right count separately)`,
     `- Ligaments matched to a Wikidata ligament item: ${ligQ.size} of ${ligaments.length} (name fits several items, not used: ${ambLig}; no match, each name once: ${missLig.size})`,
-    `- Bones that Wikidata items resolve to: ${new Set([...boneByQ.values()].flat()).size} of ${bones.length}; bone parts resolved from their name ("... of talus"): ${fallbackUsed}`,
+    `- Bones that Wikidata items resolve to: ${new Set([...boneByQ.values()].flat()).size} of ${bones.length}; bone parts resolved from their name ("... of talus"): ${fallbackUsed}; general terms skipped (fit more than 6 of our structures): ${genericSkipped}`,
     `- Ligament-bone links: ${sum(ligamentBones)} (ligaments with a bone: ${n(ligamentBones)}; bones with a ligament: ${n(doc.boneLigaments)})`,
     `- Ligament-joint links: ${sum(ligamentJoints)} (ligaments with a joint: ${n(ligamentJoints)}; joints with a ligament: ${n(doc.jointLigaments)})`,
     `- Muscle-bone links: ${Object.values(muscleBonesObj).reduce((s, a) => s + a.length, 0)} (muscles with a bone: ${n(muscleBonesObj)}; bones with a muscle: ${n(boneMusclesObj)})`,
