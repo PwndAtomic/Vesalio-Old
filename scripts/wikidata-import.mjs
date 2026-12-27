@@ -1,6 +1,7 @@
-// Wikidata import (step 1 of the source strategy): origin, insertion and innervation of muscles, taken from Wikidata (CC0) and matched to OUR muscles by their Latin or English name.
+// Wikidata import (step 1 of the source strategy): origin, insertion, innervation, arterial supply and action of muscles, taken from Wikidata (CC0) and matched to OUR muscles by their Latin or English name.
 // Runs in GitHub Actions (workflow "Wikidata import"), because it needs the internet. Writes public/data-wikidata/muscles.json and report.md.
-// Wikidata properties used (checked on wikidata.org): P3490 muscle origin, P3491 muscle insertion, P3189 innervated by, P3190 innervates.
+// Wikidata properties used (each one checked on wikidata.org): P3490 muscle origin, P3491 muscle insertion, P3189 innervated by, P3190 innervates, P2286 arterial supply, P3310 muscle action.
+// (P2329 is NOT the muscle function: it is "antagonist muscle".)
 // Every entry carries its own licence metadata (source, license, commercialUse, ...) and verified:false: nothing here has been checked by an expert.
 // Matching is by name only. When a name fits several Wikidata items, the item is used only if exactly one of them has no left/right in its label (the muscle itself, not its sided copies); otherwise it is NOT used (see the report), so a wrong match is never shown.
 import fs from 'node:fs';
@@ -9,7 +10,8 @@ import path from 'node:path';
 const OUT = 'public/data-wikidata';
 const UA = 'Vesalio-import/1.0 (https://github.com/PwndAtomic/Vesalio; education only)';
 const ENDPOINT = 'https://query.wikidata.org/sparql';
-const PROPS = { origin: 'P3490', insertion: 'P3491', innervatedBy: 'P3189' };
+const FIELDS = ['origin', 'insertion', 'innervatedBy', 'arterialSupply', 'action'];
+const PROPS = { origin: 'P3490', insertion: 'P3491', innervatedBy: 'P3189', arterialSupply: 'P2286', action: 'P3310' };
 const REVERSE = { innervates: 'P3190' }; // nerve -> muscle: turned around into innervatedBy
 const META = { source: 'Wikidata', license: 'CC0-1.0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', commercialUse: true, modificationAllowed: true, attributionRequired: false, verified: false };
 
@@ -63,8 +65,8 @@ async function main() {
   if (!mine.length) throw new Error('no muscles with "id" and "latin" found in data/muscles.json');
 
   // per Wikidata item: names and statements
-  const items = new Map(); // qid -> { la, en, origin:[], insertion:[], innervatedBy:[] }
-  const get = (id, la, en) => { let it = items.get(id); if (!it) items.set(id, (it = { la: '', en: '', origin: [], insertion: [], innervatedBy: [] })); if (la && !it.la) it.la = la; if (en && !it.en) it.en = en; return it; };
+  const items = new Map(); // qid -> { la, en, origin:[], insertion:[], innervatedBy:[], arterialSupply:[], action:[] }
+  const get = (id, la, en) => { let it = items.get(id); if (!it) items.set(id, (it = { la: '', en: '', origin: [], insertion: [], innervatedBy: [], arterialSupply: [], action: [] })); if (la && !it.la) it.la = la; if (en && !it.en) it.en = en; return it; };
   const target = (b) => ({ q: qid(b.t), la: val(b.tla), en: val(b.ten) });
   for (const [field, prop] of Object.entries(PROPS)) {
     const rows = await sparql(q(prop));
@@ -86,7 +88,7 @@ async function main() {
   const amb = new Set(), miss = new Set();
   const SIDED = /\b(left|right|sinister|sinistra|sinistrum|dexter|dextra|dextrum)\b/i;
   const isSided = (it) => SIDED.test(it.la) || SIDED.test(it.en);
-  const stmts = (id) => { const it = items.get(id); return it.origin.length + it.insertion.length + it.innervatedBy.length; };
+  const stmts = (id) => { const it = items.get(id); return FIELDS.reduce((n, f) => n + it[f].length, 0); };
   for (const m of mine) {
     const nl = norm(m.latin);
     if (NOT_WHOLE.test(nl) || NOT_WHOLE.test(norm(m.english))) { notWhole++; continue; }
@@ -100,16 +102,17 @@ async function main() {
     if (pick.length > 1) { ambiguous++; amb.add(m.latin + ' -> ' + pick.map((i) => i + ' "' + (items.get(i).en || items.get(i).la) + '" (' + stmts(i) + ')').join(', ')); continue; }
     const id = pick[0], it = items.get(id);
     const dedupe = (a) => { const s = new Set(); return a.filter((x) => (s.has(x.q) ? false : s.add(x.q))); };
-    entries[m.id] = { wikidata: id, origin: dedupe(it.origin), insertion: dedupe(it.insertion), innervatedBy: dedupe(it.innervatedBy), ...META };
+    entries[m.id] = { wikidata: id, ...Object.fromEntries(FIELDS.map((f) => [f, dedupe(it[f])])), ...META };
     matched++;
   }
   fs.mkdirSync(OUT, { recursive: true });
   const doc = { schema: 1, retrieved: new Date().toISOString().slice(0, 10), ...META, note: 'Matched by name only; verified:false means nobody has checked it.', entries };
   fs.writeFileSync(path.join(OUT, 'muscles.json'), JSON.stringify(doc));
-  const withData = Object.values(entries).filter((e) => e.origin.length || e.insertion.length || e.innervatedBy.length).length;
+  const withData = Object.values(entries).filter((e) => FIELDS.some((f) => e[f].length)).length;
+  const perField = FIELDS.map((f) => `${f} ${Object.values(entries).filter((e) => e[f].length).length}`).join(', ');
   const report = [
-    '# Wikidata import', '', `Retrieved: ${doc.retrieved}. Source: Wikidata, CC0 1.0. Properties: P3490 origin, P3491 insertion, P3189 innervated by, P3190 innervates.`, '',
-    `- Our muscles: ${mine.length}`, `- Matched to exactly one Wikidata item: ${matched} (of which with at least one statement: ${withData})`, `- Of those, name matched several items, exactly one without left/right in its label (used): ${resolved}`, `- Name matches several items and none or more than one is side-free (not used): ${ambiguous}`, `- Not a whole muscle (fascia, bursa, tendon, sheath, part, belly, head; not matched): ${notWhole}`, `- No match: ${none}`, '',
+    '# Wikidata import', '', `Retrieved: ${doc.retrieved}. Source: Wikidata, CC0 1.0. Properties: P3490 origin, P3491 insertion, P3189 innervated by, P3190 innervates, P2286 arterial supply, P3310 muscle action.`, '',
+    `- Our muscles: ${mine.length}`, `- Matched to exactly one Wikidata item: ${matched} (of which with at least one statement: ${withData})`, `- Entries that have a value, per field: ${perField}`, `- Of those, name matched several items, exactly one without left/right in its label (used): ${resolved}`, `- Name matches several items and none or more than one is side-free (not used): ${ambiguous}`, `- Not a whole muscle (fascia, bursa, tendon, sheath, part, belly, head; not matched): ${notWhole}`, `- No match: ${none}`, '',
     '## Ambiguous (first 60)', ...[...amb].slice(0, 60).map((x) => '- ' + x), '', '## No match (first 80)', ...[...miss].slice(0, 80).map((x) => '- ' + x), '',
   ].join('\n');
   fs.writeFileSync(path.join(OUT, 'report.md'), report);

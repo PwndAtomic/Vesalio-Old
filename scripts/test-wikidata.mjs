@@ -13,7 +13,7 @@ const W = await import(pathToFileURL(path.join(out, 'wikidata.mjs')).href);
 let passed = 0;
 const test = async (name, fn) => { try { await fn(); passed++; console.log('ok   ' + name); } catch (e) { console.error('FAIL ' + name + '\n' + e.stack); process.exitCode = 1; } };
 const ref = (q, la = '', en = '') => ({ q, la, en });
-const entry = (o = {}) => ({ wikidata: 'Q526403', license: 'CC0-1.0', origin: [ref('Q1', '', 'lateral epicondyle')], insertion: [], innervatedBy: [], ...o });
+const entry = (o = {}) => ({ wikidata: 'Q526403', license: 'CC0-1.0', origin: [ref('Q1', '', 'lateral epicondyle')], insertion: [], innervatedBy: [], arterialSupply: [], action: [], ...o });
 const pack = (entries, o = {}) => ({ license: 'CC0-1.0', retrieved: '2026-12-27', entries, ...o });
 
 await test('badge says exactly what the source is', () => {
@@ -38,6 +38,15 @@ await test('empty fields are hidden and duplicates are merged', () => {
   const e = W.validatePack(pack({ a: entry({ origin: [ref('Q1', 'A'), ref('Q1', 'A'), ref('Q2', 'B')], insertion: [], innervatedBy: [ref('Q3', '', 'nerve')] }) })).entries.a;
   const v = W.visibleFields(e); assert.deepEqual(v.map((x) => x.field), ['origin', 'innervatedBy']); assert.equal(v[0].refs.length, 2);
   assert.deepEqual(W.visibleFields(W.validatePack(pack({ b: entry({ origin: [] }) })).entries.b), []);
+});
+await test('all five fields are read, shown in a fixed order, and older files without the new fields still work', () => {
+  const full = W.validatePack(pack({ a: entry({ action: [ref('Q5', '', 'extension of the elbow joint')], arterialSupply: [ref('Q4', '', 'deep brachial artery')], innervatedBy: [ref('Q3', '', 'radial nerve')], insertion: [ref('Q2', 'Olecranon')] }) })).entries.a;
+  assert.deepEqual(W.visibleFields(full).map((x) => x.field), ['origin', 'insertion', 'innervatedBy', 'arterialSupply', 'action']);
+  assert.deepEqual(W.WD_FIELDS, ['origin', 'insertion', 'innervatedBy', 'arterialSupply', 'action']);
+  const old = W.validatePack({ license: 'CC0-1.0', entries: { x: { wikidata: 'Q1', license: 'CC0-1.0', origin: [ref('Q9', '', 'a')], insertion: [], innervatedBy: [] } } }).entries.x;
+  assert.deepEqual(old.action, []); assert.deepEqual(W.visibleFields(old).map((x) => x.field), ['origin']);
+  for (const f of W.WD_FIELDS) { assert.ok(W.WD_TEXT.nl[f], 'nl ' + f); assert.ok(W.WD_TEXT.en[f], 'en ' + f); }
+  assert.equal(W.WD_TEXT.nl.action, 'Functie'); assert.equal(W.WD_TEXT.nl.arterialSupply, 'Arteriële bloedvoorziening');
 });
 await test('setting: on by default, off when stored as 0, storage errors do not break it', () => {
   const mem = (v) => ({ getItem: () => v }); assert.equal(W.readEnabled(mem(null)), true); assert.equal(W.readEnabled(mem('1')), true); assert.equal(W.readEnabled(mem('0')), false);
@@ -69,8 +78,8 @@ if (fs.existsSync(file)) {
       const known = new Set(); const walk = (n) => { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (typeof n.id === 'string') known.add(n.id); Object.values(n).forEach((v) => { if (v && typeof v === 'object') walk(v); }); } };
       walk(JSON.parse(fs.readFileSync('data/muscles.json', 'utf8')));
       const missing = Object.keys(p.entries).filter((id) => !known.has(id)); assert.equal(missing.length, 0, 'unknown ids: ' + missing.slice(0, 5).join(', '));
-      const per = { origin: 0, insertion: 0, innervatedBy: 0 }; for (const e of Object.values(p.entries)) for (const f of Object.keys(per)) if (e[f].length) per[f]++;
-      console.log('     fields filled (of ' + Object.keys(p.entries).length + ' entries): origin ' + per.origin + ', insertion ' + per.insertion + ', innervation ' + per.innervatedBy);
+      const per = Object.fromEntries(W.WD_FIELDS.map((f) => [f, 0])); for (const e of Object.values(p.entries)) for (const f of W.WD_FIELDS) if (e[f].length) per[f]++;
+      console.log('     fields filled (of ' + Object.keys(p.entries).length + ' entries): ' + W.WD_FIELDS.map((f) => f + ' ' + per[f]).join(', '));
     });
   }
 }
