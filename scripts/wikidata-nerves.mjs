@@ -3,7 +3,8 @@
 // It also builds the two-way links between nerves and muscles: which muscles a nerve innervates, and which nerve innervates a muscle (same side only).
 // Not available in Wikidata, so NOT imported (and never filled in from memory): nerve roots, sensory innervation, course and clinical relevance.
 // Runs in GitHub Actions after the muscle import (it reads public/data-wikidata/muscles.json). Writes public/data-wikidata/nerves.json and report-nerves.md.
-// Properties checked on wikidata.org: P3261, P3262, P3190 (Wikidata:WikiProject Medicine/Properties), P361 part of and P3982 TA98 Latin term (abbreviated, e.g. "n. medianus"). Nerve items are found as instances/subclasses of nerve (Q9620).
+// Properties checked on wikidata.org: P3261, P3262, P3190 (Wikidata:WikiProject Medicine/Properties), P361 part of and P3982 TA98 Latin term (abbreviated, e.g. "n. medianus").
+// Nerve items are found as instance OR subclass of nerve (Q9620): the median nerve, for example, is an instance of "class of anatomical entity" and a subclass of nerve.
 // Note: in Wikidata "anatomical branch of" (P3261) names the main stem(s) a nerve is formed from (for the median nerve: its lateral and medial root), not the plexus; "part of" (P361) is where a plexus would show up.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +17,7 @@ const FIELDS = ['branchOf', 'branches', 'partOf', 'innervates'];
 const PROPS = { branchOf: 'P3261', branches: 'P3262', partOf: 'P361', innervates: 'P3190' };
 const META = { source: 'Wikidata', license: 'CC0-1.0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', commercialUse: true, modificationAllowed: true, attributionRequired: false, verified: false };
 const NERVE_LIKE = /^\(?\s*(nervus|nervi|ramus|rami|radix|radices|plexus|ganglion|ganglia|truncus|fasciculus nervi)\b/i;
+const IS_NERVE = '?item (wdt:P31|wdt:P279)/wdt:P279* wd:Q9620 .'; // instance of nerve, subclass of nerve, or a subclass of any subclass of nerve
 
 const ABBR = { n: 'nervus', nn: 'nervi', r: 'ramus', rr: 'rami' };
 const DROP = new Set(['nervus', 'nervi', 'nerve', 'nerves']);
@@ -60,7 +62,7 @@ async function sparql(query) {
   throw new Error('Wikidata does not answer');
 }
 const q = (prop) => `SELECT ?item ?ila ?ien ?t ?tla ?ten WHERE {
-  ?item wdt:P31/wdt:P279* wd:Q9620 .
+  ${IS_NERVE}
   ?item wdt:${prop} ?t .
   OPTIONAL { ?item rdfs:label ?ila FILTER(lang(?ila) = "la") }
   OPTIONAL { ?item rdfs:label ?ien FILTER(lang(?ien) = "en") }
@@ -68,7 +70,7 @@ const q = (prop) => `SELECT ?item ?ila ?ien ?t ?tla ?ten WHERE {
   OPTIONAL { ?t rdfs:label ?ten FILTER(lang(?ten) = "en") }
 }`;
 const qTa = `SELECT ?item ?ta WHERE {
-  ?item wdt:P31/wdt:P279* wd:Q9620 .
+  ${IS_NERVE}
   ?item wdt:P3982 ?ta .
 }`;
 const qid = (u) => (u && u.value ? u.value.split('/').pop() : '');
@@ -93,7 +95,7 @@ async function main() {
   const taRows = await sparql(qTa);
   let taUsed = 0;
   for (const b of taRows) { const it = items.get(qid(b.item)); if (it && val(b.ta)) { it.ta.push(val(b.ta)); taUsed++; } }
-  console.log('TA98 Latin terms (P3982): ' + taRows.length + ' rows, ' + taUsed + ' on items with statements');
+  console.log('nerve items with statements: ' + items.size + '; TA98 Latin terms (P3982): ' + taRows.length + ' rows, ' + taUsed + ' on items with statements');
 
   const index = new Map();
   for (const [id, it] of items) for (const n of [it.la, it.en, ...it.ta]) { const k = nerveKey(n); if (!k) continue; if (!index.has(k)) index.set(k, new Set()); index.get(k).add(id); }
@@ -133,8 +135,9 @@ async function main() {
   const perField = [...FIELDS, 'muscles'].map((f) => `${f} ${Object.values(entries).filter((e) => e[f].length).length}`).join(', ');
   const report = [
     '# Wikidata import: nerves', '', `Retrieved: ${doc.retrieved}. Source: Wikidata, CC0 1.0. Properties: P3261 anatomical branch of, P3262 has anatomical branch, P361 part of, P3190 innervates; names also from P3982 TA98 Latin term.`, '',
-    `- Structures in the nerve layer: ${nerves.length} (of which with a nerve-like name: Nervus, Ramus, Radix, Plexus, Ganglion, Truncus: ${nerveLike}; the rest is brain, eye and ear structures)`,
-    `- Matched to exactly one Wikidata item: ${matched} (nerve-like names: ${matchedLike} of ${nerveLike})`, `- Entries that have a value, per field: ${perField}`, `- Name matches several items (not used): ${ambiguous}`, `- No match: ${none} (nerve-like: ${missNerve.size}, other: ${missOther.size})`,
+    `- Nerve items in Wikidata with at least one of these statements: ${items.size}`,
+    `- Structures in the nerve layer: ${nerves.length} (of which with a nerve-like name: Nervus, Ramus, Radix, Plexus, Ganglion, Truncus: ${nerveLike}; the rest is brain, eye and ear structures). Left and right count separately; the lists below show each name once.`,
+    `- Matched to exactly one Wikidata item: ${matched} (nerve-like names: ${matchedLike} of ${nerveLike})`, `- Entries that have a value, per field: ${perField}`, `- Name matches several items (not used): ${ambiguous}`, `- No match: ${none} (nerve-like names: ${missNerve.size}, other: ${missOther.size}; each name once)`,
     `- Nerve-muscle links (same side): ${Object.values(nerveMuscles).reduce((n, a) => n + a.length, 0)}; nerves with at least one muscle: ${Object.keys(nerveMuscles).length}; muscles with at least one nerve: ${Object.keys(muscleNerves).length}`, '',
     '## Ambiguous (first 60)', ...[...amb].slice(0, 60).map((x) => '- ' + x), '', '## No match, nerve-like names (first 120)', ...[...missNerve].slice(0, 120).map((x) => '- ' + x), '', '## No match, other (first 40)', ...[...missOther].slice(0, 40).map((x) => '- ' + x), '',
   ].join('\n');
