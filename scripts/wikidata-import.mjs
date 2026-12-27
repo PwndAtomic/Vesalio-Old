@@ -2,7 +2,7 @@
 // Runs in GitHub Actions (workflow "Wikidata import"), because it needs the internet. Writes public/data-wikidata/muscles.json and report.md.
 // Wikidata properties used (checked on wikidata.org): P3490 muscle origin, P3491 muscle insertion, P3189 innervated by, P3190 innervates.
 // Every entry carries its own licence metadata (source, license, commercialUse, ...) and verified:false: nothing here has been checked by an expert.
-// Matching is by name only. When a name fits several Wikidata items, the item is used only if exactly one of them carries statements; otherwise it is NOT used (see the report), so a wrong match is never shown.
+// Matching is by name only. When a name fits several Wikidata items, the item is used only if exactly one of them has no left/right in its label (the muscle itself, not its sided copies); otherwise it is NOT used (see the report), so a wrong match is never shown.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -84,6 +84,8 @@ async function main() {
   const entries = {};
   let matched = 0, ambiguous = 0, none = 0, notWhole = 0, resolved = 0;
   const amb = new Set(), miss = new Set();
+  const SIDED = /\b(left|right|sinister|sinistra|sinistrum|dexter|dextra|dextrum)\b/i;
+  const isSided = (it) => SIDED.test(it.la) || SIDED.test(it.en);
   const stmts = (id) => { const it = items.get(id); return it.origin.length + it.insertion.length + it.innervatedBy.length; };
   for (const m of mine) {
     const nl = norm(m.latin);
@@ -92,10 +94,10 @@ async function main() {
     const hit = new Set();
     for (const k of keys) for (const id of index.get(k) || []) hit.add(id);
     if (hit.size === 0) { none++; miss.add(m.latin); continue; }
-    // several items with the same name (e.g. the muscle and its left/right instances): use the one that carries the statements, only if exactly one does
+    // several items with the same name: Wikidata has the muscle itself plus separate left and right items; use the one whose label has no left/right, only if exactly one does
     let pick = [...hit];
-    if (pick.length > 1) { const withData = pick.filter((i) => stmts(i) > 0); if (withData.length === 1) { pick = withData; resolved++; } }
-    if (pick.length > 1) { ambiguous++; amb.add(m.latin + ' -> ' + pick.map((i) => i + ' (' + stmts(i) + ')').join(', ')); continue; }
+    if (pick.length > 1) { const generic = pick.filter((i) => !isSided(items.get(i))); if (generic.length === 1) { pick = generic; resolved++; } }
+    if (pick.length > 1) { ambiguous++; amb.add(m.latin + ' -> ' + pick.map((i) => i + ' "' + (items.get(i).en || items.get(i).la) + '" (' + stmts(i) + ')').join(', ')); continue; }
     const id = pick[0], it = items.get(id);
     const dedupe = (a) => { const s = new Set(); return a.filter((x) => (s.has(x.q) ? false : s.add(x.q))); };
     entries[m.id] = { wikidata: id, origin: dedupe(it.origin), insertion: dedupe(it.insertion), innervatedBy: dedupe(it.innervatedBy), ...META };
@@ -107,7 +109,7 @@ async function main() {
   const withData = Object.values(entries).filter((e) => e.origin.length || e.insertion.length || e.innervatedBy.length).length;
   const report = [
     '# Wikidata import', '', `Retrieved: ${doc.retrieved}. Source: Wikidata, CC0 1.0. Properties: P3490 origin, P3491 insertion, P3189 innervated by, P3190 innervates.`, '',
-    `- Our muscles: ${mine.length}`, `- Matched to exactly one Wikidata item: ${matched} (of which with at least one statement: ${withData})`, `- Of those, name matched several items and exactly one carries statements (used): ${resolved}`, `- Name matches more than one item with statements (not used): ${ambiguous}`, `- Not a whole muscle (fascia, bursa, tendon, sheath, part, belly, head; not matched): ${notWhole}`, `- No match: ${none}`, '',
+    `- Our muscles: ${mine.length}`, `- Matched to exactly one Wikidata item: ${matched} (of which with at least one statement: ${withData})`, `- Of those, name matched several items, exactly one without left/right in its label (used): ${resolved}`, `- Name matches several items and none or more than one is side-free (not used): ${ambiguous}`, `- Not a whole muscle (fascia, bursa, tendon, sheath, part, belly, head; not matched): ${notWhole}`, `- No match: ${none}`, '',
     '## Ambiguous (first 60)', ...[...amb].slice(0, 60).map((x) => '- ' + x), '', '## No match (first 80)', ...[...miss].slice(0, 80).map((x) => '- ' + x), '',
   ].join('\n');
   fs.writeFileSync(path.join(OUT, 'report.md'), report);
