@@ -3,6 +3,13 @@
 import fs from 'node:fs';
 
 const termsFile = process.argv[2] ?? 'data-check/terms.txt';
+if (!fs.existsSync(termsFile)) {
+  // no list yet: say what to do instead of stopping with a stack trace
+  const msg = `The list of terms was not found (${termsFile}). Add a text file with one Latin term per line at that path, then run "Check Latin names" again.`;
+  console.log(msg);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Name check\n' + msg + '\n');
+  process.exit(0);
+}
 const norm = (s) => String(s).toLowerCase().replace(/\.(l|r)$/i, '').replace(/[()\[\]]/g, '').replace(/[.,;:]/g, ' ').replace(/\s+/g, ' ').trim();
 const KEYS = new Set(['latin', 'synonyms', 'english', 'name', 'names', 'label', 'term', 'text']);
 

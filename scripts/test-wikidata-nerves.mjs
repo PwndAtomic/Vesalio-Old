@@ -11,6 +11,13 @@ test('nerve names: Latin and English forms of the same nerve share a key only wh
   assert.notEqual(nerveKey('Nervus radialis'), nerveKey('Nervus ulnaris'));
   assert.equal(nerveKey('Nervus'), '');
 });
+test('nerve names: TA98 abbreviations and Roman numerals in brackets', () => {
+  assert.equal(nerveKey('Nervus abducens (VI)'), nerveKey('n. abducens'));
+  assert.equal(nerveKey('Nervus facialis (VII)'), 'facialis');
+  assert.equal(nerveKey('Ramus profundus nervi ulnaris'), nerveKey('r. profundus n. ulnaris'));
+  assert.equal(nerveKey('Rami digitales dorsales nervi radialis'), nerveKey('rr. digitales dorsales n. radialis'));
+  assert.notEqual(nerveKey('Nervus facialis (VII)'), nerveKey('Nervus glossopharyngeus (IX)'));
+});
 test('structures: side comes from the data, or from the .l/.r ending', () => {
   const list = collectSided({ a: [{ id: '1', latin: 'Nervus x.r' }, { id: '2', latin: 'Nervus x.l' }, { id: '3', latin: 'Nervus y' }, { id: '4', latin: 'Nervus z.l', side: 'dexter' }, { id: 5, latin: 'bad' }] });
   assert.deepEqual(list.map((x) => x.side), ['dexter', 'sinister', 'midline', 'dexter']);

@@ -3,7 +3,8 @@
 // It also builds the two-way links between nerves and muscles: which muscles a nerve innervates, and which nerve innervates a muscle (same side only).
 // Not available in Wikidata, so NOT imported (and never filled in from memory): nerve roots, sensory innervation, course and clinical relevance.
 // Runs in GitHub Actions after the muscle import (it reads public/data-wikidata/muscles.json). Writes public/data-wikidata/nerves.json and report-nerves.md.
-// Properties checked on wikidata.org: P3261, P3262, P3190 (Wikidata:WikiProject Medicine/Properties) and P361 part of. Nerve items are found as instances/subclasses of nerve (Q9620).
+// Properties checked on wikidata.org: P3261, P3262, P3190 (Wikidata:WikiProject Medicine/Properties), P361 part of and P3982 TA98 Latin term (abbreviated, e.g. "n. medianus"). Nerve items are found as instances/subclasses of nerve (Q9620).
+// Note: in Wikidata "anatomical branch of" (P3261) names the main stem(s) a nerve is formed from (for the median nerve: its lateral and medial root), not the plexus; "part of" (P361) is where a plexus would show up.
 import fs from 'node:fs';
 import path from 'node:path';
 import { norm } from './wikidata-import.mjs';
@@ -14,9 +15,12 @@ const ENDPOINT = 'https://query.wikidata.org/sparql';
 const FIELDS = ['branchOf', 'branches', 'partOf', 'innervates'];
 const PROPS = { branchOf: 'P3261', branches: 'P3262', partOf: 'P361', innervates: 'P3190' };
 const META = { source: 'Wikidata', license: 'CC0-1.0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', commercialUse: true, modificationAllowed: true, attributionRequired: false, verified: false };
+const NERVE_LIKE = /^\(?\s*(nervus|nervi|ramus|rami|radix|radices|plexus|ganglion|ganglia|truncus|fasciculus nervi)\b/i;
 
-/** Order-free name key for nerves: "nervus medianus" and "median nerve" lose the word nervus/nerve; side words and suffixes are removed by norm(). */
-export const nerveKey = (x) => norm(x).replace(/\b(nervus|nervi|nerve|nerves|n)\b/g, ' ').split(' ').filter(Boolean).sort().join(' ');
+const ABBR = { n: 'nervus', nn: 'nervi', r: 'ramus', rr: 'rami' };
+const DROP = new Set(['nervus', 'nervi', 'nerve', 'nerves']);
+/** Order-free name key for nerves: "Nervus abducens (VI)", "n. abducens" (TA98 form) and "abducens nerve" lose the word nervus/nerve, the Roman numeral in brackets and the n./r. abbreviations; side words and .l/.r are removed by norm(). */
+export const nerveKey = (x) => norm(String(x || '').replace(/\s*\(\s*[ivx]+\s*\)\s*/gi, ' ')).split(' ').filter(Boolean).map((w) => ABBR[w] ?? w).filter((w) => !DROP.has(w)).sort().join(' ');
 
 export function collectSided(node, out = []) {
   if (Array.isArray(node)) { for (const n of node) collectSided(n, out); return out; }
@@ -63,6 +67,10 @@ const q = (prop) => `SELECT ?item ?ila ?ien ?t ?tla ?ten WHERE {
   OPTIONAL { ?t rdfs:label ?tla FILTER(lang(?tla) = "la") }
   OPTIONAL { ?t rdfs:label ?ten FILTER(lang(?ten) = "en") }
 }`;
+const qTa = `SELECT ?item ?ta WHERE {
+  ?item wdt:P31/wdt:P279* wd:Q9620 .
+  ?item wdt:P3982 ?ta .
+}`;
 const qid = (u) => (u && u.value ? u.value.split('/').pop() : '');
 const val = (b) => (b && b.value) || '';
 
@@ -75,25 +83,32 @@ async function main() {
   if (!nerves.length) throw new Error('no nerves with "id" and "latin" found in data/nerves.json');
 
   const items = new Map();
-  const get = (id, la, en) => { let it = items.get(id); if (!it) items.set(id, (it = { la: '', en: '', branchOf: [], branches: [], partOf: [], innervates: [] })); if (la && !it.la) it.la = la; if (en && !it.en) it.en = en; return it; };
+  const get = (id, la, en) => { let it = items.get(id); if (!it) items.set(id, (it = { la: '', en: '', ta: [], branchOf: [], branches: [], partOf: [], innervates: [] })); if (la && !it.la) it.la = la; if (en && !it.en) it.en = en; return it; };
   for (const [field, prop] of Object.entries(PROPS)) {
     const rows = await sparql(q(prop));
     console.log(field + ' (' + prop + '): ' + rows.length + ' statements');
     for (const b of rows) get(qid(b.item), val(b.ila), val(b.ien))[field].push({ q: qid(b.t), la: val(b.tla), en: val(b.ten) });
   }
+  // TA98 Latin terms (P3982) of the nerve items found above: another name to match on
+  const taRows = await sparql(qTa);
+  let taUsed = 0;
+  for (const b of taRows) { const it = items.get(qid(b.item)); if (it && val(b.ta)) { it.ta.push(val(b.ta)); taUsed++; } }
+  console.log('TA98 Latin terms (P3982): ' + taRows.length + ' rows, ' + taUsed + ' on items with statements');
 
   const index = new Map();
-  for (const [id, it] of items) for (const n of [it.la, it.en]) { const k = nerveKey(n); if (!k) continue; if (!index.has(k)) index.set(k, new Set()); index.get(k).add(id); }
+  for (const [id, it] of items) for (const n of [it.la, it.en, ...it.ta]) { const k = nerveKey(n); if (!k) continue; if (!index.has(k)) index.set(k, new Set()); index.get(k).add(id); }
   const SIDED = /\b(left|right|sinister|sinistra|sinistrum|dexter|dextra|dextrum)\b/i;
   const isSided = (it) => SIDED.test(it.la) || SIDED.test(it.en);
   const dedupe = (a) => { const s = new Set(); return a.filter((x) => (s.has(x.q) ? false : s.add(x.q))); };
 
-  const entries = {}, nerveQ = {}, miss = new Set(), amb = new Set();
-  let ambiguous = 0, none = 0;
+  const entries = {}, nerveQ = {}, missNerve = new Set(), missOther = new Set(), amb = new Set();
+  let ambiguous = 0, none = 0, nerveLike = 0;
   for (const n of nerves) {
+    const like = NERVE_LIKE.test(n.latin);
+    if (like) nerveLike++;
     const k = nerveKey(n.latin), k2 = nerveKey(n.english);
     const hit = new Set([...(index.get(k) ?? []), ...(k2 ? index.get(k2) ?? [] : [])]);
-    if (hit.size === 0) { none++; miss.add(n.latin); continue; }
+    if (hit.size === 0) { none++; (like ? missNerve : missOther).add(n.latin); continue; }
     let pick = [...hit];
     if (pick.length > 1) { const generic = pick.filter((i) => !isSided(items.get(i))); if (generic.length === 1) pick = generic; }
     if (pick.length > 1) { ambiguous++; amb.add(n.latin + ' -> ' + pick.join(', ')); continue; }
@@ -114,12 +129,14 @@ async function main() {
   const doc = { schema: 1, retrieved: new Date().toISOString().slice(0, 10), ...META, note: 'Matched by name only; verified:false means nobody has checked it. No nerve roots, sensory areas, course or clinical notes: Wikidata does not have them.', entries, muscleNerves };
   fs.writeFileSync(path.join(OUT, 'nerves.json'), JSON.stringify(doc));
   const matched = Object.keys(entries).length;
+  const matchedLike = nerves.filter((n) => entries[n.id] && NERVE_LIKE.test(n.latin)).length;
   const perField = [...FIELDS, 'muscles'].map((f) => `${f} ${Object.values(entries).filter((e) => e[f].length).length}`).join(', ');
   const report = [
-    '# Wikidata import: nerves', '', `Retrieved: ${doc.retrieved}. Source: Wikidata, CC0 1.0. Properties: P3261 anatomical branch of, P3262 has anatomical branch, P361 part of, P3190 innervates.`, '',
-    `- Our nerves: ${nerves.length}`, `- Matched to exactly one Wikidata item: ${matched}`, `- Entries that have a value, per field: ${perField}`, `- Name matches several items (not used): ${ambiguous}`, `- No match: ${none}`,
+    '# Wikidata import: nerves', '', `Retrieved: ${doc.retrieved}. Source: Wikidata, CC0 1.0. Properties: P3261 anatomical branch of, P3262 has anatomical branch, P361 part of, P3190 innervates; names also from P3982 TA98 Latin term.`, '',
+    `- Structures in the nerve layer: ${nerves.length} (of which with a nerve-like name: Nervus, Ramus, Radix, Plexus, Ganglion, Truncus: ${nerveLike}; the rest is brain, eye and ear structures)`,
+    `- Matched to exactly one Wikidata item: ${matched} (nerve-like names: ${matchedLike} of ${nerveLike})`, `- Entries that have a value, per field: ${perField}`, `- Name matches several items (not used): ${ambiguous}`, `- No match: ${none} (nerve-like: ${missNerve.size}, other: ${missOther.size})`,
     `- Nerve-muscle links (same side): ${Object.values(nerveMuscles).reduce((n, a) => n + a.length, 0)}; nerves with at least one muscle: ${Object.keys(nerveMuscles).length}; muscles with at least one nerve: ${Object.keys(muscleNerves).length}`, '',
-    '## Ambiguous (first 60)', ...[...amb].slice(0, 60).map((x) => '- ' + x), '', '## No match (first 100)', ...[...miss].slice(0, 100).map((x) => '- ' + x), '',
+    '## Ambiguous (first 60)', ...[...amb].slice(0, 60).map((x) => '- ' + x), '', '## No match, nerve-like names (first 120)', ...[...missNerve].slice(0, 120).map((x) => '- ' + x), '', '## No match, other (first 40)', ...[...missOther].slice(0, 40).map((x) => '- ' + x), '',
   ].join('\n');
   fs.writeFileSync(path.join(OUT, 'report-nerves.md'), report);
   console.log(report);
