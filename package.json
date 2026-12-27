@@ -19,6 +19,7 @@
     "build": "node scripts/web-prepare.mjs",
     "start": "node scripts/web-prepare.mjs && electron .",
     "dist": "node scripts/generate-icon.mjs && node scripts/generate-legal.mjs && node scripts/web-prepare.mjs && electron-builder --win nsis portable --x64 --config electron-builder.config.cjs --publish never",
+    "test": "node scripts/test-logic.mjs",
     "test-logic": "node scripts/test-logic.mjs",
     "fetch-licenses": "node scripts/fetch-licenses.mjs",
     "generate-legal": "node scripts/generate-legal.mjs",
