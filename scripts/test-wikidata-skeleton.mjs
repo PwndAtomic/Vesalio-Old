@@ -1,0 +1,34 @@
+// Tests for the skeleton import logic (scripts/wikidata-skeleton.mjs): name keys, joints in muscle actions, following "part of" up to a bone, side pairing. Run with: npm test
+import assert from 'node:assert/strict';
+import { anatKey, jointTokens, actionMatchesJoint, resolveBone, pairUp, sameSide } from './wikidata-skeleton.mjs';
+
+let passed = 0;
+const test = (name, fn) => { try { fn(); passed++; console.log('ok   ' + name); } catch (e) { console.error('FAIL ' + name + '\n' + e.stack); process.exitCode = 1; } };
+
+test('names: TA98 abbreviations are written out, order and side do not matter', () => {
+  assert.equal(anatKey('Ligamentum cruciatum anterius.l'), anatKey('lig. cruciatum anterius'));
+  assert.equal(anatKey('Articulatio genus'), anatKey('art. genus'));
+  assert.equal(anatKey('Processus styloideus'), anatKey('proc. styloideus'));
+  assert.notEqual(anatKey('Ligamentum cruciatum anterius'), anatKey('Ligamentum cruciatum posterius'));
+  assert.equal(anatKey('Femur'), anatKey('femur bone'));
+});
+test('joints in a muscle action: every word of the joint name must be there', () => {
+  assert.deepEqual(jointTokens('Elbow joint'), ['elbow']); assert.deepEqual(jointTokens('Interphalangeal joints of hand'), ['interphalangeal', 'hand']);
+  assert.equal(actionMatchesJoint('extension of the elbow joint', 'Elbow joint'), true);
+  assert.equal(actionMatchesJoint('flexion of the wrist', 'Elbow joint'), false);
+  assert.equal(actionMatchesJoint('flexion of interphalangeal joint of finger', 'Interphalangeal joints of hand'), false);
+  assert.equal(actionMatchesJoint('anything', 'Joint'), false);
+});
+test('a bone part is followed upwards through "part of" to one of our bones, at most three steps', () => {
+  const partOf = new Map([['Qcondyle', ['Qfemur']], ['Qfacet', ['Qcondyle']], ['Q1', ['Q2']], ['Q2', ['Q3']], ['Q3', ['Q4']], ['Q4', ['Qfemur']]]);
+  const boneByQ = new Map([['Qfemur', ['b.femur.r', 'b.femur.l']], ['Qdirect', ['b.x']]]);
+  assert.deepEqual(resolveBone('Qdirect', partOf, boneByQ), ['b.x']); assert.deepEqual(resolveBone('Qcondyle', partOf, boneByQ), ['b.femur.r', 'b.femur.l']);
+  assert.deepEqual(resolveBone('Qfacet', partOf, boneByQ), ['b.femur.r', 'b.femur.l']); assert.deepEqual(resolveBone('Q1', partOf, boneByQ), []); assert.deepEqual(resolveBone('Qnone', partOf, boneByQ), []);
+});
+test('sides: left with left, right with right, a midline structure fits both', () => {
+  assert.equal(sameSide('dexter', 'sinister'), false); assert.equal(sameSide('midline', 'sinister'), true); assert.equal(sameSide('dexter', 'dexter'), true);
+  const side = new Map([['l.r', 'dexter'], ['l.l', 'sinister'], ['b.r', 'dexter'], ['b.l', 'sinister'], ['b.mid', 'midline']]);
+  assert.deepEqual(pairUp(['l.r', 'l.l'], ['b.r', 'b.l'], side), [['l.r', 'b.r'], ['l.l', 'b.l']]);
+  assert.deepEqual(pairUp(['l.r'], ['b.mid', 'b.l'], side), [['l.r', 'b.mid']]);
+});
+console.log(passed + ' skeleton tests passed');
