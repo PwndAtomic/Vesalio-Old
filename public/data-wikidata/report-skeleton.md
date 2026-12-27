@@ -39,9 +39,9 @@ Retrieved: 2026-12-27. Source: Wikidata, CC0 1.0. Properties: P2789 connects wit
 - abduction at the wrist joint
 - dorsiflexion of the ankle joint
 - flexion of the wrist joint
+- laterally rotation of the hip joint
 - extension of the hip joint
 - abducting of the hip joint
-- laterally rotation of the hip joint
 - medially rotating the hip joint
 - flexion of the knee joint
 - medial rotation of the tibia at the knee joint
