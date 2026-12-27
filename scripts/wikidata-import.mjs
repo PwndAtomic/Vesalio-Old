@@ -2,7 +2,7 @@
 // Runs in GitHub Actions (workflow "Wikidata import"), because it needs the internet. Writes public/data-wikidata/muscles.json and report.md.
 // Wikidata properties used (checked on wikidata.org): P3490 muscle origin, P3491 muscle insertion, P3189 innervated by, P3190 innervates.
 // Every entry carries its own licence metadata (source, license, commercialUse, ...) and verified:false: nothing here has been checked by an expert.
-// Matching is by name only. A name that matches more than one Wikidata item is NOT used (see the report), so a wrong match is never shown.
+// Matching is by name only. When a name fits several Wikidata items, the item is used only if exactly one of them carries statements; otherwise it is NOT used (see the report), so a wrong match is never shown.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -16,6 +16,11 @@ const META = { source: 'Wikidata', license: 'CC0-1.0', licenseUrl: 'https://crea
 export const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/\.(l|r)$/i, '').replace(/\b(dexter|dextra|dextrum|sinister|sinistra|sinistrum|left|right|of the|of)\b/g, ' ')
   .replace(/^(musculus|m)\s+/, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** Order-free key: "abductor brevis pollicis" and "abductor pollicis brevis muscle" get the same key. */
+export const key = (x) => norm(x).replace(/\b(muscle|muscles)\b/g, ' ').split(' ').filter(Boolean).sort().join(' ');
+// not a whole muscle: fasciae, bursae, tendons, sheaths, septa, laminae and parts/bellies/heads (these are not matched to a whole-muscle item)
+export const NOT_WHOLE = /^(fascia|bursa|vagina|septum|lamina|tendo|retinaculum|aponeurosis|ligamentum|pars|venter|caput|membrana|trochlea|arcus|tela|galea)\b/;
 
 /** All {id, latin, name?} objects anywhere in a data file (the shape of our data files is not assumed). */
 export function collect(node, out = []) {
@@ -61,31 +66,37 @@ async function main() {
   const items = new Map(); // qid -> { la, en, origin:[], insertion:[], innervatedBy:[] }
   const get = (id, la, en) => { let it = items.get(id); if (!it) items.set(id, (it = { la: '', en: '', origin: [], insertion: [], innervatedBy: [] })); if (la && !it.la) it.la = la; if (en && !it.en) it.en = en; return it; };
   const target = (b) => ({ q: qid(b.t), la: val(b.tla), en: val(b.ten) });
-  for (const [key, prop] of Object.entries(PROPS)) {
+  for (const [field, prop] of Object.entries(PROPS)) {
     const rows = await sparql(q(prop));
-    console.log(key + ' (' + prop + '): ' + rows.length + ' statements');
-    for (const b of rows) get(qid(b.item), val(b.ila), val(b.ien))[key].push(target(b));
+    console.log(field + ' (' + prop + '): ' + rows.length + ' statements');
+    for (const b of rows) get(qid(b.item), val(b.ila), val(b.ien))[field].push(target(b));
   }
-  for (const [key, prop] of Object.entries(REVERSE)) {
+  for (const [field, prop] of Object.entries(REVERSE)) {
     const rows = await sparql(q(prop)); // ?item innervates ?t  => ?t is innervated by ?item
-    console.log(key + ' (' + prop + '): ' + rows.length + ' statements');
+    console.log(field + ' (' + prop + '): ' + rows.length + ' statements');
     for (const b of rows) get(qid(b.t), val(b.tla), val(b.ten)).innervatedBy.push({ q: qid(b.item), la: val(b.ila), en: val(b.ien) });
   }
 
-  // name index: normalised name -> set of items (Latin and English labels)
+  // name index: order-free name key -> set of items (Latin and English labels)
   const index = new Map();
-  for (const [id, it] of items) for (const n of [it.la, it.en]) { const k = norm(n); if (!k) continue; if (!index.has(k)) index.set(k, new Set()); index.get(k).add(id); }
+  for (const [id, it] of items) for (const n of [it.la, it.en]) { const k = key(n); if (!k) continue; if (!index.has(k)) index.set(k, new Set()); index.get(k).add(id); }
 
   const entries = {};
-  let matched = 0, ambiguous = 0, none = 0;
-  const amb = [], miss = [];
+  let matched = 0, ambiguous = 0, none = 0, notWhole = 0, resolved = 0;
+  const amb = new Set(), miss = new Set();
+  const stmts = (id) => { const it = items.get(id); return it.origin.length + it.insertion.length + it.innervatedBy.length; };
   for (const m of mine) {
-    const keys = [norm(m.latin), norm(m.english)].filter(Boolean);
+    const nl = norm(m.latin);
+    if (NOT_WHOLE.test(nl) || NOT_WHOLE.test(norm(m.english))) { notWhole++; continue; }
+    const keys = [key(m.latin), key(m.english)].filter(Boolean);
     const hit = new Set();
     for (const k of keys) for (const id of index.get(k) || []) hit.add(id);
-    if (hit.size === 0) { none++; if (miss.length < 40) miss.push(m.latin); continue; }
-    if (hit.size > 1) { ambiguous++; if (amb.length < 40) amb.push(m.latin + ' -> ' + [...hit].join(', ')); continue; }
-    const id = [...hit][0], it = items.get(id);
+    if (hit.size === 0) { none++; miss.add(m.latin); continue; }
+    // several items with the same name (e.g. the muscle and its left/right instances): use the one that carries the statements, only if exactly one does
+    let pick = [...hit];
+    if (pick.length > 1) { const withData = pick.filter((i) => stmts(i) > 0); if (withData.length === 1) { pick = withData; resolved++; } }
+    if (pick.length > 1) { ambiguous++; amb.add(m.latin + ' -> ' + pick.map((i) => i + ' (' + stmts(i) + ')').join(', ')); continue; }
+    const id = pick[0], it = items.get(id);
     const dedupe = (a) => { const s = new Set(); return a.filter((x) => (s.has(x.q) ? false : s.add(x.q))); };
     entries[m.id] = { wikidata: id, origin: dedupe(it.origin), insertion: dedupe(it.insertion), innervatedBy: dedupe(it.innervatedBy), ...META };
     matched++;
@@ -96,8 +107,8 @@ async function main() {
   const withData = Object.values(entries).filter((e) => e.origin.length || e.insertion.length || e.innervatedBy.length).length;
   const report = [
     '# Wikidata import', '', `Retrieved: ${doc.retrieved}. Source: Wikidata, CC0 1.0. Properties: P3490 origin, P3491 insertion, P3189 innervated by, P3190 innervates.`, '',
-    `- Our muscles: ${mine.length}`, `- Matched to exactly one Wikidata item: ${matched} (of which with at least one statement: ${withData})`, `- Name matches more than one item (not used): ${ambiguous}`, `- No match: ${none}`, '',
-    '## Ambiguous (first 40)', ...amb.map((x) => '- ' + x), '', '## No match (first 40)', ...miss.map((x) => '- ' + x), '',
+    `- Our muscles: ${mine.length}`, `- Matched to exactly one Wikidata item: ${matched} (of which with at least one statement: ${withData})`, `- Of those, name matched several items and exactly one carries statements (used): ${resolved}`, `- Name matches more than one item with statements (not used): ${ambiguous}`, `- Not a whole muscle (fascia, bursa, tendon, sheath, part, belly, head; not matched): ${notWhole}`, `- No match: ${none}`, '',
+    '## Ambiguous (first 60)', ...[...amb].slice(0, 60).map((x) => '- ' + x), '', '## No match (first 80)', ...[...miss].slice(0, 80).map((x) => '- ' + x), '',
   ].join('\n');
   fs.writeFileSync(path.join(OUT, 'report.md'), report);
   console.log(report);
