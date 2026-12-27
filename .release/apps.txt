@@ -1,1 +1,1 @@
-Apps build requested for 1.8.3: APK, EXE (installer and portable, now named Vesalio-Setup and Vesalio-Portable) and IPA into the one release v1.8.3: tablet and iPad layer, feedback button in About, MRCS notes and quiz rules
+Apps build requested for 1.8.3 (second request, after the About button and the credits were added): APK, EXE (installer and portable, named Vesalio-Setup and Vesalio-Portable) and IPA into the one release v1.8.3
