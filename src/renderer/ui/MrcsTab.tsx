@@ -1,7 +1,8 @@
 // MRCS-notities: the curated structure notes of Live Anatomy Atlas (course, branches, territory, surgical notes, links between structures), read in a sheet over the 3D model.
 // The notes are in English and marked "draft" by their authors; the app says so. "Toon in 3D" lights the structure (and its linked structures) on the model you are using.
 // Same rules as the Course: the left panels close while this tab is open (button at the top left to show them) and the lit structures are fitted and centred in the free part of the window (computer), see ui/courseLayout.tsx.
-// NOTE: scripts/global-patch2.mjs translates this file at build time and adds the line "const en = ..." after "const ce = engine as unknown as Eng;": do not declare "en" here.
+// NOTE: scripts/global-patch2.mjs translates this file at build time. It adds a line that declares the language flag right after the line that casts the engine, so do not declare that flag here.
+// Also keep the exact text of that cast line out of comments: the patch looks for it in the whole file and would write into the comment.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Bootstrap, LayerId, Structure } from '../../shared/types';
 import type { ViewerEngine } from '../viewer/engine';
