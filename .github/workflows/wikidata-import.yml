@@ -1,8 +1,9 @@
 name: Wikidata import
 
-# Step 1 of the source strategy: origin, insertion and innervation of muscles from Wikidata (CC0), matched by name to our muscles.
-# By hand (Actions > Wikidata import > Run workflow). The result goes into public/data-wikidata/ (muscles.json and report.md). Nothing in the app reads it yet.
-# Read report.md first: it says how many muscles matched, which names are ambiguous and which were not found.
+# Step 1: origin, insertion, innervation, arterial supply and action of muscles from Wikidata (CC0), matched by name to our muscles.
+# Step 2: nerves (branches, parent, innervated muscles) and the two-way links between nerves and muscles.
+# By hand (Actions > Wikidata import > Run workflow). The result goes into public/data-wikidata/ (muscles.json, nerves.json and the reports).
+# Read report.md and report-nerves.md first: they say how many structures matched, which names are ambiguous and which were not found.
 on:
   workflow_dispatch:
 
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -24,14 +25,18 @@ jobs:
           node-version: 22
       - name: Read the muscle data of Wikidata
         run: node scripts/wikidata-import.mjs
-      - name: Show the report
-        run: cat public/data-wikidata/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Read the nerve data of Wikidata and link nerves and muscles
+        run: node scripts/wikidata-nerves.mjs
+      - name: Show the reports
+        run: |
+          cat public/data-wikidata/report.md >> "$GITHUB_STEP_SUMMARY"
+          cat public/data-wikidata/report-nerves.md >> "$GITHUB_STEP_SUMMARY"
       - name: Save the result in the repository
         run: |
           git config user.name "vesalio-import"
           git config user.email "import@users.noreply.github.com"
           git add public/data-wikidata
-          git commit -m "Wikidata: origin, insertion and innervation of muscles" || { echo "nothing new"; exit 0; }
+          git commit -m "Wikidata: muscles, nerves and nerve-muscle links" || { echo "nothing new"; exit 0; }
           for i in 1 2 3 4 5; do
             git pull --rebase origin main && git push origin HEAD:main && exit 0
             echo "push failed, trying again ($i)"
