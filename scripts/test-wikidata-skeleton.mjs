@@ -1,6 +1,6 @@
-// Tests for the skeleton import logic (scripts/wikidata-skeleton.mjs): name keys, joints in muscle actions, following "part of" up to a bone, side pairing. Run with: npm test
+// Tests for the skeleton import logic (scripts/wikidata-skeleton.mjs): name keys, joints in muscle actions, following "part of" up to a bone, bone parts by name, side pairing. Run with: npm test
 import assert from 'node:assert/strict';
-import { anatKey, jointTokens, actionMatchesJoint, resolveBone, pairUp, sameSide } from './wikidata-skeleton.mjs';
+import { anatKey, jointTokens, actionMatchesJoint, resolveBone, bonePartFallback, collectNamed, pairUp, sameSide } from './wikidata-skeleton.mjs';
 
 let passed = 0;
 const test = (name, fn) => { try { fn(); passed++; console.log('ok   ' + name); } catch (e) { console.error('FAIL ' + name + '\n' + e.stack); process.exitCode = 1; } };
@@ -11,6 +11,11 @@ test('names: TA98 abbreviations are written out, order and side do not matter', 
   assert.equal(anatKey('Processus styloideus'), anatKey('proc. styloideus'));
   assert.notEqual(anatKey('Ligamentum cruciatum anterius'), anatKey('Ligamentum cruciatum posterius'));
   assert.equal(anatKey('Femur'), anatKey('femur bone'));
+});
+test('bone names: Z-Anatomy style names fit Wikidata labels, (C1) is ignored', () => {
+  assert.equal(anatKey('Atlas (C1)'), anatKey('atlas')); assert.equal(anatKey('Vertebra C5'), anatKey('C5 vertebra'));
+  assert.equal(anatKey('Fifth metatarsal bone.r'), anatKey('fifth metatarsal bone'));
+  assert.equal(collectNamed({ a: [{ id: '1', latin: 'Nervus x.r', meshName: 'Median nerve.r' }] })[0].mesh, 'Median nerve.r');
 });
 test('joints in a muscle action: every word of the joint name must be there', () => {
   assert.deepEqual(jointTokens('Elbow joint'), ['elbow']); assert.deepEqual(jointTokens('Interphalangeal joints of hand'), ['interphalangeal', 'hand']);
@@ -24,6 +29,12 @@ test('a bone part is followed upwards through "part of" to one of our bones, at 
   const boneByQ = new Map([['Qfemur', ['b.femur.r', 'b.femur.l']], ['Qdirect', ['b.x']]]);
   assert.deepEqual(resolveBone('Qdirect', partOf, boneByQ), ['b.x']); assert.deepEqual(resolveBone('Qcondyle', partOf, boneByQ), ['b.femur.r', 'b.femur.l']);
   assert.deepEqual(resolveBone('Qfacet', partOf, boneByQ), ['b.femur.r', 'b.femur.l']); assert.deepEqual(resolveBone('Q1', partOf, boneByQ), []); assert.deepEqual(resolveBone('Qnone', partOf, boneByQ), []);
+});
+test('a bone part without a "part of" is found from its name, but a ligament or disc is not', () => {
+  const idx = new Map([[anatKey('talus'), new Set(['b.talus'])], [anatKey('femur'), new Set(['b.femur'])]]);
+  assert.deepEqual(bonePartFallback('lateral process of talus', idx), ['b.talus']); assert.deepEqual(bonePartFallback('medial condyle of the femur', idx), ['b.femur']);
+  assert.deepEqual(bonePartFallback('ligament of head of femur', idx), []); assert.deepEqual(bonePartFallback('intervertebral disc', idx), []); assert.deepEqual(bonePartFallback('rib', idx), []); assert.deepEqual(bonePartFallback('', idx), []);
+  assert.deepEqual(resolveBone('Qx', new Map(), new Map(), 3, () => ['b.talus']), ['b.talus']); assert.deepEqual(resolveBone('Qx', new Map(), new Map()), []);
 });
 test('sides: left with left, right with right, a midline structure fits both', () => {
   assert.equal(sameSide('dexter', 'sinister'), false); assert.equal(sameSide('midline', 'sinister'), true); assert.equal(sameSide('dexter', 'dexter'), true);
