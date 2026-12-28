@@ -1,4 +1,4 @@
-// Test of the website cache (public/sw.js): one changed model must not make the others download again. Runs the service worker in a small fake browser. Run with: npm test
+// Test of the website cache (public/sw.js): one changed model must not make the others download again, and models on another host are handled. Runs the service worker in a small fake browser. Run with: npm test
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -36,10 +36,12 @@ function browser(store, manifest, build = 'b1') {
     fetch: async (r) => { const u = href(r); fetched.push(u); if (u.endsWith('manifest.json')) { if (manifest === null) throw new Error('offline'); return new Res(JSON.stringify(manifest)); } if (manifest === null) throw new Error('offline'); return new Res('data:' + u); },
   };
   vm.createContext(ctx); vm.runInContext(code, ctx);
+  const ask = async (url) => { let p; let answered = false; listeners.fetch({ request: new Req(url), respondWith: (x) => { answered = true; p = x; } }); if (!answered) return undefined; const res = await p; await tick(); return res; };
   return {
     fetched,
     async activate() { let p; listeners.activate({ waitUntil: (x) => { p = x; } }); await p; },
-    async get(file) { let p; listeners.fetch({ request: new Req(SCOPE + file), respondWith: (x) => { p = x; } }); const res = await p; await tick(); return res; },
+    get: (file) => ask(SCOPE + file),
+    getUrl: ask,
     modelFetches: () => fetched.filter((u) => u.endsWith('.glb')),
   };
 }
@@ -76,5 +78,26 @@ await test('an older list without per-model fingerprints still works with its si
   const store = new Map(); const b = browser(store, { files: ['models/a.glb'], rev: 'old1' });
   await b.activate(); await b.get('models/a.glb'); await b.get('models/a.glb');
   assert.equal(b.modelFetches().length, 1); assert.deepEqual([...store.get('vesalio-models-v2').keys()], [SCOPE + 'models/a.glb?v=old1']);
+});
+await test('models on another host (base in the list): fetched from that host, stored under its address, the copy under the old address is removed', async () => {
+  const store = new Map();
+  const old = browser(store, mf({ 'models/a.glb': 'r1', 'models/b.glb': 'r1' }), 'b1'); await old.activate(); await old.get('models/a.glb');
+  assert.deepEqual([...store.get('vesalio-models-v2').keys()], [SCOPE + 'models/a.glb?v=r1']);
+  const b = browser(store, { ...mf({ 'models/a.glb': 'r1', 'models/b.glb': 'r1' }), base: 'https://cdn.test/' }, 'b2'); await b.activate();
+  assert.deepEqual([...store.get('vesalio-models-v2').keys()], []);
+  await b.getUrl('https://cdn.test/models/a.glb'); const again = await b.getUrl('https://cdn.test/models/a.glb');
+  assert.ok(again.body.includes('https://cdn.test/models/a.glb'));
+  assert.deepEqual(b.modelFetches(), ['https://cdn.test/models/a.glb']);
+  assert.deepEqual([...store.get('vesalio-models-v2').keys()], ['https://cdn.test/models/a.glb?v=r1']);
+  const c = browser(store, { ...mf({ 'models/a.glb': 'r1', 'models/b.glb': 'r1' }), base: 'https://cdn.test/' }, 'b3'); await c.activate();
+  assert.deepEqual([...store.get('vesalio-models-v2').keys()], ['https://cdn.test/models/a.glb?v=r1']); // an update keeps what is still right
+});
+await test('other addresses are left alone: a model from an address that is not in the list is not stored, other files from other addresses are not touched', async () => {
+  const store = new Map(); const b = browser(store, { ...mf({ 'models/a.glb': 'r1' }), base: 'https://cdn.test/' });
+  await b.activate();
+  const res = await b.getUrl('https://evil.test/models/a.glb'); assert.ok(res.body.includes('evil.test'));
+  assert.deepEqual([...store.get('vesalio-models-v2')?.keys() ?? []], []);
+  assert.equal(await b.getUrl('https://stats.test/count.json'), undefined); // not answered by the service worker at all
+  assert.equal(await b.getUrl('https://cdn.test/other/file.png'), undefined);
 });
 console.log(passed + ' website cache tests passed');
