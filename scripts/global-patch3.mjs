@@ -1,12 +1,11 @@
 // Global patch 3 (all builds): the title in the header of the MRCS tab. global-patch2 looked for the text ": 'MRCS-notities')" (with a closing bracket), but the source has ": 'MRCS-notities'," (a comma),
 // so that line was never found and the English interface kept the Dutch title. This patch replaces the exact text that is in the source, and does not depend on other patches (it reads the language of the page itself).
 // Loaded from ios-patch26.mjs. A text that cannot be found is reported as a warning. It also loads phone-patch3.mjs (the info panel of the phone layout gets its mark and pick handlers),
-// mark-patch.mjs (Mark in 3D only marks what exists), rate-patch.mjs (the rating popup, install card and tour, with their buttons in Settings and About) and tokens-patch.mjs (the OLED black switch in Settings).
+// mark-patch.mjs (Mark in 3D only marks what exists) and rate-patch.mjs (the rating popup, install card and tour, with their buttons in Settings and About).
 import fs from 'node:fs';
 import './phone-patch3.mjs';
 import './mark-patch.mjs';
 import './rate-patch.mjs';
-import './tokens-patch.mjs';
 
 const MRCS = 'src/renderer/ui/MrcsTab.tsx';
 const FIND = ": 'MRCS-notities',";
