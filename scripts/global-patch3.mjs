@@ -4,8 +4,8 @@
 // mark-patch.mjs (Mark in 3D only marks what exists), rate-patch.mjs (the rating popup, install card and tour, with their buttons in Settings and About),
 // coral-patch.mjs (coral is a real accent colour and the default), the three rounding rounds: round-patch.mjs (corners), round2-patch.mjs (font sizes, minimum 12 px)
 // and round3-patch.mjs (spacing on the 4 px grid), motion-patch.mjs (all durations on the three motion tokens, 150 / 200 / 300 ms),
-// layercolor-patch.mjs (the layer dots of the phone follow the new tissue colours), icon-patch.mjs (typed arrows become line icons)
-// and layersdock-patch.mjs (the Layers panel as its own dock on the right in the browser PC layout).
+// layercolor-patch.mjs (the layer dots of the phone follow the new tissue colours), icon-patch.mjs (typed arrows become line icons),
+// layersdock-patch.mjs (the layer picker button at the bottom left in the browser PC layout) and calm-patch.mjs (advanced display tools behind one button).
 // NOT loaded for now: density-patch.mjs (three view modes in Settings). It is the only patch that changes the markup of the Settings dialog; it is switched off while the blank Settings sheet on the phone is looked into.
 // With it off, Settings shows the old compact switch again (web-patch10.mjs); the compact / roomy classes keep working from the saved settings.
 import fs from 'node:fs';
@@ -20,6 +20,7 @@ import './motion-patch.mjs';
 import './layercolor-patch.mjs';
 import './icon-patch.mjs';
 import './layersdock-patch.mjs';
+import './calm-patch.mjs';
 
 const MRCS = 'src/renderer/ui/MrcsTab.tsx';
 const FIND = ": 'MRCS-notities',";
