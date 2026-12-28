@@ -1,0 +1,49 @@
+name: Layout tests (screen sizes)
+
+# Builds the browser version and runs tests/layout.mjs in a real (headless) Chromium at phone, tablet, laptop and desktop sizes:
+# the page starts without script errors, nothing sticks out sideways, touch targets are 44 px, Settings opens on a phone, side panels can be resized and the width is kept, the context menu opens.
+# Runs on every pull request, by hand, and after a push to main that changes the app or the tests. The screenshots are kept as an artifact. It does not publish anything.
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/layout-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install the project (without the Electron download)
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Build the browser version
+        run: node scripts/web-prepare.mjs
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Serve the build
+        run: |
+          npx --yes http-server www-web -p 4173 -s &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+      - name: Run the layout tests
+        run: node tests/layout.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layout-test-results
+          path: test-results
+          if-no-files-found: ignore
