@@ -3,7 +3,7 @@ name: Build the apps
 # One button for every app: the Windows app (installer and portable), the Android APK and the iPhone IPA. Each of them puts its file in the Releases of PwndAtomic/Vesalio (tag v<version>, the version of app.config.json).
 # Runs once when .release/apps.txt changes (edit the line in it to start a build: that is a RELEASE), or by hand (Actions > Build the apps > Run workflow).
 # By hand it is a TEST by default: the Android and iPhone files are only kept as artifacts of the run and nothing is published or started for Windows. Switch "Put the files in the release" ON to release by hand.
-# The web folder for the two phone apps is built ONCE here (job "mobile") and handed to the Android and the iPhone build (build-apk.yml and build-ipa.yml are called from here with shared=true).
+# The web folder for the two phone apps is built ONCE here (job "mobile", installed exactly from package-lock.json with npm ci) and handed to the Android and the iPhone build (build-apk.yml and build-ipa.yml are called from here with shared=true).
 # Those two workflows still work on their own (Run workflow, also a test by default): then they build the web folder themselves. The Windows app is started as before (it builds the website folder, which is a different build).
 # A release needs the stable Android key (the secrets ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD): without them the Android build stops before anything is published.
 # package.json and app.config.json must have the same version, or this workflow stops.
@@ -52,10 +52,10 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('package.json') }}
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: npm-${{ runner.os }}-
-      - name: Install the project (without the Electron download)
-        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Install the project exactly as in package-lock.json (without the Electron download)
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build the web part, copy data and models (once, for Android and iPhone)
         run: node scripts/ios-prepare.mjs
       - uses: actions/upload-artifact@v4
