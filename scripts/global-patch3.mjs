@@ -2,8 +2,8 @@
 // so that line was never found and the English interface kept the Dutch title. This patch replaces the exact text that is in the source, and does not depend on other patches (it reads the language of the page itself).
 // Loaded from ios-patch26.mjs. A text that cannot be found is reported as a warning. It also loads phone-patch3.mjs (the info panel of the phone layout gets its mark and pick handlers),
 // mark-patch.mjs (Mark in 3D only marks what exists), rate-patch.mjs (the rating popup, install card and tour, with their buttons in Settings and About),
-// coral-patch.mjs (coral is a real accent colour and the default), round-patch.mjs (rounding round 1: corners snap to the shared scale)
-// and round2-patch.mjs (rounding round 2: font sizes snap to the scale, minimum 12 px).
+// coral-patch.mjs (coral is a real accent colour and the default) and the three rounding rounds: round-patch.mjs (corners), round2-patch.mjs (font sizes, minimum 12 px)
+// and round3-patch.mjs (spacing on the 4 px grid).
 import fs from 'node:fs';
 import './phone-patch3.mjs';
 import './mark-patch.mjs';
@@ -11,6 +11,7 @@ import './rate-patch.mjs';
 import './coral-patch.mjs';
 import './round-patch.mjs';
 import './round2-patch.mjs';
+import './round3-patch.mjs';
 
 const MRCS = 'src/renderer/ui/MrcsTab.tsx';
 const FIND = ": 'MRCS-notities',";
