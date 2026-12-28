@@ -1,17 +1,18 @@
 name: Compress models
 
-# Compresses the Z-Anatomy models in place with Meshopt (the viewer reads Meshopt already) and commits the result to main. The skeleton is included: it was the only large file without geometry compression (9.8 MB; the other layers are already Meshopt).
+# Compresses the Z-Anatomy models in place with Meshopt (the viewer reads Meshopt already) and commits the result to main. Everything except the skeleton: the skeleton loads first and stays as it is.
+# (The skeleton was compressed once, commit 22a9155, and put back to the original on request, see "Restore original skeleton". To try it again, run this workflow by hand with the layer: skeleton.)
 # A file is only replaced when it passes the check in scripts/compress-glb.mjs (same nodes, names, hierarchy, meshes, triangles, every mesh in the same place, and smaller).
 # A file that fails the check stays as it was; the files that passed are still committed (the table in the run summary says which is which). Files that are already compressed are skipped.
 # Runs by hand (Actions > Compress models, the layers can be changed) and once when this file or scripts/compress-glb.mjs changes.
-# To undo: revert the commit "Compress models: ..." - the originals are in the history ("Restore original models" covers vessels and nerves).
+# To undo: run "Restore original models" (vessels and nerves) or "Restore original skeleton", or revert the commit "Compress models: ..." - the originals are in the history.
 # The BodyParts3D set is not covered: it is made while the website is built (scripts/bodyparts3d-model.mjs) and is not in the repository.
 on:
   workflow_dispatch:
     inputs:
       layers:
         description: Layers to compress, separated by spaces
-        default: skeleton muscles insertions organs vessels nerves joints regions lymphoid reference
+        default: muscles insertions organs vessels nerves joints regions lymphoid reference
   push:
     branches: [main]
     paths:
@@ -40,7 +41,7 @@ jobs:
       - name: Compress
         continue-on-error: true
         env:
-          LAYERS: ${{ github.event.inputs.layers || 'skeleton muscles insertions organs vessels nerves joints regions lymphoid reference' }}
+          LAYERS: ${{ github.event.inputs.layers || 'muscles insertions organs vessels nerves joints regions lymphoid reference' }}
         run: node scripts/compress-glb.mjs $LAYERS
       - name: Commit the compressed files
         id: commit
@@ -54,7 +55,7 @@ jobs:
           git push origin HEAD:main
           echo "changed=true" >> "$GITHUB_OUTPUT"
         env:
-          LAYERS: ${{ github.event.inputs.layers || 'skeleton muscles insertions organs vessels nerves joints regions lymphoid reference' }}
+          LAYERS: ${{ github.event.inputs.layers || 'muscles insertions organs vessels nerves joints regions lymphoid reference' }}
       - name: Publish the website (a push by this workflow does not start it by itself)
         if: steps.commit.outputs.changed == 'true'
         env:
