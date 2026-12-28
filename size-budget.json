@@ -3,9 +3,5 @@
   "maxNewModelFileMiB": 8,
   "maxGrowthMiB": 5,
   "maxDuplicateWasteMiB": 1,
-  "legacyMiB": {
-    "models/bodyparts3d-set/muscles.glb": 67,
-    "models/bodyparts3d-set/vessels.glb": 43,
-    "models/bodyparts3d-set/organs.glb": 37
-  }
+  "legacyMiB": {}
 }
