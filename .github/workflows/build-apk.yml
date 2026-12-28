@@ -1,14 +1,31 @@
 name: Build Android APK
 
 # Same renderer, data and models as the iPhone app (scripts/ios-prepare.mjs, vite.ios.config.ts), wrapped by Capacitor for Android.
-# Runs by hand, or together with the other apps through "Build the apps" (change .release/apps.txt).
+# Runs by hand, or together with the other apps through "Build the apps" (change .release/apps.txt). From "Build the apps" it is called with shared=true: the web folder was built once there
+# (artifact www-mobile) and is only downloaded here. Run by hand it builds the web folder itself, as before.
 # Result: Vesalio-<version>.apk in THE release of this version in PwndAtomic/Vesalio (tag v<version>). The Windows files and the IPA of the same version go into the same release, always.
+# With publish switched off (a test run) the APK is only kept as an artifact of the run and nothing is put in the release.
 # The APK installs on any Android 7+ device. It is signed with a stable key from the secrets ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD, so a newer APK installs over the older one
 # and the in-app update works (scripts/android/). Without those secrets the runner's own debug key is used and an update only installs after the old app was removed.
-# Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases).
+# Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases) when it publishes.
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Put the file in the release (switch off to test the build only)
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      shared:
+        description: The web folder was built by the caller (artifact www-mobile)
+        type: boolean
+        default: false
+      publish:
+        description: Put the file in the release
+        type: boolean
+        default: true
 
 concurrency:
   group: android-apk
@@ -22,6 +39,7 @@ jobs:
       GH_TOKEN: ${{ secrets.VESALIO_TOKEN }}
     steps:
       - name: Check the secret
+        if: ${{ inputs.publish }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error title=Secret missing::Add the secret VESALIO_TOKEN (fine-grained token for PwndAtomic/Vesalio with Contents read and write) under Settings > Secrets and variables > Actions, then run this workflow again."
@@ -33,6 +51,12 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package.json') }}
+          restore-keys: npm-${{ runner.os }}-
 
       - uses: actions/setup-java@v4
         with:
@@ -55,7 +79,15 @@ jobs:
         run: npm install --no-save --ignore-scripts --no-audit --no-fund @capacitor/core@8.7.2 @capacitor/cli@8.7.2 @capacitor/android@8.7.2
 
       - name: Build the web part, copy data and models (same as the iPhone build)
+        if: ${{ !inputs.shared }}
         run: node scripts/ios-prepare.mjs
+
+      - name: Take the web part that was built once by the caller
+        if: ${{ inputs.shared }}
+        uses: actions/download-artifact@v4
+        with:
+          name: www-mobile
+          path: www
 
       - name: Android settings in the Capacitor config
         run: |
@@ -129,6 +161,7 @@ jobs:
           if-no-files-found: error
 
       - name: Put in the release of this version (v<version>)
+        if: ${{ inputs.publish }}
         run: |
           VER=$(node -p "require('./app.config.json').version")
           TAG="v$VER"

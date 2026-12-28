@@ -1,10 +1,19 @@
 name: Build the apps
 
-# One button for every app: starts the Windows app (installer and portable), the Android APK and the iPhone IPA. Each of them puts its file in the Releases of PwndAtomic/Vesalio (tag v<version>, the version of app.config.json).
+# One button for every app: the Windows app (installer and portable), the Android APK and the iPhone IPA. Each of them puts its file in the Releases of PwndAtomic/Vesalio (tag v<version>, the version of app.config.json).
 # Runs once when .release/apps.txt changes (edit the line in it to start a build), or by hand (Actions > Build the apps > Run workflow).
+# The web folder for the two phone apps is built ONCE here (job "mobile") and handed to the Android and the iPhone build (build-apk.yml and build-ipa.yml are called from here with shared=true).
+# Those two workflows still work on their own (Run workflow): then they build the web folder themselves, as before. The Windows app is started as before (it builds the website folder, which is a different build).
+# Test without touching the update channel: Run workflow with "Put the files in the release" switched OFF. The Android and iPhone files are then only kept as artifacts of the run, and nothing is published or started for Windows.
 # The website is published by "Browser version (Vesalio site)" after every push; the clean files are copied by "Sync to Vesalio".
+# When the apps have been released, the size report (workflow "Size report") is asked to make this state its new baseline.
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Put the files in the release (switch off to test the build only)
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths:
@@ -15,14 +24,64 @@ permissions:
   contents: read
 
 jobs:
-  start:
+  exe:
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
     runs-on: ubuntu-latest
     steps:
-      - name: Start the three builds
+      - name: Start the Windows build
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          gh workflow run release-exe.yml --ref main
-          gh workflow run build-apk.yml --ref main
-          gh workflow run build-ipa.yml --ref main
+        run: gh workflow run release-exe.yml --ref main
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - name: Install the project (without the Electron download)
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Build the web part, copy data and models (once, for Android and iPhone)
+        run: node scripts/ios-prepare.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www-mobile
+          path: www
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
+
+  apk:
+    needs: mobile
+    uses: ./.github/workflows/build-apk.yml
+    with:
+      shared: true
+      publish: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+    secrets: inherit
+
+  ipa:
+    needs: mobile
+    uses: ./.github/workflows/build-ipa.yml
+    with:
+      shared: true
+      publish: ${{ github.event_name != 'workflow_dispatch' || inputs.publish }}
+    secrets: inherit
+
+  baseline:
+    needs: [apk, ipa]
+    if: ${{ always() && (needs.apk.result == 'success' || needs.ipa.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Make this state the new baseline of the size report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run size-report.yml --ref main -f baseline=true
