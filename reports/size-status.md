@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52261954143 on commit 61b2d3aa51e2207bcbec0cee34662db296fa7a87, 2026-12-28T09:02:56Z, started by workflow_dispatch.
+Run 52264344079 on commit baaabc3a696f834898cc88ba7ae484d49272541f, 2026-12-28T09:17:38Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -25,7 +25,7 @@ npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support 
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 510 packages in 8s
+added 510 packages in 7s
 ```
 
 ## test (last lines)
@@ -45,9 +45,9 @@ ok   known big files (legacyMiB) may stay but not grow; other model files keep t
 ## build (last lines)
 
 ```
-../../www-web/assets/index-DPJHusWW.js                              475.23 kB │ gzip: 156.09 kB
+../../www-web/assets/index-CNXu_0yh.js                              475.23 kB │ gzip: 156.10 kB
 ../../www-web/assets/three-CwIhSHmP.js                              736.51 kB │ gzip: 197.47 kB
-✓ built in 2.65s
+✓ built in 2.74s
 [plugin:vite:reporter] [plugin vite:reporter] 
 (!) /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/feedback.tsx is dynamically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/About.tsx but also statically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/more.tsx, dynamic import will not move module into another chunk.
 
@@ -74,29 +74,29 @@ prune: Removed types... Accessor (1007)
 | organs | compressed | 36.7 MB | 7.2 MB | nodes 393 -> 393 (0 wrapper nodes merged back), meshes 393 -> 393, 1,420,898 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | skeleton | compressed | 12.3 MB | 2.6 MB | nodes 203 -> 203 (0 wrapper nodes merged back), meshes 203 -> 203, 505,532 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | vessels | compressed | 42.3 MB | 8.8 MB | nodes 1007 -> 1007 (0 wrapper nodes merged back), meshes 1007 -> 1007, 1,735,712 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
-Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standard file, 17 models (6 BodyParts3D, 2 source files), 81 MB, 4 home-screen icons, model fingerprint e12f8e8f60d5 (17 separate fingerprints).
+Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standard file, 17 models (6 BodyParts3D, 2 source files), 81 MB of models, 4 home-screen icons, model fingerprint e12f8e8f60d5 (17 separate fingerprints).
 ```
 
 ## report (last lines)
 
 ```
-| smaller | www-web/models/bodyparts3d-set/joints.glb | -3.38 MiB |
-| new | www-web/assets/index-DPJHusWW.js | +464.5 KiB |
-| removed | www-web/assets/index-BCv0JEHY.js | -464.5 KiB |
-| new | www-web/assets/v18-B4F31lSn.js | +34.4 KiB |
-| removed | www-web/assets/v18-Dx4ZzhMT.js | -33.9 KiB |
-| new | www-web/assets/QuizPanel-DcMAqmvN.js | +30.6 KiB |
-| removed | www-web/assets/QuizPanel-BwakX1Ku.js | -30.6 KiB |
-| new | www-web/assets/StudyHub-BIjxe203.js | +16.5 KiB |
-| removed | www-web/assets/StudyHub-CiBxSHSf.js | -16.5 KiB |
-| new | www-web/assets/Flashcards-_zqssFmb.js | +5.1 KiB |
-| removed | www-web/assets/Flashcards-B3LBi0IP.js | -5.1 KiB |
-| new | www-web/assets/usage-DXZosoGI.js | +3.8 KiB |
-| removed | www-web/assets/usage-BkWPlleC.js | -3.8 KiB |
-| new | www-web/assets/generate-CiO4ZSpv.js | +2.0 KiB |
-| removed | www-web/assets/generate-DJdgvWkB.js | -2.0 KiB |
-| new | www-web/assets/quizLayout-wXBAFrPH.js | +2.0 KiB |
-| removed | www-web/assets/quizLayout-BgXybiVn.js | -2.0 KiB |
+| removed | www-web/assets/index-oNZTfMDK.css | -150.7 KiB |
+| new | www-web/assets/index-CUm8xwH9.css | +150.6 KiB |
+| new | www-web/assets/v18-AYJObM6s.js | +34.4 KiB |
+| removed | www-web/assets/v18-B4F31lSn.js | -34.4 KiB |
+| new | www-web/assets/QuizPanel-BIDZNqqj.js | +30.6 KiB |
+| removed | www-web/assets/QuizPanel-DcMAqmvN.js | -30.6 KiB |
+| new | www-web/assets/StudyHub-qcK5IFFJ.js | +16.9 KiB |
+| removed | www-web/assets/StudyHub-BIjxe203.js | -16.5 KiB |
+| new | www-web/assets/Flashcards-CxxMRyTq.js | +5.1 KiB |
+| removed | www-web/assets/Flashcards-_zqssFmb.js | -5.1 KiB |
+| new | www-web/assets/usage-DjDIVE4W.js | +3.8 KiB |
+| removed | www-web/assets/usage-DXZosoGI.js | -3.8 KiB |
+| new | www-web/assets/generate-DlarC1Cu.js | +2.0 KiB |
+| removed | www-web/assets/generate-CiO4ZSpv.js | -2.0 KiB |
+| new | www-web/assets/quizLayout-CkEo5ObL.js | +2.0 KiB |
+| removed | www-web/assets/quizLayout-wXBAFrPH.js | -2.0 KiB |
+| bigger | www-web/sw.js | +1.1 KiB |
 
 ## Identical files
 

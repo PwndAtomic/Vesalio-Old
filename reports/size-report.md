@@ -2,14 +2,14 @@
 
 | Kind | Now | Baseline | Change |
 |---|---:|---:|---:|
-| models | 81.30 MiB | 220.22 MiB | -138.91 MiB |
+| models | 81.30 MiB | 81.30 MiB | 0 B |
 | images | 1.58 MiB | 1.58 MiB | 0 B |
-| code | 1.55 MiB | 1.55 MiB | +573 B |
+| code | 1.55 MiB | 1.55 MiB | +1.4 KiB |
 | data | 9.92 MiB | 9.92 MiB | 0 B |
 | other | 904.6 KiB | 904.6 KiB | 0 B |
-| **total** (406 files) | **95.24 MiB** | 234.15 MiB | -138.91 MiB |
+| **total** (406 files) | **95.24 MiB** | 95.24 MiB | +1.4 KiB |
 
-Baseline: 2026-12-28T08:18:30.813Z (v1.8.3).
+Baseline: 2026-12-28T09:02:56.773Z (v1.8.3).
 
 ## Biggest files
 
@@ -35,28 +35,25 @@ Baseline: 2026-12-28T08:18:30.813Z (v1.8.3).
 
 | | File | Change |
 |---|---|---:|
-| smaller | www-web/models/bodyparts3d-set/muscles.glb | -52.96 MiB |
-| smaller | www-web/models/bodyparts3d-set/vessels.glb | -33.44 MiB |
-| smaller | www-web/models/bodyparts3d-set/organs.glb | -29.41 MiB |
-| smaller | www-web/models/bodyparts3d-set/nerves.glb | -10.00 MiB |
-| smaller | www-web/models/bodyparts3d-set/skeleton.glb | -9.72 MiB |
-| smaller | www-web/models/bodyparts3d-set/joints.glb | -3.38 MiB |
-| new | www-web/assets/index-DPJHusWW.js | +464.5 KiB |
-| removed | www-web/assets/index-BCv0JEHY.js | -464.5 KiB |
-| new | www-web/assets/v18-B4F31lSn.js | +34.4 KiB |
-| removed | www-web/assets/v18-Dx4ZzhMT.js | -33.9 KiB |
-| new | www-web/assets/QuizPanel-DcMAqmvN.js | +30.6 KiB |
-| removed | www-web/assets/QuizPanel-BwakX1Ku.js | -30.6 KiB |
-| new | www-web/assets/StudyHub-BIjxe203.js | +16.5 KiB |
-| removed | www-web/assets/StudyHub-CiBxSHSf.js | -16.5 KiB |
-| new | www-web/assets/Flashcards-_zqssFmb.js | +5.1 KiB |
-| removed | www-web/assets/Flashcards-B3LBi0IP.js | -5.1 KiB |
-| new | www-web/assets/usage-DXZosoGI.js | +3.8 KiB |
-| removed | www-web/assets/usage-BkWPlleC.js | -3.8 KiB |
-| new | www-web/assets/generate-CiO4ZSpv.js | +2.0 KiB |
-| removed | www-web/assets/generate-DJdgvWkB.js | -2.0 KiB |
-| new | www-web/assets/quizLayout-wXBAFrPH.js | +2.0 KiB |
-| removed | www-web/assets/quizLayout-BgXybiVn.js | -2.0 KiB |
+| new | www-web/assets/index-CNXu_0yh.js | +464.5 KiB |
+| removed | www-web/assets/index-DPJHusWW.js | -464.5 KiB |
+| removed | www-web/assets/index-oNZTfMDK.css | -150.7 KiB |
+| new | www-web/assets/index-CUm8xwH9.css | +150.6 KiB |
+| new | www-web/assets/v18-AYJObM6s.js | +34.4 KiB |
+| removed | www-web/assets/v18-B4F31lSn.js | -34.4 KiB |
+| new | www-web/assets/QuizPanel-BIDZNqqj.js | +30.6 KiB |
+| removed | www-web/assets/QuizPanel-DcMAqmvN.js | -30.6 KiB |
+| new | www-web/assets/StudyHub-qcK5IFFJ.js | +16.9 KiB |
+| removed | www-web/assets/StudyHub-BIjxe203.js | -16.5 KiB |
+| new | www-web/assets/Flashcards-CxxMRyTq.js | +5.1 KiB |
+| removed | www-web/assets/Flashcards-_zqssFmb.js | -5.1 KiB |
+| new | www-web/assets/usage-DjDIVE4W.js | +3.8 KiB |
+| removed | www-web/assets/usage-DXZosoGI.js | -3.8 KiB |
+| new | www-web/assets/generate-DlarC1Cu.js | +2.0 KiB |
+| removed | www-web/assets/generate-CiO4ZSpv.js | -2.0 KiB |
+| new | www-web/assets/quizLayout-CkEo5ObL.js | +2.0 KiB |
+| removed | www-web/assets/quizLayout-wXBAFrPH.js | -2.0 KiB |
+| bigger | www-web/sw.js | +1.1 KiB |
 
 ## Identical files
 
