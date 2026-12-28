@@ -2,14 +2,14 @@
 
 | Kind | Now | Baseline | Change |
 |---|---:|---:|---:|
-| models | 220.22 MiB | - | - |
-| images | 1.58 MiB | - | - |
-| code | 1.55 MiB | - | - |
-| data | 9.92 MiB | - | - |
-| other | 904.6 KiB | - | - |
-| **total** (406 files) | **234.15 MiB** | - | - |
+| models | 220.22 MiB | 220.22 MiB | 0 B |
+| images | 1.58 MiB | 1.58 MiB | 0 B |
+| code | 1.55 MiB | 1.55 MiB | 0 B |
+| data | 9.92 MiB | 9.92 MiB | 0 B |
+| other | 904.6 KiB | 904.6 KiB | 0 B |
+| **total** (406 files) | **234.15 MiB** | 234.15 MiB | 0 B |
 
-There is no baseline yet: this run makes it.
+Baseline: 2026-12-28T08:18:30.813Z (v1.8.3).
 
 ## Biggest files
 
@@ -31,6 +31,27 @@ There is no baseline yet: this run makes it.
 | www-web/data/muscles.json | 1022.2 KiB |
 | www-web/models/z-anatomy/regions.glb | 973.5 KiB |
 
+## Changed since the baseline
+
+| | File | Change |
+|---|---|---:|
+| new | www-web/assets/index-DAKFR6gi.js | +464.5 KiB |
+| removed | www-web/assets/index-BCv0JEHY.js | -464.5 KiB |
+| new | www-web/assets/v18-8PBZ0nA9.js | +33.9 KiB |
+| removed | www-web/assets/v18-Dx4ZzhMT.js | -33.9 KiB |
+| new | www-web/assets/QuizPanel-Bycp_SwG.js | +30.6 KiB |
+| removed | www-web/assets/QuizPanel-BwakX1Ku.js | -30.6 KiB |
+| new | www-web/assets/StudyHub-CDdT8Dli.js | +16.5 KiB |
+| removed | www-web/assets/StudyHub-CiBxSHSf.js | -16.5 KiB |
+| new | www-web/assets/Flashcards-CsxyJcNV.js | +5.1 KiB |
+| removed | www-web/assets/Flashcards-B3LBi0IP.js | -5.1 KiB |
+| new | www-web/assets/usage-D69TfFqU.js | +3.8 KiB |
+| removed | www-web/assets/usage-BkWPlleC.js | -3.8 KiB |
+| new | www-web/assets/generate-OnHABUNH.js | +2.0 KiB |
+| removed | www-web/assets/generate-DJdgvWkB.js | -2.0 KiB |
+| new | www-web/assets/quizLayout-Br9hVeDs.js | +2.0 KiB |
+| removed | www-web/assets/quizLayout-BgXybiVn.js | -2.0 KiB |
+
 ## Identical files
 
 | Copies | Each | Wasted | Files |
@@ -42,6 +63,4 @@ There is no baseline yet: this run makes it.
 
 ## Budget
 
-- **ERROR**: www-web/models/bodyparts3d-set/muscles.glb is 66.3 MiB: a model file may be at most 16 MiB.
-- **ERROR**: www-web/models/bodyparts3d-set/organs.glb is 36.7 MiB: a model file may be at most 16 MiB.
-- **ERROR**: www-web/models/bodyparts3d-set/vessels.glb is 42.3 MiB: a model file may be at most 16 MiB.
+Within the budget.
