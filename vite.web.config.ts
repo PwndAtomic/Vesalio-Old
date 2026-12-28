@@ -40,6 +40,7 @@ import './scripts/web-patch11.mjs'; // computer: a clicked structure shows only 
 import './scripts/web-patch12.mjs'; // computer: Move mode, drag parts loose
 import './scripts/global-patch1.mjs'; // all builds: no Dutch in English texts, dots only on the selection, nerve and vessel colours
 import './scripts/global-patch2.mjs'; // all builds: no Dutch in the English MRCS notes and nerve maps (last)
+import './scripts/phone-patch2.mjs'; // phone: the model stays visible above the Course / nerve map panel, and folding the panel keeps what the course shows
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
