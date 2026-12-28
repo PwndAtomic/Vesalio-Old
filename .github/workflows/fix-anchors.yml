@@ -1,0 +1,57 @@
+name: Fix landmark points
+
+# The default landmark points (data/landmark-anchors.default.json) were made for the original model files. Layers that were compressed with Meshopt have their positions stored as normalised integers with the scale and offset in the node,
+# so the points ended up near the middle of the structures. This makes the points again from the original ones, for every structure whose compressed box passes the check of the rule (scripts/lib/anchor-fix-core.mjs),
+# commits the result to main (and the report reports/fix-anchors.md), then runs the anchor check and publishes the website.
+# Safe to run again: it always starts from the first version of the points in the history. To undo: revert its commit "Landmark points: ...".
+# Runs by hand (Actions > Fix landmark points) and when its files change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/fix-anchors.mjs'
+      - 'scripts/lib/anchor-fix-core.mjs'
+      - '.github/workflows/fix-anchors.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: fix-anchors
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Test the conversion
+        run: node scripts/test-anchor-fix.mjs
+      - name: Make the points again
+        run: node scripts/fix-anchors.mjs
+      - name: Commit the result
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/landmark-anchors.default.json reports/fix-anchors.md
+          if git diff --cached --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git commit -m "Landmark points: moved into the space of the compressed files"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Check the result and publish the website
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run anchor-check.yml --ref main
+          gh workflow run web-pages.yml --ref main
