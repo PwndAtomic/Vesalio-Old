@@ -6,8 +6,8 @@ name: Size report
 #  - identical files (the same content under different names), found by content,
 #  - the size budget (size-budget.json): a model file may be at most 16 MiB, a NEW model file at most 8 MiB, and the whole payload may grow by at most 5 MiB since the baseline.
 # Breaking the budget makes this check red; it does not stop the website from being published.
-# The report is in the run summary and committed as reports/size-report.md. The baseline (reports/size-baseline.json) is made on the first run and renewed when a release has been made
-# (workflow "Release" finished) or by hand (Run workflow, tick "Make this the new baseline").
+# The report is in the run summary and committed as reports/size-report.md. The baseline (reports/size-baseline.json) is made on the first run and renewed
+# when the workflow "Release" has made a release (it starts this workflow with baseline=true) or by hand (Run workflow, tick "Make this the new baseline").
 on:
   workflow_dispatch:
     inputs:
@@ -15,9 +15,6 @@ on:
         description: Make this the new baseline
         type: boolean
         default: false
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
   push:
     branches: [main]
     paths:
@@ -54,10 +51,12 @@ jobs:
       - name: Report
         id: report
         continue-on-error: true
+        env:
+          NEW_BASELINE: ${{ inputs.baseline }}
         run: |
           VERSION="v$(node -p "require('./package.json').version")"
           FLAGS="--release $VERSION"
-          if [ "${{ github.event_name }}" = "workflow_run" ] || [ "${{ inputs.baseline }}" = "true" ]; then FLAGS="$FLAGS --write-baseline"; fi
+          if [ "$NEW_BASELINE" = "true" ]; then FLAGS="$FLAGS --write-baseline"; fi
           node scripts/size-report.mjs --dir www-web $FLAGS
       - name: Save the report in the repository
         run: |

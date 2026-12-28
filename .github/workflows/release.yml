@@ -2,6 +2,9 @@ name: Release
 
 # Builds the Windows app (EXE), the iPhone app (IPA, unsigned) and the Android app (APK) and attaches them to a new GitHub Release.
 # Starts by itself when .release/request.txt changes, or by hand (Actions > Release > Run workflow).
+# Shared work is done once: "web" builds the website folder for the EXE, "mobile" builds the web folder for BOTH phone apps (the Android and the iPhone job no longer build it again).
+# Artifacts between the jobs are kept for one day only. The name and tag of the release come from the version in package.json.
+# When the release has been made, the size report (workflow "Size report") is asked to make this state its new baseline.
 on:
   workflow_dispatch:
   push:
@@ -11,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: release
@@ -37,6 +41,27 @@ jobs:
           path: www-web
           if-no-files-found: error
           compression-level: 1
+          retention-days: 1
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install the project
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Build the web part, copy data and models (once, for Android and iPhone)
+        run: node scripts/ios-prepare.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www-mobile
+          path: www
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
 
   exe:
     needs: web
@@ -67,8 +92,10 @@ jobs:
           path: |
             release/*.exe
           if-no-files-found: error
+          retention-days: 1
 
   apk:
+    needs: mobile
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -89,8 +116,10 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Install Capacitor (Android wrapper)
         run: npm install --no-save --ignore-scripts --no-audit --no-fund @capacitor/core@8.7.2 @capacitor/cli@8.7.2 @capacitor/android@8.7.2
-      - name: Build the web part, copy data and models
-        run: node scripts/ios-prepare.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: www-mobile
+          path: www
       - name: Android settings in the Capacitor config
         run: |
           node -e "const fs=require('fs');const f='capacitor.config.json';const c=JSON.parse(fs.readFileSync(f,'utf8'));c.android={...(c.android||{}),backgroundColor:'#1a1d22'};fs.writeFileSync(f,JSON.stringify(c,null,2));"
@@ -118,8 +147,10 @@ jobs:
           name: file-apk
           path: out/Vesalio.apk
           if-no-files-found: error
+          retention-days: 1
 
   ipa:
+    needs: mobile
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -131,8 +162,10 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Install Capacitor (iOS wrapper)
         run: npm install --no-save --ignore-scripts --no-audit --no-fund @capacitor/core@8.7.2 @capacitor/cli@8.7.2 @capacitor/ios@8.7.2
-      - name: Build the web part, copy data and models
-        run: node scripts/ios-prepare.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: www-mobile
+          path: www
       - name: Create the iOS project
         run: |
           npx cap add ios
@@ -171,12 +204,17 @@ jobs:
           name: file-ipa
           path: out/Vesalio.ipa
           if-no-files-found: error
+          retention-days: 1
 
   release:
     needs: [exe, apk, ipa]
     if: ${{ always() && (needs.exe.result == 'success' || needs.apk.result == 'success' || needs.ipa.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+      - name: Version of the app
+        id: ver
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           pattern: file-*
@@ -186,11 +224,16 @@ jobs:
         run: ls -lh files
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.7.0-build${{ github.run_number }}
-          name: Vesalio 1.7.0 (build ${{ github.run_number }})
+          tag_name: v${{ steps.ver.outputs.version }}-build${{ github.run_number }}
+          name: Vesalio ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
           body: |
             Vesalio, free 3D human anatomy atlas for study (education only).
             - Windows: installer and portable EXE
             - Android: Vesalio.apk (debug-signed, allow installing from this source)
             - iPhone: Vesalio.ipa (unsigned: sign it yourself, for example with AltStore or Sideloadly)
           files: files/*
+      - name: Make this release the new baseline of the size report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run size-report.yml --ref main -f baseline=true
