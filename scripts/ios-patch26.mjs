@@ -4,9 +4,12 @@
 // 3. phoneStart(): the whole body from the front, fitted by its height in the free part of the screen. The phone layout calls it once when the skeleton has loaded.
 // 4. The close button of the selection card also shows everything again and returns to the whole body.
 // 5. When the Anatomy Standard pages cannot be loaded, the page says what went wrong at each place (jsDelivr, GitHub, the copy in the app).
-// 6. Patch 27 (the project name Vesalio in every text) is loaded from here, so the web and phone builds get it without a change in their config files.
+//    asProblem is imported on its own line after the Icon import, whatever form the loadAS import of patch 4 has by now (before, a patch looked for the exact line "import { loadAS } from './asData';", did not find it,
+//    and the message then called asProblem() without an import: an error exactly when the pages could not be loaded).
+// 6. Patch 27 (the project name Vesalio in every text) and global patch 3 (the English title of the MRCS tab) are loaded from here, so the web and phone builds get them without a change in their config files.
 import fs from 'node:fs';
 import './ios-patch27.mjs';
+import './global-patch3.mjs';
 
 const NL = String.fromCharCode(10);
 const L = (...lines) => lines.join(NL);
@@ -46,7 +49,7 @@ const PATCHES = [
   { file: ENGINE, marker: '/ free) * 0.84;', find: '/ free) * 0.95;', replace: '/ free) * 0.84;' },
   { file: ENGINE, marker: 'phoneStart(): void', find: '  private rigUnlisten(): void {', replace: PHONE_START },
   { file: CHROME, marker: 'engine.deselect(); if (p.vs.isolated)', find: '{ e.stopPropagation(); engine.deselect(); }', replace: '{ e.stopPropagation(); engine.deselect(); if (p.vs.isolated) engine.showAll(); engine.backToBody(); }' },
-  { file: AS, marker: 'asProblem }', find: "import { loadAS } from './asData';", replace: "import { loadAS, asProblem } from './asData';" },
+  { file: AS, marker: "asProblem } from './asData'", find: "import { Icon } from './States';", replace: "import { Icon } from './States';" + NL + "import { asProblem } from './asData';" },
   { file: AS, marker: 'asProblem() &&', find: AS_OLD, replace: AS_NEW },
 ];
 

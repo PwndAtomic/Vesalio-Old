@@ -1,20 +1,19 @@
-// Global patch 3 (all builds): the Lescursus (Cursus / Course, labs of Anatomy Studio) is removed from the Learn menus.
-// Website and Windows app: the entry is taken out of the Learn menu of the left rail (WebExtras.tsx). Phone apps: the button under Leren (PhoneChrome.tsx).
-// The code of the course screen (CourseTab) and its data stay in the repository but can no longer be opened.
-// Runs last, after the patches that put the entry there.
+// Global patch 3 (all builds): the title in the header of the MRCS tab. global-patch2 looked for the text ": 'MRCS-notities')" (with a closing bracket), but the source has ": 'MRCS-notities'," (a comma),
+// so that line was never found and the English interface kept the Dutch title. This patch replaces the exact text that is in the source, and does not depend on other patches (it reads the language of the page itself).
+// Loaded from ios-patch26.mjs. A text that cannot be found is reported as a warning.
 import fs from 'node:fs';
 
-const PATCHES = [
-  { file: 'src/renderer/ui/WebExtras.tsx', find: "['course', nl ? 'Cursus' : 'Course'], ", replace: '' },
-  { file: 'src/renderer/ui/PhoneChrome.tsx', find: "<button onClick={() => setSheet('course')}>{nl ? 'Cursus (labs)' : 'Course (labs)'}</button>", replace: '' },
-];
+const MRCS = 'src/renderer/ui/MrcsTab.tsx';
+const FIND = ": 'MRCS-notities',";
+const REPLACE = ": (document.documentElement.lang === 'en' ? 'MRCS notes' : 'MRCS-notities'),";
 
-let applied = 0, skipped = 0;
-for (const p of PATCHES) {
-  if (!fs.existsSync(p.file)) { console.log('::warning title=Global patch 3::file missing: ' + p.file); continue; }
-  const text = fs.readFileSync(p.file, 'utf8');
-  if (!text.includes(p.find)) { skipped++; continue; }
-  fs.writeFileSync(p.file, text.replace(p.find, () => p.replace));
-  applied++;
+if (!fs.existsSync(MRCS)) console.log('::warning title=Global patch 3::file missing: ' + MRCS);
+else {
+  const text = fs.readFileSync(MRCS, 'utf8');
+  if (text.includes(REPLACE) || text.includes("? 'MRCS notes'")) console.log('Global patch 3: 0 applied, 1 already there.');
+  else if (!text.includes(FIND)) console.log('::warning title=Global patch 3::cannot find in ' + MRCS + ': ' + FIND);
+  else {
+    fs.writeFileSync(MRCS, text.replace(FIND, () => REPLACE));
+    console.log('Global patch 3: 1 applied, 0 already there.');
+  }
 }
-console.log('Global patch 3: ' + applied + ' removed, ' + skipped + ' not present.');
