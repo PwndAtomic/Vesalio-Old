@@ -6,6 +6,12 @@ name: Browser version (Vesalio site)
 # Then the old address (https://pwndatomic.github.io/Vesalio-Old/) gets a small page that sends visitors to the new site (keeping the part after the # of share links),
 # removes the old service worker and keeps version.json, so apps that still look at the old address see that there is a newer version.
 # Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml). When the build or the publication fails, an issue is opened with a link to the run.
+#
+# MODELS ON CLOUDFLARE PAGES (optional, off by default): when the repository VARIABLE MODEL_BASE is set (Settings > Secrets and variables > Actions > Variables, for example https://vesalio-models.pages.dev/),
+# the 3D models are not put on GitHub Pages but published on Cloudflare Pages FIRST, and the site then loads them from there (scripts/web-prepare.mjs, osteoShim.ts, sw.js).
+# This saves bandwidth on GitHub Pages (soft limit 100 GB a month). It needs: the secrets CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit) and CLOUDFLARE_ACCOUNT_ID, and optionally the variable
+# CF_PAGES_PROJECT (the name of the Cloudflare Pages project, default vesalio-models; MODEL_BASE must be the address of that project).
+# When the publication on Cloudflare fails the site is NOT published, so the page never points to models that are not there. To go back: remove the variable MODEL_BASE and run this workflow again.
 
 on:
   workflow_dispatch:
@@ -39,7 +45,24 @@ jobs:
       - name: Install the project (without the Electron download)
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Build the browser version
+        env:
+          MODEL_BASE: ${{ vars.MODEL_BASE }}
         run: node scripts/web-prepare.mjs
+      - name: Publish the models on Cloudflare Pages (only when MODEL_BASE is set)
+        if: ${{ vars.MODEL_BASE != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'vesalio-models' }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error title=Cloudflare secrets missing::MODEL_BASE is set, so the models go to Cloudflare Pages. Add the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, or remove the variable MODEL_BASE."
+            exit 1
+          fi
+          if [ ! -d www-models ]; then echo "::error title=No models folder::www-models was not made by the build."; exit 1; fi
+          ls -lh www-models/models/*/ | head -40
+          npx --yes wrangler@4 pages project create "$CF_PROJECT" --production-branch main || echo "The project exists already (or could not be made: the deployment below tells)."
+          npx --yes wrangler@4 pages deploy www-models --project-name "$CF_PROJECT" --branch main --commit-dirty=true
       - name: Publish on the Vesalio site (branch gh-pages)
         run: |
           git config --global http.postBuffer 524288000
