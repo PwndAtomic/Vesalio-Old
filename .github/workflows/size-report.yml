@@ -8,6 +8,8 @@ name: Size report
 # Breaking the budget makes this check red; it does not stop the website from being published.
 # The report is in the run summary and committed as reports/size-report.md. The baseline (reports/size-baseline.json) is made on the first run and renewed
 # when the workflow "Release" has made a release (it starts this workflow with baseline=true) or by hand (Run workflow, tick "Make this the new baseline").
+# Every step writes its output to logs/, and reports/size-status.md (committed, also when a step failed) says which step passed and shows the last lines of each log,
+# so a failure can be read from the repository. If the site build fails, the report is made on the source folders (models, data, public) instead.
 on:
   workflow_dispatch:
     inputs:
@@ -42,33 +44,85 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Folders for the logs and the reports
+        run: mkdir -p logs reports
       - name: Install the project (without the Electron download)
-        run: npm install --ignore-scripts --no-audit --no-fund
+        id: install
+        continue-on-error: true
+        run: npm install --ignore-scripts --no-audit --no-fund > logs/install.txt 2>&1
       - name: Test the report
-        run: node scripts/test-size-report.mjs
+        id: test
+        continue-on-error: true
+        run: node scripts/test-size-report.mjs > logs/test.txt 2>&1
       - name: Build the site (not published)
-        run: node scripts/web-prepare.mjs
+        id: build
+        continue-on-error: true
+        run: node scripts/web-prepare.mjs > logs/build.txt 2>&1
       - name: Report
         id: report
         continue-on-error: true
         env:
           NEW_BASELINE: ${{ inputs.baseline }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
         run: |
           VERSION="v$(node -p "require('./package.json').version")"
           FLAGS="--release $VERSION"
           if [ "$NEW_BASELINE" = "true" ]; then FLAGS="$FLAGS --write-baseline"; fi
-          node scripts/size-report.mjs --dir www-web $FLAGS
+          if [ "$BUILD_OUTCOME" = "success" ]; then
+            node scripts/size-report.mjs --dir www-web $FLAGS 2>&1 | tee logs/report.txt
+          else
+            echo "The site build failed: reporting on the source folders instead." | tee logs/report.txt
+            node scripts/size-report.mjs --dir models --dir data --dir public --baseline reports/size-baseline-source.json $FLAGS 2>&1 | tee -a logs/report.txt
+          fi
+          exit "${PIPESTATUS[0]}"
+      - name: Write the status
+        if: always()
+        env:
+          R_INSTALL: ${{ steps.install.outcome }}
+          R_TEST: ${{ steps.test.outcome }}
+          R_BUILD: ${{ steps.build.outcome }}
+          R_REPORT: ${{ steps.report.outcome }}
+        run: |
+          {
+            echo "# Size report status"
+            echo
+            echo "Run $GITHUB_RUN_ID on commit $GITHUB_SHA, $(date -u +%Y-%m-%dT%H:%M:%SZ), started by $GITHUB_EVENT_NAME."
+            echo
+            echo "| Step | Result |"
+            echo "|---|---|"
+            echo "| install | $R_INSTALL |"
+            echo "| test | $R_TEST |"
+            echo "| build | $R_BUILD |"
+            echo "| report | $R_REPORT |"
+            for f in install test build report; do
+              echo
+              echo "## $f (last lines)"
+              echo
+              echo '```'
+              tail -n 30 "logs/$f.txt" 2>/dev/null || echo "(no log)"
+              echo '```'
+            done
+          } > reports/size-status.md
       - name: Save the report in the repository
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/size-report.md reports/size-baseline.json
+          git add reports
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Size report"
           git pull --rebase origin main
           git push origin HEAD:main
-      - name: Budget
-        if: steps.report.outcome == 'failure'
+      - name: Verdict
+        if: always()
+        env:
+          R_INSTALL: ${{ steps.install.outcome }}
+          R_TEST: ${{ steps.test.outcome }}
+          R_BUILD: ${{ steps.build.outcome }}
+          R_REPORT: ${{ steps.report.outcome }}
         run: |
-          echo "::error title=Size budget::The size budget is broken, see the report above (reports/size-report.md)."
-          exit 1
+          for s in install test build report; do
+            v="R_$(echo $s | tr a-z A-Z)"
+            if [ "${!v}" != "success" ]; then echo "::error title=Size report::step $s: ${!v} (see reports/size-status.md)"; FAILED=1; fi
+          done
+          exit "${FAILED:-0}"
