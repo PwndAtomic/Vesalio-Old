@@ -1,0 +1,6 @@
+{
+  "maxModelFileMiB": 16,
+  "maxNewModelFileMiB": 8,
+  "maxGrowthMiB": 5,
+  "maxDuplicateWasteMiB": 1
+}

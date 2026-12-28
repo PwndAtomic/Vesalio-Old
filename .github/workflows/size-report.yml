@@ -1,0 +1,75 @@
+name: Size report
+
+# Builds the site (the same way as the website workflow, without publishing it) and reports what it weighs:
+#  - totals per kind of file (models, images, code, data) and the biggest files,
+#  - what changed since the baseline (the previous release),
+#  - identical files (the same content under different names), found by content,
+#  - the size budget (size-budget.json): a model file may be at most 16 MiB, a NEW model file at most 8 MiB, and the whole payload may grow by at most 5 MiB since the baseline.
+# Breaking the budget makes this check red; it does not stop the website from being published.
+# The report is in the run summary and committed as reports/size-report.md. The baseline (reports/size-baseline.json) is made on the first run and renewed when a release has been made
+# (workflow "Release" finished) or by hand (Run workflow, tick "Make this the new baseline").
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Make this the new baseline
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - 'models/**'
+      - 'data/**'
+      - 'public/**'
+      - 'size-budget.json'
+      - 'scripts/size-report.mjs'
+      - 'scripts/lib/size-core.mjs'
+      - '.github/workflows/size-report.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: size-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install the project (without the Electron download)
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test the report
+        run: node scripts/test-size-report.mjs
+      - name: Build the site (not published)
+        run: node scripts/web-prepare.mjs
+      - name: Report
+        id: report
+        continue-on-error: true
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          FLAGS="--release $VERSION"
+          if [ "${{ github.event_name }}" = "workflow_run" ] || [ "${{ inputs.baseline }}" = "true" ]; then FLAGS="$FLAGS --write-baseline"; fi
+          node scripts/size-report.mjs --dir www-web $FLAGS
+      - name: Save the report in the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/size-report.md reports/size-baseline.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Size report"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - name: Budget
+        if: steps.report.outcome == 'failure'
+        run: |
+          echo "::error title=Size budget::The size budget is broken, see the report above (reports/size-report.md)."
+          exit 1
