@@ -3,7 +3,8 @@
 // Loaded from ios-patch26.mjs. A text that cannot be found is reported as a warning. It also loads phone-patch3.mjs (the info panel of the phone layout gets its mark and pick handlers),
 // mark-patch.mjs (Mark in 3D only marks what exists), rate-patch.mjs (the rating popup, install card and tour, with their buttons in Settings and About),
 // coral-patch.mjs (coral is a real accent colour and the default), the three rounding rounds: round-patch.mjs (corners), round2-patch.mjs (font sizes, minimum 12 px)
-// and round3-patch.mjs (spacing on the 4 px grid), and motion-patch.mjs (all durations on the three motion tokens, 150 / 200 / 300 ms).
+// and round3-patch.mjs (spacing on the 4 px grid), motion-patch.mjs (all durations on the three motion tokens, 150 / 200 / 300 ms)
+// and layercolor-patch.mjs (the layer dots of the phone follow the new tissue colours).
 import fs from 'node:fs';
 import './phone-patch3.mjs';
 import './mark-patch.mjs';
@@ -13,6 +14,7 @@ import './round-patch.mjs';
 import './round2-patch.mjs';
 import './round3-patch.mjs';
 import './motion-patch.mjs';
+import './layercolor-patch.mjs';
 
 const MRCS = 'src/renderer/ui/MrcsTab.tsx';
 const FIND = ": 'MRCS-notities',";
