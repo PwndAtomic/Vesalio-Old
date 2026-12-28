@@ -1,6 +1,7 @@
 // Prepares the web folder for the iPhone app: builds the renderer for Safari into www/ and copies the data, models and legal files next to it.
 // Run by the GitHub workflow (.github/workflows/build-ipa.yml) before `cap sync`. Needs the generated data/*.json and the GLB models in the repository.
 // Every failure is also written as a GitHub annotation (::error::), so the reason shows on the summary page of the run.
+// The BodyParts3D models are made by the renderer build as plain meshes; right after it they are compressed with Meshopt (scripts/compress-bp3d.mjs, switch off with BP3D_COMPRESS=0).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,6 +24,9 @@ try {
   console.log('node ' + process.version + ', cwd ' + process.cwd());
   for (const f of ['vite.ios.config.ts', 'src/renderer/index.html', 'package.json', 'app.config.json']) if (!fs.existsSync(f)) fail('file missing in the repository', f);
   run('npx', ['vite', 'build', '--config', 'vite.ios.config.ts'], 'vite build failed');
+
+  // the BodyParts3D models were just made as plain meshes: compress them before they are copied (a failure keeps the plain file)
+  spawnSync(process.execPath, ['scripts/compress-bp3d.mjs', 'models/bodyparts3d-set'], { stdio: 'inherit' });
 
   const copyDir = (from, to, keep) => {
     if (!fs.existsSync(from)) return 0;
