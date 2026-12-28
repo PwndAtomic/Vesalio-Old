@@ -41,21 +41,21 @@ Baseline: 2026-12-28T08:18:30.813Z (v1.8.3).
 | smaller | www-web/models/bodyparts3d-set/nerves.glb | -10.00 MiB |
 | smaller | www-web/models/bodyparts3d-set/skeleton.glb | -9.72 MiB |
 | smaller | www-web/models/bodyparts3d-set/joints.glb | -3.38 MiB |
-| new | www-web/assets/index-tCOuGeJm.js | +464.5 KiB |
+| new | www-web/assets/index-BHTlO3gF.js | +464.5 KiB |
 | removed | www-web/assets/index-BCv0JEHY.js | -464.5 KiB |
-| new | www-web/assets/v18-Bo-CGPNK.js | +34.4 KiB |
+| new | www-web/assets/v18-CnhR_tYR.js | +34.4 KiB |
 | removed | www-web/assets/v18-Dx4ZzhMT.js | -33.9 KiB |
-| new | www-web/assets/QuizPanel-DDCamQSW.js | +30.6 KiB |
+| new | www-web/assets/QuizPanel-DbQm6WUa.js | +30.6 KiB |
 | removed | www-web/assets/QuizPanel-BwakX1Ku.js | -30.6 KiB |
-| new | www-web/assets/StudyHub-BoCRpwnY.js | +16.5 KiB |
+| new | www-web/assets/StudyHub-CndXqbfJ.js | +16.5 KiB |
 | removed | www-web/assets/StudyHub-CiBxSHSf.js | -16.5 KiB |
-| new | www-web/assets/Flashcards-0QYVmosH.js | +5.1 KiB |
+| new | www-web/assets/Flashcards-CoiP3ncX.js | +5.1 KiB |
 | removed | www-web/assets/Flashcards-B3LBi0IP.js | -5.1 KiB |
-| new | www-web/assets/usage-B-yQjgnK.js | +3.8 KiB |
+| new | www-web/assets/usage-CIbIxvIv.js | +3.8 KiB |
 | removed | www-web/assets/usage-BkWPlleC.js | -3.8 KiB |
-| new | www-web/assets/generate-Um6uP03j.js | +2.0 KiB |
+| new | www-web/assets/generate-BV42jSye.js | +2.0 KiB |
 | removed | www-web/assets/generate-DJdgvWkB.js | -2.0 KiB |
-| new | www-web/assets/quizLayout-DxubyyEW.js | +2.0 KiB |
+| new | www-web/assets/quizLayout-Bk8JyL4l.js | +2.0 KiB |
 | removed | www-web/assets/quizLayout-BgXybiVn.js | -2.0 KiB |
 
 ## Identical files
