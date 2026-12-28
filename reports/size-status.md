@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52264344079 on commit baaabc3a696f834898cc88ba7ae484d49272541f, 2026-12-28T09:17:38Z, started by push.
+Run 52274959761 on commit c0605b8044fcf9e917c3671f6462755bf4db3c1b, 2026-12-28T10:23:14Z, started by workflow_dispatch.
 
 | Step | Result |
 |---|---|
@@ -15,17 +15,17 @@ Run 52264344079 on commit baaabc3a696f834898cc88ba7ae484d49272541f, 2026-12-28T0
 npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
 npm warn deprecated npmlog@6.0.2: This package is no longer supported.
 npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
-npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
-npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 510 packages in 7s
+added 510 packages in 5s
 ```
 
 ## test (last lines)
@@ -45,9 +45,9 @@ ok   known big files (legacyMiB) may stay but not grow; other model files keep t
 ## build (last lines)
 
 ```
-../../www-web/assets/index-CNXu_0yh.js                              475.23 kB │ gzip: 156.10 kB
+../../www-web/assets/index-CXWJ7yox.js                              475.91 kB │ gzip: 156.36 kB
 ../../www-web/assets/three-CwIhSHmP.js                              736.51 kB │ gzip: 197.47 kB
-✓ built in 2.74s
+✓ built in 2.08s
 [plugin:vite:reporter] [plugin vite:reporter] 
 (!) /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/feedback.tsx is dynamically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/About.tsx but also statically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/more.tsx, dynamic import will not move module into another chunk.
 
@@ -82,19 +82,19 @@ Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standa
 ```
 | removed | www-web/assets/index-oNZTfMDK.css | -150.7 KiB |
 | new | www-web/assets/index-CUm8xwH9.css | +150.6 KiB |
-| new | www-web/assets/v18-AYJObM6s.js | +34.4 KiB |
+| new | www-web/assets/v18-Dp2z491T.js | +35.5 KiB |
 | removed | www-web/assets/v18-B4F31lSn.js | -34.4 KiB |
-| new | www-web/assets/QuizPanel-BIDZNqqj.js | +30.6 KiB |
+| new | www-web/assets/QuizPanel-DM10rCv1.js | +30.6 KiB |
 | removed | www-web/assets/QuizPanel-DcMAqmvN.js | -30.6 KiB |
-| new | www-web/assets/StudyHub-qcK5IFFJ.js | +16.9 KiB |
+| new | www-web/assets/StudyHub-Z2TW1cM9.js | +17.9 KiB |
 | removed | www-web/assets/StudyHub-BIjxe203.js | -16.5 KiB |
-| new | www-web/assets/Flashcards-CxxMRyTq.js | +5.1 KiB |
+| new | www-web/assets/Flashcards-DXOCw00v.js | +5.1 KiB |
 | removed | www-web/assets/Flashcards-_zqssFmb.js | -5.1 KiB |
-| new | www-web/assets/usage-DjDIVE4W.js | +3.8 KiB |
+| new | www-web/assets/usage-BBftEtvR.js | +3.8 KiB |
 | removed | www-web/assets/usage-DXZosoGI.js | -3.8 KiB |
-| new | www-web/assets/generate-DlarC1Cu.js | +2.0 KiB |
+| new | www-web/assets/generate-Db_WhXco.js | +2.0 KiB |
 | removed | www-web/assets/generate-CiO4ZSpv.js | -2.0 KiB |
-| new | www-web/assets/quizLayout-CkEo5ObL.js | +2.0 KiB |
+| new | www-web/assets/quizLayout-CixN6GFR.js | +2.0 KiB |
 | removed | www-web/assets/quizLayout-wXBAFrPH.js | -2.0 KiB |
 | bigger | www-web/sw.js | +1.1 KiB |
 
