@@ -1,17 +1,17 @@
 name: Build iPhone IPA
 
-# Runs by hand, or together with the other apps through "Build the apps" (change .release/apps.txt). From "Build the apps" it is called with shared=true: the web folder was built once there
-# (artifact www-mobile) and is only downloaded here. Run by hand it builds the web folder itself, as before.
-# Result: Vesalio-<version>.ipa (unsigned) in THE release of this version in PwndAtomic/Vesalio (tag v<version>), together with the APK and the Windows files of the same version.
-# With publish switched off (a test run) the IPA is only kept as an artifact of the run and nothing is put in the release.
+# Runs by hand (a TEST by default: the IPA is only kept as an artifact of the run), or together with the other apps through "Build the apps" (change .release/apps.txt: that is a RELEASE).
+# From "Build the apps" it is called with shared=true: the web folder was built once there (artifact www-mobile) and is only downloaded here. Run by hand it builds the web folder itself.
+# Result of a release: Vesalio-<version>.ipa (unsigned) in THE release of this version in PwndAtomic/Vesalio (tag v<version>), together with the APK and the Windows files of the same version.
+# Test builds and release builds have their own concurrency group, so a test never cancels a release.
 # Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases) when it publishes.
 on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Put the file in the release (switch off to test the build only)
+        description: Put the file in the release (default off = test the build only)
         type: boolean
-        default: true
+        default: false
   workflow_call:
     inputs:
       shared:
@@ -21,11 +21,11 @@ on:
       publish:
         description: Put the file in the release
         type: boolean
-        default: true
+        default: false
 
 concurrency:
-  group: ios-ipa
-  cancel-in-progress: true
+  group: ios-ipa-${{ inputs.publish && 'release' || 'test' }}
+  cancel-in-progress: ${{ !inputs.publish }}
 
 jobs:
   ipa:
