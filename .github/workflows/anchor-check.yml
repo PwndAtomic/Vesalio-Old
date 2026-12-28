@@ -1,7 +1,7 @@
 name: Anchor check
 
 # Checks whether the stored landmark points (data/landmark-anchors.default.json) still fit the model files: for every layer, how many points lie in the box of their structure and where in that box.
-# Runs by hand (Actions > Anchor check > Run workflow) and when the script changes. It changes nothing; the table is in the run summary and in the artifact.
+# Runs by hand (Actions > Anchor check > Run workflow) and when the script changes. It changes no model or data; the table is in the run summary, in the artifact and in reports/anchor-check.md (committed, so it can be read from the repository).
 on:
   workflow_dispatch:
   push:
@@ -11,7 +11,7 @@ on:
       - '.github/workflows/anchor-check.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   check:
@@ -28,3 +28,14 @@ jobs:
         with:
           name: anchor-check
           path: anchor-check.md
+      - name: Save the report in the repository
+        run: |
+          mkdir -p reports
+          cp anchor-check.md reports/anchor-check.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/anchor-check.md
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Anchor check report"
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -111,7 +111,23 @@ for (const [layer, L] of [...byLayer].sort()) {
   rows.push(`| ${layer} | ${m?.file ? path.basename(m.file) : 'missing'} | ${m?.quant ? 'yes' : 'no'} | ${m?.meshopt ? 'yes' : 'no'} | ${L.tested} | ${L.inside} | ${L.tested - L.inside} | ${Number.isNaN(med) ? '-' : med.toFixed(2)} | ${verdict} | ${L.noNode} |`);
   for (const b of L.bad) notes.push(`- ${layer}: ${b}`);
 }
-const md = ['# Anchor check', '', `${Object.keys(anchors).length} default landmark points, ${structs.size} structures with data. A point counts as inside when it lies in the box of its structure (in the space of its node) plus a margin of a quarter of the size.`, '', ...rows, '', notes.length ? '## Examples of points outside' : '', ...notes].join('\n');
+
+// Spotlight: what the file says about a few structures (node transform, how the positions are stored, box in node space)
+const SPOT = ['skeleton.humerus.dexter', 'skeleton.femur.dexter', 'skeleton.skull', 'organs.liver'];
+const spotLines = [];
+for (const id of SPOT) {
+  const s = structs.get(id);
+  const m = s ? get(s.layer) : null;
+  const idx = m?.names?.get(s?.meshName ?? '');
+  if (!m || m.error || idx === undefined) { spotLines.push(`- ${id}: not found in the file`); continue; }
+  const n = m.json.nodes[idx];
+  const prim = n.mesh !== undefined ? m.json.meshes?.[n.mesh]?.primitives?.[0] : null;
+  const acc = prim && prim.attributes?.POSITION !== undefined ? m.json.accessors?.[prim.attributes.POSITION] : null;
+  const box = localBox(m.json, idx);
+  const own = Object.entries(anchors).filter(([k]) => k.endsWith('@' + id)).slice(0, 3).map(([k, a]) => `${k.split('@')[0].slice(0, 28)}=(${a.local.map((v) => v.toFixed(3)).join(', ')})`);
+  spotLines.push(`- ${id}: node scale ${JSON.stringify(n.scale ?? null)}, translation ${JSON.stringify(n.translation ?? null)}, matrix ${n.matrix ? 'yes' : 'no'}, own mesh ${n.mesh !== undefined ? 'yes' : 'no'}, children ${(n.children ?? []).length}, positions ${acc ? (acc.normalized ? 'normalized ' : '') + 'componentType ' + acc.componentType : 'n/a'}, box in node space ${box ? '(' + box.min.map((v) => v.toFixed(3)).join(', ') + ') to (' + box.max.map((v) => v.toFixed(3)).join(', ') + ')' : 'n/a'}; stored points ${own.join('; ') || 'none'}`);
+}
+const md = ['# Anchor check', '', `${Object.keys(anchors).length} default landmark points, ${structs.size} structures with data. A point counts as inside when it lies in the box of its structure (in the space of its node) plus a margin of a quarter of the size.`, '', ...rows, '', notes.length ? '## Examples of points outside' : '', ...notes, '', '## Spotlight', '', ...spotLines].join('\n');
 fs.writeFileSync(path.join(OUT, 'anchor-check.md'), md);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
 console.log(md);
