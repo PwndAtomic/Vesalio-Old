@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52255962704 on commit a4fc2466765984c78052c0b05c74d7638b1c4747, 2026-12-28T08:23:18Z, started by push.
+Run 52261374843 on commit 95979e8a263f9024244b27270afe72e9d82a4d4b, 2026-12-28T08:58:55Z, started by workflow_dispatch.
 
 | Step | Result |
 |---|---|
@@ -12,20 +12,20 @@ Run 52255962704 on commit a4fc2466765984c78052c0b05c74d7638b1c4747, 2026-12-28T0
 ## install (last lines)
 
 ```
-npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
-npm warn deprecated npmlog@6.0.2: This package is no longer supported.
-npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
-npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated npmlog@6.0.2: This package is no longer supported.
 npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
+npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
 npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 510 packages in 16s
+added 510 packages in 5s
 ```
 
 ## test (last lines)
@@ -45,57 +45,57 @@ ok   known big files (legacyMiB) may stay but not grow; other model files keep t
 ## build (last lines)
 
 ```
-computing gzip size...
-../../www-web/index.html                                              1.96 kB │ gzip:   0.74 kB
-../../www-web/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
-../../www-web/assets/inter-greek-ext-wght-normal-CGAr0uHJ.woff2      11.20 kB
-../../www-web/assets/inter-cyrillic-wght-normal-CMZtQduZ.woff2       18.74 kB
-../../www-web/assets/inter-greek-wght-normal-CaVNZxsx.woff2          19.07 kB
-../../www-web/assets/inter-cyrillic-ext-wght-normal-B2xhLi22.woff2   25.89 kB
-../../www-web/assets/inter-latin-wght-normal-C2S99t-D.woff2          48.44 kB
-../../www-web/assets/inter-latin-ext-wght-normal-CFHvXkgd.woff2      74.33 kB
-../../www-web/assets/quizLayout-yRq-p4xN.css                          0.38 kB │ gzip:   0.20 kB
-../../www-web/assets/tablet-Ba3vr95i.css                              1.23 kB │ gzip:   0.46 kB
-../../www-web/assets/StudyHub-DTkSDMdr.css                            2.95 kB │ gzip:   1.05 kB
-../../www-web/assets/v18-6ZozFH2R.css                                 7.86 kB │ gzip:   2.25 kB
-../../www-web/assets/index-oNZTfMDK.css                             154.30 kB │ gzip:  28.74 kB
-../../www-web/assets/tablet-CK3FZ-kv.js                               0.81 kB │ gzip:   0.48 kB
-../../www-web/assets/quizLayout-Br9hVeDs.js                           2.04 kB │ gzip:   1.03 kB
-../../www-web/assets/generate-OnHABUNH.js                             2.09 kB │ gzip:   1.06 kB
-../../www-web/assets/usage-D69TfFqU.js                                3.93 kB │ gzip:   1.89 kB
-../../www-web/assets/Flashcards-CsxyJcNV.js                           5.27 kB │ gzip:   2.17 kB
-../../www-web/assets/StudyHub-CDdT8Dli.js                            16.85 kB │ gzip:   6.08 kB
-../../www-web/assets/QuizPanel-Bycp_SwG.js                           31.32 kB │ gzip:  10.33 kB
-../../www-web/assets/v18-8PBZ0nA9.js                                 34.66 kB │ gzip:  13.22 kB
-../../www-web/assets/react-BETx1yzt.js                              142.34 kB │ gzip:  45.67 kB
-../../www-web/assets/index-DAKFR6gi.js                              475.23 kB │ gzip: 156.10 kB
+../../www-web/assets/index-tCOuGeJm.js                              475.23 kB │ gzip: 156.10 kB
 ../../www-web/assets/three-CwIhSHmP.js                              736.51 kB │ gzip: 197.47 kB
-✓ built in 2.60s
+✓ built in 2.04s
 [plugin:vite:reporter] [plugin vite:reporter] 
 (!) /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/feedback.tsx is dynamically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/About.tsx but also statically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/more.tsx, dynamic import will not move module into another chunk.
 
-Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standard file, 17 models (6 BodyParts3D, 2 source files), 220 MB, 4 home-screen icons, model fingerprint f43361adb5c9 (17 separate fingerprints).
+Compressing 6 BodyParts3D models: joints, muscles, nerves, organs, skeleton, vessels
+prune: Removed types... Accessor (219)
+prune: Removed types... Accessor (73)
+prune: Removed types... Accessor (1233)
+prune: Removed types... Accessor (411)
+prune: Removed types... Accessor (441)
+prune: Removed types... Accessor (147)
+prune: Removed types... Accessor (1179)
+prune: Removed types... Accessor (393)
+prune: Removed types... Accessor (609)
+prune: Removed types... Accessor (203)
+prune: Removed types... Accessor (3021)
+prune: Removed types... Accessor (1007)
+## Model compression
+
+| Layer | Result | Before | After | Check |
+|---|---|---:|---:|---|
+| joints | compressed | 4.4 MB | 1.0 MB | nodes 73 -> 73 (0 wrapper nodes merged back), meshes 73 -> 73, 144,658 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
+| muscles | compressed | 66.3 MB | 13.3 MB | nodes 411 -> 411 (0 wrapper nodes merged back), meshes 411 -> 411, 2,360,374 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
+| nerves | compressed | 12.6 MB | 2.6 MB | nodes 147 -> 147 (0 wrapper nodes merged back), meshes 147 -> 147, 513,856 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
+| organs | compressed | 36.7 MB | 7.2 MB | nodes 393 -> 393 (0 wrapper nodes merged back), meshes 393 -> 393, 1,420,898 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
+| skeleton | compressed | 12.3 MB | 2.6 MB | nodes 203 -> 203 (0 wrapper nodes merged back), meshes 203 -> 203, 505,532 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
+| vessels | compressed | 42.3 MB | 8.8 MB | nodes 1007 -> 1007 (0 wrapper nodes merged back), meshes 1007 -> 1007, 1,735,712 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
+Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standard file, 17 models (6 BodyParts3D, 2 source files), 81 MB, 4 home-screen icons, model fingerprint e12f8e8f60d5 (17 separate fingerprints).
 ```
 
 ## report (last lines)
 
 ```
-|---|---|---:|
-| new | www-web/assets/index-DAKFR6gi.js | +464.5 KiB |
+| smaller | www-web/models/bodyparts3d-set/joints.glb | -3.38 MiB |
+| new | www-web/assets/index-tCOuGeJm.js | +464.5 KiB |
 | removed | www-web/assets/index-BCv0JEHY.js | -464.5 KiB |
-| new | www-web/assets/v18-8PBZ0nA9.js | +33.9 KiB |
+| new | www-web/assets/v18-Bo-CGPNK.js | +34.4 KiB |
 | removed | www-web/assets/v18-Dx4ZzhMT.js | -33.9 KiB |
-| new | www-web/assets/QuizPanel-Bycp_SwG.js | +30.6 KiB |
+| new | www-web/assets/QuizPanel-DDCamQSW.js | +30.6 KiB |
 | removed | www-web/assets/QuizPanel-BwakX1Ku.js | -30.6 KiB |
-| new | www-web/assets/StudyHub-CDdT8Dli.js | +16.5 KiB |
+| new | www-web/assets/StudyHub-BoCRpwnY.js | +16.5 KiB |
 | removed | www-web/assets/StudyHub-CiBxSHSf.js | -16.5 KiB |
-| new | www-web/assets/Flashcards-CsxyJcNV.js | +5.1 KiB |
+| new | www-web/assets/Flashcards-0QYVmosH.js | +5.1 KiB |
 | removed | www-web/assets/Flashcards-B3LBi0IP.js | -5.1 KiB |
-| new | www-web/assets/usage-D69TfFqU.js | +3.8 KiB |
+| new | www-web/assets/usage-B-yQjgnK.js | +3.8 KiB |
 | removed | www-web/assets/usage-BkWPlleC.js | -3.8 KiB |
-| new | www-web/assets/generate-OnHABUNH.js | +2.0 KiB |
+| new | www-web/assets/generate-Um6uP03j.js | +2.0 KiB |
 | removed | www-web/assets/generate-DJdgvWkB.js | -2.0 KiB |
-| new | www-web/assets/quizLayout-Br9hVeDs.js | +2.0 KiB |
+| new | www-web/assets/quizLayout-DxubyyEW.js | +2.0 KiB |
 | removed | www-web/assets/quizLayout-BgXybiVn.js | -2.0 KiB |
 
 ## Identical files
