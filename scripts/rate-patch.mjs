@@ -2,7 +2,7 @@
 //  - the rating popup (src/renderer/extras/rate.tsx), the install card (extras/installHint.ts) and the tour of the 3D model (extras/tour3d.ts) are started from main.tsx once the app is idle,
 //  - About.tsx: next to the feedback button, buttons "What do you think of the app?", "Share the app", "Get or install the app" and "Tour of the 3D model",
 //  - Dialogs.tsx (Settings): a block "Share and feedback" with Rate, Send feedback, Share the app, Get the app and Tour,
-//  - rate.tsx: the rating popup also waits while the tour card is on the screen.
+//  - rate.tsx: the rating popup also waits while the tour is on the screen (.tr3-root), and so does the install card (installHint.ts).
 // Loaded from global-patch3.mjs, so in every build. A text that cannot be found is reported as a warning.
 import fs from 'node:fs';
 
@@ -11,6 +11,7 @@ const MAIN = 'src/renderer/main.tsx';
 const ABOUT = 'src/renderer/ui/About.tsx';
 const DIALOGS = 'src/renderer/ui/Dialogs.tsx';
 const RATE = 'src/renderer/extras/rate.tsx';
+const INSTALL = 'src/renderer/extras/installHint.ts';
 
 const ABOUT_FN_FIND = `const feedback = (): void => { onClose(); void import('../extras/feedback').then((m) => m.openFeedback()); };`;
 const ABOUT_FN_REPLACE = [
@@ -41,7 +42,8 @@ const PATCHES = [
   { file: ABOUT, marker: 'const rate = ', find: ABOUT_FN_FIND, replace: ABOUT_FN_REPLACE },
   { file: ABOUT, marker: 'onClick={rate}', find: ABOUT_BTN_FIND, replace: ABOUT_BTN_REPLACE },
   { file: DIALOGS, marker: 'extras/rate', find: SET_FIND, replace: SET_REPLACE },
-  { file: RATE, marker: 'tr3-card', find: ".app.presentation'", replace: ".app.presentation, .tr3-card'" },
+  { file: RATE, marker: 'tr3-root', find: ".app.presentation'", replace: ".app.presentation, .tr3-root'" },
+  { file: INSTALL, marker: 'tr3-root', find: "if (document.querySelector('.inst-card')) return;", replace: "if (document.querySelector('.inst-card, .tr3-root')) return;" },
 ];
 
 let applied = 0, skipped = 0;
