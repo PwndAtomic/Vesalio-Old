@@ -1,0 +1,30 @@
+name: Anchor check
+
+# Checks whether the stored landmark points (data/landmark-anchors.default.json) still fit the model files: for every layer, how many points lie in the box of their structure and where in that box.
+# Runs by hand (Actions > Anchor check > Run workflow) and when the script changes. It changes nothing; the table is in the run summary and in the artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/anchor-check.mjs'
+      - '.github/workflows/anchor-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check the landmark points
+        run: node scripts/anchor-check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anchor-check
+          path: anchor-check.md
