@@ -10,6 +10,7 @@ export const DEFAULT_BUDGET = {
   maxNewModelFileMiB: 8, // a model file that is NEW since the baseline may not be bigger than this
   maxGrowthMiB: 5, // the whole payload may not grow by more than this since the baseline
   maxDuplicateWasteMiB: 1, // warning when identical files waste more than this
+  legacyMiB: {}, // known big files that were there before the budget: { 'models/bodyparts3d-set/muscles.glb': 67 } = this file may stay, but may not grow beyond that
 };
 const SKIP = new Set(['.git', 'node_modules']);
 
@@ -82,7 +83,9 @@ export function checkBudget({ files, baselineFiles, duplicates = [], budget = {}
   const mib = (n) => (n / MIB).toFixed(1) + ' MiB';
   for (const f of files) {
     if (category(f.path) !== 'models') continue;
-    if (f.size > b.maxModelFileMiB * MIB) out.push({ level: 'error', msg: `${f.path} is ${mib(f.size)}: a model file may be at most ${b.maxModelFileMiB} MiB.` });
+    const legacy = Object.entries(b.legacyMiB || {}).find(([k]) => f.path.endsWith(k));
+    if (legacy) { if (f.size > legacy[1] * MIB) out.push({ level: 'error', msg: `${f.path} is ${mib(f.size)}: this is a known big file and may not grow beyond ${legacy[1]} MiB.` }); }
+    else if (f.size > b.maxModelFileMiB * MIB) out.push({ level: 'error', msg: `${f.path} is ${mib(f.size)}: a model file may be at most ${b.maxModelFileMiB} MiB.` });
     else if (baselineFiles && !(f.path in baselineFiles) && f.size > b.maxNewModelFileMiB * MIB) out.push({ level: 'error', msg: `${f.path} is new and ${mib(f.size)}: a new model file may be at most ${b.maxNewModelFileMiB} MiB. Split it (for example per region) or compress it.` });
   }
   if (baselineFiles) {

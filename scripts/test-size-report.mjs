@@ -51,4 +51,13 @@ test('the report names the kinds, the biggest files, the changes, the duplicates
   const md = renderReport({ files, baseline: base, duplicates: findDuplicates(files), violations: [{ level: 'error', msg: 'too big' }], label: 'v1.8.3' });
   for (const s of ['# Size report v1.8.3', '| models |', '## Biggest files', 'img/a.png', '## Changed since the baseline', '| new | img/a.png', '## Identical files', 'copy-of-skeleton.glb', '**ERROR**: too big', 'v1.8.2']) assert.ok(md.includes(s), s);
 });
+test('known big files (legacyMiB) may stay but not grow; other model files keep the normal limit', () => {
+  const budget = { legacyMiB: { 'models/bodyparts3d-set/muscles.glb': 67 } };
+  const ok = checkBudget({ files: [{ path: 'www-web/models/bodyparts3d-set/muscles.glb', size: 66 * MIB }], budget });
+  assert.equal(ok.length, 0);
+  const grown = checkBudget({ files: [{ path: 'www-web/models/bodyparts3d-set/muscles.glb', size: 68 * MIB }], budget });
+  assert.equal(grown.length, 1); assert.match(grown[0].msg, /known big file and may not grow beyond 67 MiB/);
+  const other = checkBudget({ files: [{ path: 'www-web/models/bodyparts3d-set/vessels.glb', size: 40 * MIB }], budget });
+  assert.match(other[0].msg, /at most 16 MiB/);
+});
 console.log(passed + ' size report tests passed');
