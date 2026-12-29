@@ -3,9 +3,10 @@
 // 2. A new visitor sees no open bars: the left panel and the info panel start closed.
 // 3. With the left panel closed the tour card sits on the left, next to the rail.
 // 4. Statistics: error details (trackError), ?owner=1 switches the statistics off for this browser, extras/insight.ts is started.
-// 5. Tour on a phone: touch-only instructions, selection also read from the selection card, the pinch step needs a real change of finger distance, the same phone breakpoint as usePhone,
-//    a ResizeObserver for the layout, a Back button, anonymous step counts (tour3d_s1 ...).
+// 5. Tour on a phone: touch-only instructions, the real selection id of the engine, the pinch step needs a real change of finger distance, the same phone breakpoint as usePhone,
+//    a ResizeObserver on the panels, a Back button, resume of a half-finished tour, the camera is put back when the tour ends, anonymous step counts (tour3d_s1 ...).
 // 6. guards.ts and index.html: the page itself may be zoomed; pinch and gesture blocking only applies on the 3D view (.viewer).
+// 7. engine.ts: getSelectionId(), getCameraState() and setCameraState() for the tour.
 import fs from 'node:fs';
 
 const TOUR = 'src/renderer/extras/tour3d.ts';
@@ -13,6 +14,7 @@ const APP = 'src/renderer/App.tsx';
 const PROFILE = 'src/renderer/profile.ts';
 const GUARDS = 'src/renderer/guards.ts';
 const HTML = 'src/renderer/index.html';
+const ENGINE = 'src/renderer/viewer/engine.ts';
 const FAB = "const f = document.querySelector('.web-layers-fab') ?? [...document.querySelectorAll('.tabbar .tab, .m2-tabs button')].find((b) => /lagen|layers/i.test(b.textContent ?? '')) ?? null; ";
 const PATCHES = [
   {
@@ -115,9 +117,9 @@ const PATCHES = [
   },
   {
     file: TOUR,
-    marker: '/*m14s*/',
+    marker: '/*m14s2*/',
     find: "const latinNow = (): string => (document.querySelector('.info-panel .latin-name')?.childNodes[0]?.textContent ?? '').trim();",
-    replace: "const latinNow = (): string => ((document.querySelector('.info-panel .latin-name')?.childNodes[0] ?? document.querySelector('.peek strong, .m2-peek strong'))?.textContent ?? '').trim(); /*m14s*/",
+    replace: "const latinNow = (): string => { const id = (eng() as unknown as { getSelectionId?: () => string | null } | null)?.getSelectionId?.(); if (id !== undefined) return id ?? ''; return ((document.querySelector('.info-panel .latin-name')?.childNodes[0] ?? document.querySelector('.peek strong, .m2-peek strong'))?.textContent ?? '').trim(); }; /*m14s2*/",
   },
   {
     file: TOUR,
@@ -135,13 +137,13 @@ const PATCHES = [
     file: TOUR,
     marker: '__tr3ro = o',
     find: 'layoutTimer = window.setInterval(layout, 500);',
-    replace: 'layoutTimer = window.setInterval(layout, 1500); try { const w = window as unknown as { __tr3ro?: ResizeObserver }; w.__tr3ro?.disconnect(); const o = new ResizeObserver(() => layout()); o.observe(document.body); w.__tr3ro = o; } catch { /* no ResizeObserver */ }',
+    replace: "layoutTimer = window.setInterval(layout, 1500); try { const w = window as unknown as { __tr3ro?: ResizeObserver; __tr3mo?: MutationObserver }; w.__tr3ro?.disconnect(); w.__tr3mo?.disconnect(); const o = new ResizeObserver(() => layout()); const watchPanels = (): void => { document.querySelectorAll('.viewer,.sidebar,.info-wrap,.info-panel,.sheet,.peek,.tabbar,.ptop,.m2-sheet,.m2-peek,.m2-tabs,.m2-top').forEach((e) => o.observe(e)); }; watchPanels(); o.observe(document.body); const mo = new MutationObserver(watchPanels); mo.observe(document.body, { childList: true, subtree: true }); w.__tr3ro = o; w.__tr3mo = mo; } catch { /* no ResizeObserver */ }",
   },
   {
     file: TOUR,
     marker: '/*m14c*/',
     find: 'window.clearInterval(layoutTimer);',
-    replace: "window.clearInterval(layoutTimer); (window as unknown as { __tr3ro?: ResizeObserver }).__tr3ro?.disconnect(); /*m14c*/",
+    replace: "window.clearInterval(layoutTimer); const w2 = window as unknown as { __tr3ro?: ResizeObserver; __tr3mo?: MutationObserver }; w2.__tr3ro?.disconnect(); w2.__tr3mo?.disconnect(); /*m14c*/",
   },
   {
     file: TOUR,
@@ -153,7 +155,38 @@ const PATCHES = [
     file: TOUR,
     marker: "count('tour3d_s' + (n + 1));",
     find: 'step = n;\n  const s = STEPS[step]!;',
-    replace: "step = n;\n  count('tour3d_s' + (n + 1));\n  const s = STEPS[step]!;",
+    replace: "step = n;\n  count('tour3d_s' + (n + 1));\n  try { localStorage.setItem('osteo.tour3d.step', String(n)); } catch { /* ignore */ }\n  const s = STEPS[step]!;",
+  },
+  {
+    file: TOUR,
+    marker: 'let savedCam',
+    find: 'let points: string[] = [];',
+    replace: 'let points: string[] = [];\nlet savedCam: unknown = null;',
+  },
+  {
+    file: TOUR,
+    marker: 'savedCam = (eng()',
+    find: 'subject = null; points = [];',
+    replace: 'subject = null; points = []; try { savedCam = (eng() as unknown as { getCameraState?: () => unknown } | null)?.getCameraState?.() ?? null; } catch { savedCam = null; }',
+  },
+  {
+    file: TOUR,
+    marker: '/*m14r*/',
+    find: "restore();\n  try { localStorage.setItem(KEY, '1'); }",
+    replace: "restore();\n  try { const cam = savedCam as { p: number[]; t: number[] } | null; if (cam) (eng() as unknown as { setCameraState?: (s: unknown) => void } | null)?.setCameraState?.(cam); } catch { /* ignore */ }\n  try { localStorage.removeItem('osteo.tour3d.step'); } catch { /* ignore */ } /*m14r*/\n  try { localStorage.setItem(KEY, '1'); }",
+  },
+  {
+    file: TOUR,
+    marker: "localStorage.getItem('osteo.tour3d.step')",
+    find: 'started = true; go(0);',
+    replace: "started = true; go(((): number => { try { const n = Number(localStorage.getItem('osteo.tour3d.step')); return Number.isFinite(n) && n > 0 && n < STEPS.length ? n : 0; } catch { return 0; } })());",
+  },
+  // ---- 7. what the engine offers the tour
+  {
+    file: ENGINE,
+    marker: 'getSelectionId()',
+    find: 'private selectionId: string | null = null;',
+    replace: 'private selectionId: string | null = null;\n  /** For the tour and the phone layer: the id of the selected structure (or null). */\n  getSelectionId(): string | null { return this.selectionId; }\n  /** The camera position and target, so that the tour can put the view back. */\n  getCameraState(): { p: number[]; t: number[] } { return { p: this.camera.position.toArray(), t: this.controls.target.toArray() }; }\n  setCameraState(s: { p: number[]; t: number[] }): void { this.flyTo(new THREE.Vector3(s.p[0], s.p[1], s.p[2]), new THREE.Vector3(s.t[0], s.t[1], s.t[2])); }',
   },
   // ---- 6. the page may be zoomed; blocking only on the 3D view
   {
@@ -167,6 +200,12 @@ const PATCHES = [
     marker: 'touches.length > 1 && (e.target',
     find: 'if (e.touches.length > 1) e.preventDefault(); }, { passive: false });',
     replace: "if (e.touches.length > 1 && (e.target as Element | null)?.closest?.('.viewer')) e.preventDefault(); }, { passive: false });",
+  },
+  {
+    file: GUARDS,
+    marker: 'touch-action:manipulation;overscroll',
+    find: 'html,body{touch-action:pan-x pan-y;overscroll-behavior:none}',
+    replace: 'html,body{touch-action:manipulation;overscroll-behavior:none}',
   },
   {
     file: HTML,
