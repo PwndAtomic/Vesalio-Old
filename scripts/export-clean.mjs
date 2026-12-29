@@ -45,6 +45,10 @@ import './web-patch12.mjs';
 import './phone-patch1.mjs';
 import './global-patch1.mjs';
 import './global-patch2.mjs';
+import './phone-patch2.mjs';
+import './web-patch13.mjs';
+import './web-patch14.mjs';
+import './mobile-patch1.mjs';
 
 const OUT = 'export';
 fs.rmSync(OUT, { recursive: true, force: true });
