@@ -43,6 +43,7 @@ import './scripts/global-patch2.mjs'; // all builds: no Dutch in the English MRC
 import './scripts/phone-patch2.mjs'; // phone: the model stays visible above the Course / nerve map panel, and folding the panel keeps what the course shows
 import './scripts/web-patch13.mjs'; // browser version: with MODEL_BASE the content policy lets the page fetch the models from that address (last)
 import './scripts/web-patch14.mjs'; // browser version: the last step of the 3D tour points at the round layers button
+import './scripts/mobile-patch1.mjs'; // browser version: the new phone layer behind ?m2=1 (last of everything that touches PhoneChrome.tsx)
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
