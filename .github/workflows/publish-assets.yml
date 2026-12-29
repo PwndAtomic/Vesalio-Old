@@ -57,9 +57,10 @@ jobs:
           rm -rf stage && mkdir -p stage
           SRC=www-web
           [ -d "$SRC" ] || { echo '::error::www-web was not made'; exit 1; }
-          # models: every .glb the site serves; pictures: the Anatomy Standard folder
+          # models: every .glb the site serves
           (cd "$SRC" && find . -type f \( -iname '*.glb' \) -print0 | xargs -0 -I{} cp --parents {} ../stage/)
-          if [ -d "$SRC/data-as/img" ]; then mkdir -p stage/data-as && cp -r "$SRC/data-as/img" stage/data-as/; fi
+          # Anatomy Standard pictures: the build only contains data-as/pages.json, the pictures are taken from data-as/img in the repository
+          if [ -d data-as/img ]; then mkdir -p stage/data-as && cp -r data-as/img stage/data-as/; else echo '::warning::data-as/img was not found in the repository'; fi
           echo "Files: $(find stage -type f | wc -l), size: $(du -sh stage | cut -f1)"
           echo '### To upload' >> "$GITHUB_STEP_SUMMARY"
           echo "Version: $VERSION, dry run: $DRYRUN" >> "$GITHUB_STEP_SUMMARY"
