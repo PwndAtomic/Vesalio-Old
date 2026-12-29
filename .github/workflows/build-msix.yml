@@ -1,0 +1,93 @@
+name: Build MSIX (Store)
+
+# Builds the Microsoft Store package (.appx, x64) from the same build as the website and the Windows app.
+# Started by hand. Type the three values from Partner Center (Product management > Product identity) when you start it.
+# The package is NOT put in the public release: download it from the run (Artifacts) and upload it in Partner Center.
+# The Store signs the package itself, so no certificate is needed.
+# The default values only prove that the package builds; the Store rejects them.
+on:
+  workflow_dispatch:
+    inputs:
+      identity_name:
+        description: 'Package/Identity/Name (for example 12345Name.Vesalio)'
+        required: true
+        default: 'Vesalio.Test'
+      publisher:
+        description: 'Package/Identity/Publisher (for example CN=00000000-0000-0000-0000-000000000000)'
+        required: true
+        default: 'CN=Vesalio'
+      publisher_display_name:
+        description: 'Package/Properties/PublisherDisplayName'
+        required: true
+        default: 'Vesalio'
+
+concurrency:
+  group: build-msix
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install the project (without the Electron download)
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Legal texts
+        run: node scripts/generate-legal.mjs
+      - name: Build the web folder (the same as the website)
+        run: node scripts/web-prepare.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www-web
+          path: www-web
+          if-no-files-found: error
+          compression-level: 1
+
+  msix:
+    needs: web
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: www-web
+          path: www-web
+      - name: Install the project
+        run: npm install --no-audit --no-fund
+      - name: Icon and legal texts
+        run: |
+          node scripts/generate-icon.mjs
+          node scripts/generate-legal.mjs
+      - name: Package the Store build
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          ID_NAME: ${{ inputs.identity_name }}
+          ID_PUBLISHER: ${{ inputs.publisher }}
+          ID_DISPLAY: ${{ inputs.publisher_display_name }}
+        run: |
+          npx electron-builder --win appx --x64 --config electron-builder.config.cjs --publish never \
+            -c.appx.applicationId=Vesalio \
+            "-c.appx.identityName=$ID_NAME" \
+            "-c.appx.publisher=$ID_PUBLISHER" \
+            "-c.appx.publisherDisplayName=$ID_DISPLAY" \
+            "-c.appx.displayName=Vesalio" \
+            "-c.appx.languages=en-US" \
+            "-c.appx.languages=nl-NL"
+      - name: Show the files
+        run: dir release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vesalio-store-package
+          path: |
+            release/*.appx
+            release/*.msix
+          if-no-files-found: error
