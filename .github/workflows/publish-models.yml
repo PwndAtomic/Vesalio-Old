@@ -1,0 +1,71 @@
+name: Publish models to Cloudflare Pages
+
+# Puts the 3D models (17 .glb files) on their own free Cloudflare Pages project, for example https://vesalio-assets.pages.dev/
+# The app already knows how to load models from another address: scripts/web-prepare.mjs with MODEL_BASE moves the .glb files to www-models/ (with a _headers file).
+# Needs two secrets in the repository (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN  (Cloudflare dashboard > My Profile > API Tokens > permission "Cloudflare Pages: Edit")
+#   CLOUDFLARE_ACCOUNT_ID (Cloudflare dashboard > Account home > the three dots next to the account > Copy account ID)
+# Start by hand: Actions > Publish models to Cloudflare Pages > Run workflow. By default it is a dry run (builds and lists, does not deploy).
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: 'Cloudflare Pages project name (becomes <name>.pages.dev)'
+        default: 'vesalio-assets'
+        required: true
+      dry_run:
+        description: 'Dry run: build and list, deploy nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      PROJECT: ${{ inputs.project }}
+      DRYRUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check the secrets and the name
+        run: |
+          for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v is missing"; exit 1; fi
+          done
+          echo "$PROJECT" | grep -Eq '^[a-z0-9][a-z0-9-]{0,56}$' || { echo '::error::The project name may only have lowercase letters, digits and hyphens'; exit 1; }
+      - name: Build, models go to www-models/
+        env:
+          MODEL_BASE: https://${{ inputs.project }}.pages.dev/
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          node scripts/web-prepare.mjs
+          [ -d www-models ] || { echo '::error::www-models was not made'; exit 1; }
+          echo "Files: $(find www-models -type f | wc -l), size: $(du -sh www-models | cut -f1)"
+          echo '### To publish' >> "$GITHUB_STEP_SUMMARY"
+          echo "Project: $PROJECT (https://$PROJECT.pages.dev/), dry run: $DRYRUN" >> "$GITHUB_STEP_SUMMARY"
+          echo "Files: $(find www-models -type f | wc -l), size: $(du -sh www-models | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"; (cd www-models && find . -type f | sort) >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+          big=$(find www-models -type f -size +25M); [ -z "$big" ] || { echo "::error::Files over 25 MiB (not allowed on Pages): $big"; exit 1; }
+      - name: Deploy to Cloudflare Pages
+        if: ${{ inputs.dry_run == false }}
+        run: |
+          npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main || echo 'Project exists already (or could not be created): continuing'
+          npx --yes wrangler@4 pages deploy www-models --project-name "$PROJECT" --branch main --commit-dirty=true
+      - name: Check one file
+        if: ${{ inputs.dry_run == false }}
+        run: |
+          f=$(cd www-models && find . -name '*.glb' | head -1 | sed 's|^\./||')
+          sleep 10
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://$PROJECT.pages.dev/$f")
+          echo "https://$PROJECT.pages.dev/$f -> HTTP $code"
+          echo "Check: https://$PROJECT.pages.dev/$f -> HTTP $code" >> "$GITHUB_STEP_SUMMARY"
+          [ "$code" = '200' ] || echo '::warning::The file does not answer 200 yet. Look at the real address of the project in the Cloudflare dashboard (Workers & Pages).'
