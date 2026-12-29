@@ -2,9 +2,12 @@
 // the source line of the info panel says what is true (Latin names from Z-Anatomy, descriptions partly from Wikipedia, Dutch text not reviewed),
 // the About window carries the credit line (made by PwndAtomic, linking to the repository; made with a heart in Poonch) instead of the old "built by" line,
 // and its Credits tab shows the Credits and licences page (ui/CreditsPage.tsx).
+// The old credits block stays behind `(false as boolean) &&` (a plain `false &&` makes TypeScript drop the null checks inside it), and the leftovers that other patches
+// leave unused (the old ASQuiz, tissueColor and hex in Atlas.tsx) are exported or removed so that `tsc --noEmit` has nothing to report for them.
 import fs from 'node:fs';
 
 const ATLAS = 'src/renderer/ui/Atlas.tsx';
+const ANATOMY_STANDARD = 'src/renderer/ui/AnatomyStandard.tsx';
 const I18N = 'src/renderer/i18n.ts';
 const ABOUT = 'src/renderer/ui/About.tsx';
 const OLD_BUILT = "<p className=\"muted\">{t(lang, 'version')} {boot.config.version} \u00b7 {t(lang, 'builtBy')} {boot.config.modelName}</p>";
@@ -15,7 +18,7 @@ const NEW_BUILT = [
 const IMPORT_OLD = "import { Icon, Skeleton } from './States';";
 const IMPORT_NEW = IMPORT_OLD + String.fromCharCode(10) + "import { CreditsPage } from './CreditsPage';";
 const TAB_OLD = "        {tab === 'credits' && (";
-const TAB_NEW = "        {tab === 'credits' && <CreditsPage lang={lang} />}" + String.fromCharCode(10) + "        {false && (";
+const TAB_NEW = "        {tab === 'credits' && <CreditsPage lang={lang} />}" + String.fromCharCode(10) + "        {(false as boolean) && (";
 const SWAPS = [
   [ATLAS, "nl: 'Voor', en: 'Front' }", "nl: 'Ventraal', en: 'Anterior' }"],
   [ATLAS, "nl: 'Achter', en: 'Back' }", "nl: 'Dorsaal', en: 'Posterior' }"],
@@ -32,6 +35,11 @@ const SWAPS = [
   [ABOUT, OLD_BUILT, NEW_BUILT],
   [ABOUT, IMPORT_OLD, IMPORT_NEW],
   [ABOUT, TAB_OLD, TAB_NEW],
+  // the old Anatomy Standard quiz is replaced by ASQuiz2 (ios-patch3); exporting it keeps it from being reported as unused
+  [ANATOMY_STANDARD, 'function ASQuiz({ lang, p, allTerms, markupFigs }: {', 'export function ASQuiz({ lang, p, allTerms, markupFigs }: {'],
+  // the colour dot in the atlas list is drawn by Thumb3D (ios-patch6): the import and the helper in Atlas.tsx are no longer read
+  [ATLAS, "import { tissueColor } from '../viewer/tissue';", "// the colour dot of a list row is drawn by Thumb3D (ui/Thumb3D.tsx), which reads tissueColor itself"],
+  [ATLAS, "const hex = (c: number | null): string => '#' + (c ?? 0xc97a70).toString(16).padStart(6, '0');", '// (the hex colour helper now lives in ui/Thumb3D.tsx)'],
 ];
 
 const cache = new Map();
