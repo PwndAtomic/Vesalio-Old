@@ -33,6 +33,7 @@ import './scripts/phone-patch1.mjs'; // phone: Move parts in the More sheet
 import './scripts/global-patch1.mjs'; // all builds: no Dutch in English texts, dots only on the selection, nerve and vessel colours
 import './scripts/global-patch2.mjs'; // all builds: no Dutch in the English MRCS notes and nerve maps (last)
 import './scripts/phone-patch2.mjs'; // phone: the model stays visible above the Course / nerve map panel, and folding the panel keeps what the course shows
+import './scripts/mobile-patch1.mjs'; // phone layer behind ?m2=1 and the touch guard (last of all patches that touch PhoneChrome and guards)
 
 const appVersion = ((): string => { try { return String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { return ''; } })();
 
