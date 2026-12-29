@@ -11,15 +11,15 @@ on:
       identity_name:
         description: 'Package/Identity/Name (for example 12345Name.Vesalio)'
         required: true
-        default: 'Vesalio.Test'
+        default: 'Aziz.Vesalio'
       publisher:
         description: 'Package/Identity/Publisher (for example CN=00000000-0000-0000-0000-000000000000)'
         required: true
-        default: 'CN=Vesalio'
+        default: 'CN=Aziz'
       publisher_display_name:
         description: 'Package/Properties/PublisherDisplayName'
         required: true
-        default: 'Vesalio'
+        default: 'Aziz'
 
 concurrency:
   group: build-msix
