@@ -1,1 +1,1 @@
-Apps build requested for 1.8.5: APK, EXE (installer and portable, named Vesalio-Setup and Vesalio-Portable) and IPA into the one release v1.8.5
+Apps build requested for 1.8.6: APK, EXE (installer and portable, named Vesalio-Setup and Vesalio-Portable) and IPA into the one release v1.8.6
