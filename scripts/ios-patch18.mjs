@@ -1,5 +1,5 @@
 // Eighteenth set of patches: the content policy of the page lets Anatomy Standard pictures and data come from cdn.jsdelivr.net,
-// fascia, bursae and tendon sheaths are separate from the muscles (own switch under the muscle layer, viewer/fascia.ts; hidden until it is on, a selected one always shows),
+// fascia, bursae and tendon sheaths are separate from the muscles (own switch in the Layers panel under the muscle layer, ui/LayersPanel.tsx and viewer/fascia.ts; hidden until it is on, a selected one always shows),
 // the muscle meshes are drawn on both sides (open surfaces: the inside of a muscle showed as black pieces where a sheet of fascia is hidden),
 // the 3D background matches the theme (blue-black at night, white-beige by day),
 // labels and landmark spheres show only on the side of the model that faces the camera, a tapped sphere hides the others until you tap elsewhere,
@@ -19,7 +19,7 @@ const HTML = 'src/renderer/index.html';
 const STATE = 'src/renderer/viewer/state.ts';
 const ENGINE = 'src/renderer/viewer/engine.ts';
 const LABELS = 'src/renderer/viewer/labels.ts';
-const LEFT = 'src/renderer/ui/LeftPanel.tsx';
+const LAYERS = 'src/renderer/ui/LayersPanel.tsx';
 
 const FASCIA_UI = L(
   'function FasciaToggle({ lang, engine, on }: { lang: string; engine: { setTools(p: { fascia: boolean }): void }; on: boolean }) {',
@@ -31,7 +31,7 @@ const FASCIA_UI = L(
   '  );',
   '}',
   '',
-  'function StructureButton(');
+  'function LayerRow(');
 
 const KEY_MEMBERS = String.raw`  private readonly keysDown = new Set<string>();
   private readonly keyVel = [0, 0, 0, 0, 0];
@@ -369,8 +369,9 @@ const PATCHES = [
   { file: ENGINE, marker: 'this.keysDown.size === 0 && performance.now()', find: 'if (time - this.lastLayout > (performance.now() - this.lastMotion < 400 ? 170 : 300) && this.labelsDirty) {', replace: 'if (time - this.lastLayout > 300 && this.labelsDirty && this.keysDown.size === 0 && performance.now() - this.lastMotion > 200) {' },
   { file: 'src/renderer/viewer/materials.ts', marker: 'color: 0xe8dcc0', find: 'bone:      { color: 0xe2d8bf, roughness: 0.62, clearcoat: 0.05, clearcoatRoughness: 0.6, sheen: 0.0, sheenColor: 0xffffff, vary: 0.05 }', replace: 'bone:      { color: 0xe8dcc0, roughness: 0.5, clearcoat: 0.12, clearcoatRoughness: 0.45, sheen: 0.18, sheenColor: 0xfff4dc, vary: 0.06 }' },
   { file: LABELS, marker: 'faces the camera', find: "    for (const c of candidates) {\n      this.tmp.copy(c.world).project(camera);", replace: LABEL_FACING },
-  { file: LEFT, marker: 'function FasciaToggle', find: 'function StructureButton(', replace: FASCIA_UI },
-  { file: LEFT, marker: '<FasciaToggle', find: "{info.id === 'muscles' && !unavailable && (", replace: L("{info.id === 'muscles' && !unavailable && <FasciaToggle lang={lang} engine={engine} on={vs.tools.fascia} />}", "      {info.id === 'muscles' && !unavailable && (") },
+  // the fascia switch: the Layers panel is one shared component (LayersPanel.tsx, used by the PC dock, the left panel and the phone sheet); the switch goes under the muscle layer's options
+  { file: LAYERS, marker: 'function FasciaToggle', find: 'function LayerRow(', replace: FASCIA_UI },
+  { file: LAYERS, marker: '<FasciaToggle', find: "          {info.id === 'muscles' && (\n            <label className=\"depth\">", replace: L("          {info.id === 'muscles' && <FasciaToggle lang={lang} engine={engine} on={vs.tools.fascia} />}", "          {info.id === 'muscles' && (", "            <label className=\"depth\">") },
 ];
 
 let applied = 0, skipped = 0;

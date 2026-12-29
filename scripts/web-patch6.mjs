@@ -18,6 +18,8 @@ const PATCHES = [
   { marker: '  about: ', find: "  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z|M21 21l-4.35-4.35',", replace: L("  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z|M21 21l-4.35-4.35',", "  about: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z|M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3|M12 17h.01',") },
   { marker: "B('about'", find: "      {B('gear', nl ? 'Instellingen' : 'Settings', false, p.onSettings)}", replace: L("      {B('gear', nl ? 'Instellingen' : 'Settings', false, p.onSettings)}", "      {B('about', nl ? 'Over Vesalio' : 'About Vesalio', false, p.onAbout)}") },
   { marker: 'arrows are handled by the engine', find: ARROWS, replace: "        // arrows are handled by the engine (smooth turning, ZQSD move, A and E zoom)" },
+  // the cases above were the only users of `turn`; without them the variable is reported as unused
+  { marker: 'no turn variable', find: '      const turn = e.shiftKey;', replace: '      // (Shift is left to the engine: no turn variable here)' },
 ];
 
 let applied = 0, skipped = 0;
