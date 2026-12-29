@@ -9,7 +9,7 @@
 | other | 904.6 KiB | 904.6 KiB | 0 B |
 | **total** (415 files) | **95.43 MiB** | 95.43 MiB | 0 B |
 
-Baseline: 2026-12-29T20:10:45.022Z (v1.8.6).
+Baseline: 2026-12-29T20:25:44.086Z (v1.8.6).
 
 ## Biggest files
 
@@ -35,31 +35,31 @@ Baseline: 2026-12-29T20:10:45.022Z (v1.8.6).
 
 | | File | Change |
 |---|---|---:|
-| new | www-web/assets/index-ORjC6Nit.js | +546.4 KiB |
-| removed | www-web/assets/index-BioYY7LA.js | -546.4 KiB |
-| new | www-web/assets/v18-C8wKsJgn.js | +35.3 KiB |
-| removed | www-web/assets/v18-CYNDhJzj.js | -35.3 KiB |
-| new | www-web/assets/QuizPanel-tRyYTGpA.js | +30.6 KiB |
-| removed | www-web/assets/QuizPanel-7ubpRJt9.js | -30.6 KiB |
-| new | www-web/assets/tour3d-BAhu5ufR.js | +22.6 KiB |
-| removed | www-web/assets/tour3d-ViMHF18X.js | -22.6 KiB |
-| new | www-web/assets/StudyHub-gJteaRmn.js | +17.9 KiB |
-| removed | www-web/assets/StudyHub-D_Tj7XVP.js | -17.9 KiB |
-| new | www-web/assets/Flashcards-ChQiCI9T.js | +5.1 KiB |
-| removed | www-web/assets/Flashcards-D3rzioLJ.js | -5.1 KiB |
-| new | www-web/assets/structureMenu-CNntxK7r.js | +5.1 KiB |
-| removed | www-web/assets/structureMenu-DvKgEtKL.js | -5.1 KiB |
-| new | www-web/assets/rate-CxQS3jod.js | +4.5 KiB |
-| removed | www-web/assets/rate-jBp-l3An.js | -4.5 KiB |
-| new | www-web/assets/panelResize-DM5nrhGW.js | +3.9 KiB |
-| removed | www-web/assets/panelResize-DF-zXbn7.js | -3.9 KiB |
-| new | www-web/assets/usage-CziulmgF.js | +3.8 KiB |
-| removed | www-web/assets/usage-DbVjjOpv.js | -3.8 KiB |
-| new | www-web/assets/undo-BpvVamFo.js | +2.3 KiB |
-| removed | www-web/assets/undo-CFNpgYrN.js | -2.3 KiB |
-| new | www-web/assets/insight-Cij5z1Wz.js | +2.3 KiB |
-| removed | www-web/assets/insight-DLEAJdQe.js | -2.3 KiB |
-| new | www-web/assets/quizLayout-Bkk5ZRFA.js | +2.2 KiB |
+| new | www-web/assets/index-cQlXAmNs.js | +546.4 KiB |
+| removed | www-web/assets/index-ORjC6Nit.js | -546.4 KiB |
+| new | www-web/assets/v18-D08NcGPu.js | +35.3 KiB |
+| removed | www-web/assets/v18-C8wKsJgn.js | -35.3 KiB |
+| new | www-web/assets/QuizPanel-SsvvZ6L8.js | +30.6 KiB |
+| removed | www-web/assets/QuizPanel-tRyYTGpA.js | -30.6 KiB |
+| new | www-web/assets/tour3d-BGerIoc_.js | +22.6 KiB |
+| removed | www-web/assets/tour3d-BAhu5ufR.js | -22.6 KiB |
+| new | www-web/assets/StudyHub-cvPmGma3.js | +17.9 KiB |
+| removed | www-web/assets/StudyHub-gJteaRmn.js | -17.9 KiB |
+| new | www-web/assets/Flashcards-DgPTcPnM.js | +5.1 KiB |
+| removed | www-web/assets/Flashcards-ChQiCI9T.js | -5.1 KiB |
+| new | www-web/assets/structureMenu-BnaT0vy8.js | +5.1 KiB |
+| removed | www-web/assets/structureMenu-CNntxK7r.js | -5.1 KiB |
+| new | www-web/assets/rate-CK0LG_yz.js | +4.5 KiB |
+| removed | www-web/assets/rate-CxQS3jod.js | -4.5 KiB |
+| new | www-web/assets/panelResize-Ceif9n3P.js | +3.9 KiB |
+| removed | www-web/assets/panelResize-DM5nrhGW.js | -3.9 KiB |
+| new | www-web/assets/usage-BLDe9JmD.js | +3.8 KiB |
+| removed | www-web/assets/usage-CziulmgF.js | -3.8 KiB |
+| new | www-web/assets/undo-DGYoxaZU.js | +2.3 KiB |
+| removed | www-web/assets/undo-BpvVamFo.js | -2.3 KiB |
+| new | www-web/assets/insight-WIU2CjTN.js | +2.3 KiB |
+| removed | www-web/assets/insight-Cij5z1Wz.js | -2.3 KiB |
+| new | www-web/assets/quizLayout-BDZpgON6.js | +2.2 KiB |
 
 And 3 more.
 

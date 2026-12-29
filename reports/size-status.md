@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52606600048 on commit 05b015e351a2e7c3f3924d4479bb84e286abcea9, 2026-12-29T20:25:44Z, started by workflow_dispatch.
+Run 52612192643 on commit 778b83f6c017ba497c57cd7b2415af128f16666f, 2026-12-29T20:57:51Z, started by workflow_dispatch.
 
 | Step | Result |
 |---|---|
@@ -15,17 +15,17 @@ Run 52606600048 on commit 05b015e351a2e7c3f3924d4479bb84e286abcea9, 2026-12-29T2
 npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
 npm warn deprecated npmlog@6.0.2: This package is no longer supported.
 npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
-npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
+npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
-npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 510 packages in 5s
+added 510 packages in 7s
 ```
 
 ## test (last lines)
@@ -80,21 +80,21 @@ Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standa
 ## report (last lines)
 
 ```
-| new | www-web/assets/Flashcards-ChQiCI9T.js | +5.1 KiB |
-| removed | www-web/assets/Flashcards-D3rzioLJ.js | -5.1 KiB |
-| new | www-web/assets/structureMenu-CNntxK7r.js | +5.1 KiB |
-| removed | www-web/assets/structureMenu-DvKgEtKL.js | -5.1 KiB |
-| new | www-web/assets/rate-CxQS3jod.js | +4.5 KiB |
-| removed | www-web/assets/rate-jBp-l3An.js | -4.5 KiB |
-| new | www-web/assets/panelResize-DM5nrhGW.js | +3.9 KiB |
-| removed | www-web/assets/panelResize-DF-zXbn7.js | -3.9 KiB |
-| new | www-web/assets/usage-CziulmgF.js | +3.8 KiB |
-| removed | www-web/assets/usage-DbVjjOpv.js | -3.8 KiB |
-| new | www-web/assets/undo-BpvVamFo.js | +2.3 KiB |
-| removed | www-web/assets/undo-CFNpgYrN.js | -2.3 KiB |
-| new | www-web/assets/insight-Cij5z1Wz.js | +2.3 KiB |
-| removed | www-web/assets/insight-DLEAJdQe.js | -2.3 KiB |
-| new | www-web/assets/quizLayout-Bkk5ZRFA.js | +2.2 KiB |
+| new | www-web/assets/Flashcards-DgPTcPnM.js | +5.1 KiB |
+| removed | www-web/assets/Flashcards-ChQiCI9T.js | -5.1 KiB |
+| new | www-web/assets/structureMenu-BnaT0vy8.js | +5.1 KiB |
+| removed | www-web/assets/structureMenu-CNntxK7r.js | -5.1 KiB |
+| new | www-web/assets/rate-CK0LG_yz.js | +4.5 KiB |
+| removed | www-web/assets/rate-CxQS3jod.js | -4.5 KiB |
+| new | www-web/assets/panelResize-Ceif9n3P.js | +3.9 KiB |
+| removed | www-web/assets/panelResize-DM5nrhGW.js | -3.9 KiB |
+| new | www-web/assets/usage-BLDe9JmD.js | +3.8 KiB |
+| removed | www-web/assets/usage-CziulmgF.js | -3.8 KiB |
+| new | www-web/assets/undo-DGYoxaZU.js | +2.3 KiB |
+| removed | www-web/assets/undo-BpvVamFo.js | -2.3 KiB |
+| new | www-web/assets/insight-WIU2CjTN.js | +2.3 KiB |
+| removed | www-web/assets/insight-Cij5z1Wz.js | -2.3 KiB |
+| new | www-web/assets/quizLayout-BDZpgON6.js | +2.2 KiB |
 
 And 3 more.
 
