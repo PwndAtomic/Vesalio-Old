@@ -3,6 +3,7 @@ name: Build Android APK
 # Same renderer, data and models as the iPhone app (scripts/ios-prepare.mjs, vite.ios.config.ts), wrapped by Capacitor for Android.
 # Runs by hand (a TEST by default: the APK is only kept as an artifact of the run), or together with the other apps through "Build the apps" (change .release/apps.txt: that is a RELEASE).
 # From "Build the apps" it is called with shared=true: the web folder was built once there (artifact www-mobile) and is only downloaded here. Run by hand it builds the web folder itself.
+# The APK is a RELEASE build (assembleRelease, not debuggable), as app stores such as Aptoide expect.
 # Result of a release: Vesalio-<version>.apk in THE release of this version in PwndAtomic/Vesalio (tag v<version>). The Windows files and the IPA of the same version go into the same release, always.
 # A release is only made with the stable signing key from the secrets ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD: a newer APK then installs over the older one and the in-app update works (scripts/android/).
 # Without those secrets a release stops at the first step; a test build still runs, signed with the runner's own debug key (it cannot be installed over an older Vesalio APK).
@@ -150,12 +151,12 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Name and measure the APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk out/Vesalio.apk
+          cp android/app/build/outputs/apk/release/app-release.apk out/Vesalio.apk
           ls -lh out/Vesalio.apk
           echo "## Android APK" >> "$GITHUB_STEP_SUMMARY"
           echo "Vesalio.apk: $(du -h out/Vesalio.apk | cut -f1)." >> "$GITHUB_STEP_SUMMARY"
