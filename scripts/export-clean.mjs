@@ -2,10 +2,12 @@
 // Vesalio-Old is the workshop: its source is changed at build time by a long series of patch scripts (see vite.web.config.ts). This script runs exactly those patches (the same list, in the same order,
 // plus the phone patch and the global patches) and then copies the RESULT: ordinary, final source files, without patch scripts, workflows or build notes.
 // The exported tree builds on its own: `npm install`, then `npm run build` (website, in www-web/) or `npm run dist` (Windows app).
+// The BodyParts3D models are compressed here, before they are copied (the clean tree has no compression tools); a failure is reported as a warning.
 // The iPhone and Android apps and the website are published from Vesalio-Old (see .github/workflows); the finished apps go to the Releases of Vesalio.
 // Run by .github/workflows/sync-to-vesalio.yml. Run it yourself with `node scripts/export-clean.mjs` (it changes src/ in place, like a build does: use a fresh checkout).
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import './ios-patch.mjs';
 import './ios-patch2.mjs';
 import './ios-patch3.mjs';
@@ -53,6 +55,14 @@ import './mobile-patch1.mjs';
 const OUT = 'export';
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
+
+// the BodyParts3D models were made as plain meshes by the patches above: compress them here, before they are copied
+if (fs.existsSync('scripts/compress-bp3d.mjs') && fs.existsSync('models/bodyparts3d-set')) {
+  const c = spawnSync(process.execPath, ['scripts/compress-bp3d.mjs', 'models/bodyparts3d-set'], { stdio: 'inherit' });
+  if (c.status !== 0) console.log('::warning title=BodyParts3D compression::compress-bp3d.mjs ended with code ' + String(c.status) + '; the BodyParts3D models are exported as they are');
+} else {
+  console.log('::warning title=BodyParts3D compression::scripts/compress-bp3d.mjs or models/bodyparts3d-set not found: no BodyParts3D models are compressed for the export');
+}
 
 const skip = (src) => /(^|[\\/])(node_modules|\.git|www-web|www|export|legal)([\\/]|$)/.test(src) && !/^src[\\/]/.test(src) || src.endsWith('.tmp');
 const copy = (p) => {
