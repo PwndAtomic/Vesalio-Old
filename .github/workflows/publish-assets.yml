@@ -1,0 +1,78 @@
+name: Publish assets to Cloudflare R2
+
+# Puts the files that (almost) never change on Cloudflare R2, under a version prefix, with a cache of one year (immutable):
+#   - the 3D models (*.glb) and the Anatomy Standard pictures (SVG, WebP, PNG, JPG)
+# NOT the app, the interface, pages.json, the search index or anything else that changes often: those stay on GitHub Pages.
+# A new version = a new prefix (v1, v2 ...), so nothing has to be cleared and old links keep working.
+#
+# Needs these secrets in the repository (Settings > Secrets and variables > Actions), made in the Cloudflare dashboard (R2 > Manage API tokens, "Object Read & Write"):
+#   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+# Start by hand: Actions > Publish assets to Cloudflare R2 > Run workflow. By default it is a dry run (it only lists what it would upload).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version prefix (for example v1). A new number for every new set of models.'
+        default: 'v1'
+        required: true
+      dry_run:
+        description: 'Dry run: only list, upload nothing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      BUCKET: ${{ secrets.R2_BUCKET }}
+      VERSION: ${{ inputs.version }}
+      DRYRUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check the secrets
+        run: |
+          for v in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY BUCKET; do
+            if [ -z "${!v}" ]; then echo "::error::Secret for $v is missing (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_ACCOUNT_ID)"; exit 1; fi
+          done
+          case "$VERSION" in v[0-9]*) ;; *) echo "::error::The version must look like v1, v2 ..."; exit 1;; esac
+      - name: Build the browser version (the files as the site serves them)
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          node scripts/web-prepare.mjs
+      - name: Collect the stable files
+        run: |
+          set -e
+          rm -rf stage && mkdir -p stage
+          SRC=www-web
+          [ -d "$SRC" ] || { echo '::error::www-web was not made'; exit 1; }
+          # models: every .glb the site serves; pictures: the Anatomy Standard folder
+          (cd "$SRC" && find . -type f \( -iname '*.glb' \) -print0 | xargs -0 -I{} cp --parents {} ../stage/)
+          if [ -d "$SRC/data-as/img" ]; then mkdir -p stage/data-as && cp -r "$SRC/data-as/img" stage/data-as/; fi
+          echo "Files: $(find stage -type f | wc -l), size: $(du -sh stage | cut -f1)"
+          echo '### To upload' >> "$GITHUB_STEP_SUMMARY"
+          echo "Version: $VERSION, dry run: $DRYRUN" >> "$GITHUB_STEP_SUMMARY"
+          echo "Files: $(find stage -type f | wc -l), size: $(du -sh stage | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          echo '| Type | Files |' >> "$GITHUB_STEP_SUMMARY"; echo '|---|---:|' >> "$GITHUB_STEP_SUMMARY"
+          for e in glb svg webp png jpg; do echo "| .$e | $(find stage -type f -iname "*.$e" | wc -l) |" >> "$GITHUB_STEP_SUMMARY"; done
+          big=$(find stage -type f -size +25M); [ -z "$big" ] || echo "::warning::Files over 25 MiB (fine for R2, not for Pages): $big"
+      - name: Upload (immutable, one year)
+        run: |
+          set -e
+          FLAGS="--endpoint-url $ENDPOINT --only-show-errors"
+          [ "$DRYRUN" = 'true' ] && FLAGS="$FLAGS --dryrun"
+          aws s3 sync stage "s3://$BUCKET/$VERSION/" $FLAGS --exclude '*' --include '*.glb' --cache-control 'public, max-age=31536000, immutable' --content-type 'model/gltf-binary'
+          aws s3 sync stage "s3://$BUCKET/$VERSION/" $FLAGS --exclude '*' --include '*.svg' --cache-control 'public, max-age=31536000, immutable' --content-type 'image/svg+xml'
+          aws s3 sync stage "s3://$BUCKET/$VERSION/" $FLAGS --exclude '*' --include '*.webp' --include '*.png' --include '*.jpg' --cache-control 'public, max-age=31536000, immutable'
+          echo "Done. Files are under $VERSION/ in the bucket (dry run: $DRYRUN)."
