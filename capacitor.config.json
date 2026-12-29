@@ -1,5 +1,5 @@
 {
-  "appId": "nl.vesalio.perplexity",
+  "appId": "nl.hasnainaziz.vesalio",
   "appName": "Vesalio",
   "webDir": "www",
   "ios": { "contentInset": "never", "backgroundColor": "#1a1d22", "allowsLinkPreview": false, "scrollEnabled": false },
