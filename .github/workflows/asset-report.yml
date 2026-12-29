@@ -1,0 +1,64 @@
+name: Asset report (files and sizes)
+
+# Counts the files and their size per folder (models, data, data-as, public) and lists the largest ones, in the summary of the run. Nothing is changed or published.
+# Use it before moving files to Cloudflare R2 or Pages: Pages allows 20,000 files per site and 25 MiB per file; R2 has no per-file limit that matters here.
+# Start it by hand: Actions > Asset report > Run workflow.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Count and measure
+        run: |
+          {
+            echo '## Asset report'
+            echo
+            echo '| Folder | Files | Size (MiB) |'
+            echo '|---|---:|---:|'
+            for d in models data data-as data-as/img public docs; do
+              if [ -d "$d" ]; then
+                n=$(find "$d" -type f | wc -l)
+                s=$(find "$d" -type f -printf '%s\n' | awk '{t+=$1} END {printf "%.1f", t/1048576}')
+                echo "| $d | $n | $s |"
+              fi
+            done
+            echo
+            echo '### By type'
+            echo '| Type | Files | Size (MiB) |'
+            echo '|---|---:|---:|'
+            for e in glb svg png jpg jpeg webp json csv txt; do
+              n=$(find models data data-as public -type f -iname "*.$e" 2>/dev/null | wc -l)
+              s=$(find models data data-as public -type f -iname "*.$e" -printf '%s\n' 2>/dev/null | awk '{t+=$1} END {printf "%.1f", t/1048576}')
+              [ "$n" -gt 0 ] && echo "| .$e | $n | $s |"
+            done
+            echo
+            echo '### Anatomy Standard images by section'
+            echo '| Section | Files | Size (MiB) |'
+            echo '|---|---:|---:|'
+            for d in data-as/img/*/; do
+              [ -d "$d" ] || continue
+              n=$(find "$d" -type f | wc -l)
+              s=$(find "$d" -type f -printf '%s\n' | awk '{t+=$1} END {printf "%.1f", t/1048576}')
+              echo "| $d | $n | $s |"
+            done
+            echo
+            echo '### The 25 largest files'
+            echo '| MiB | File |'
+            echo '|---:|---|'
+            find models data data-as public -type f -printf '%s %p\n' 2>/dev/null | sort -rn | head -25 | awk '{printf "| %.2f | %s |\n", $1/1048576, $2}'
+            echo
+            echo '### Files over 25 MiB (not allowed on Cloudflare Pages)'
+            big=$(find models data data-as public -type f -size +25M 2>/dev/null)
+            if [ -z "$big" ]; then echo 'None.'; else echo "$big"; fi
+            echo
+            echo '### Files over 6 MiB in data-as (over the import limit)'
+            big6=$(find data-as -type f -size +6M 2>/dev/null)
+            if [ -z "$big6" ]; then echo 'None.'; else echo "$big6"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
