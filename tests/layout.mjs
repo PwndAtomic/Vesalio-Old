@@ -6,6 +6,7 @@
 //   4. phones: Settings (More tab) opens, has its rows, and fits the width of the screen;
 //   5. computers: the side panel handle exists, a drag changes the width, the width is saved and kept after a reload;
 //   6. computers: a right-click on a structure in the list opens the context menu.
+// The welcome dialog (and the tour that follows it) is closed first, as a person would: otherwise the backdrop catches every click ("modal-backdrop intercepts pointer events").
 // A check that cannot run (an element is not there) is reported as skipped, not as passed. Screenshots go to test-results/. The exit code is 1 when a check fails.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -23,6 +24,30 @@ const SIZES = [
 const results = [];
 const rec = (size, check, status, detail = '') => { results.push({ size, check, status, detail }); };
 fs.mkdirSync('test-results', { recursive: true });
+
+const SKIP_WORDS = /^(Overslaan|Skip|Sluiten|Close|Later|Niet nu|Not now|Begin|Start|Begrepen|Got it|OK|Klaar|Done|Doorgaan|Continue|Verder)\b/i;
+
+/** Closes the welcome dialog, the keyboard overview and the tour, like a person would. */
+async function dismissIntro(page) {
+  for (let round = 0; round < 6; round++) {
+    const open = (await page.locator('.modal-backdrop').count()) + (await page.locator('.tr3-dim').count()) + (await page.locator('.ex18-back').count());
+    if (!open) return;
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+    const still = (await page.locator('.modal-backdrop').count()) + (await page.locator('.ex18-back').count());
+    if (!still) continue;
+    const buttons = page.locator('.modal-backdrop button, .ex18-back button');
+    const n = await buttons.count();
+    let clicked = false;
+    for (let i = 0; i < n && !clicked; i++) {
+      const b = buttons.nth(i);
+      const label = ((await b.innerText().catch(() => '')) || (await b.getAttribute('aria-label').catch(() => '')) || '').trim();
+      if (SKIP_WORDS.test(label) && (await b.isVisible().catch(() => false))) { await b.click({ timeout: 3000 }).catch(() => undefined); clicked = true; }
+    }
+    if (!clicked && n) await buttons.last().click({ timeout: 3000 }).catch(() => undefined);
+    await page.waitForTimeout(300);
+  }
+}
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
@@ -44,6 +69,8 @@ for (const s of SIZES) {
 
   const over = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
   rec(s.name, 'no sideways scroll', over.sw <= over.iw + 1 ? 'pass' : 'fail', `scrollWidth ${over.sw} > width ${over.iw}`);
+
+  await dismissIntro(page);
 
   if (s.touch) {
     const small = await page.evaluate(() => {
@@ -103,6 +130,7 @@ for (const s of SIZES) {
       } else rec(s.name, 'panel drag changes the width', 'skip', 'handle has no box');
     } else rec(s.name, 'panel drag changes the width', 'skip', 'no side panel handle (no left panel on the start screen)');
 
+    await dismissIntro(page);
     const row = page.locator('.tree-btn.leaf').first();
     if (await row.count()) {
       await row.click({ button: 'right' });
