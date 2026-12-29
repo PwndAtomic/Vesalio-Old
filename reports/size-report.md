@@ -1,15 +1,15 @@
-# Size report v1.8.4
+# Size report v1.8.5
 
 | Kind | Now | Baseline | Change |
 |---|---:|---:|---:|
 | models | 81.30 MiB | 81.30 MiB | 0 B |
 | images | 1.58 MiB | 1.58 MiB | 0 B |
-| code | 1.56 MiB | 1.55 MiB | +4.1 KiB |
+| code | 1.66 MiB | 1.56 MiB | +104.1 KiB |
 | data | 9.92 MiB | 9.92 MiB | 0 B |
 | other | 904.6 KiB | 904.6 KiB | 0 B |
-| **total** (406 files) | **95.25 MiB** | 95.24 MiB | +4.1 KiB |
+| **total** (414 files) | **95.35 MiB** | 95.25 MiB | +104.1 KiB |
 
-Baseline: 2026-12-28T09:02:56.773Z (v1.8.3).
+Baseline: 2026-12-28T10:23:14.183Z (v1.8.4).
 
 ## Biggest files
 
@@ -35,25 +35,33 @@ Baseline: 2026-12-28T09:02:56.773Z (v1.8.3).
 
 | | File | Change |
 |---|---|---:|
-| new | www-web/assets/index-CXWJ7yox.js | +465.1 KiB |
-| removed | www-web/assets/index-DPJHusWW.js | -464.5 KiB |
-| removed | www-web/assets/index-oNZTfMDK.css | -150.7 KiB |
-| new | www-web/assets/index-CUm8xwH9.css | +150.6 KiB |
-| new | www-web/assets/v18-Dp2z491T.js | +35.5 KiB |
-| removed | www-web/assets/v18-B4F31lSn.js | -34.4 KiB |
-| new | www-web/assets/QuizPanel-DM10rCv1.js | +30.6 KiB |
-| removed | www-web/assets/QuizPanel-DcMAqmvN.js | -30.6 KiB |
-| new | www-web/assets/StudyHub-Z2TW1cM9.js | +17.9 KiB |
-| removed | www-web/assets/StudyHub-BIjxe203.js | -16.5 KiB |
-| new | www-web/assets/Flashcards-DXOCw00v.js | +5.1 KiB |
-| removed | www-web/assets/Flashcards-_zqssFmb.js | -5.1 KiB |
-| new | www-web/assets/usage-BBftEtvR.js | +3.8 KiB |
-| removed | www-web/assets/usage-DXZosoGI.js | -3.8 KiB |
-| new | www-web/assets/generate-Db_WhXco.js | +2.0 KiB |
-| removed | www-web/assets/generate-CiO4ZSpv.js | -2.0 KiB |
-| new | www-web/assets/quizLayout-CixN6GFR.js | +2.0 KiB |
-| removed | www-web/assets/quizLayout-wXBAFrPH.js | -2.0 KiB |
-| bigger | www-web/sw.js | +1.1 KiB |
+| new | www-web/assets/index-DPpaNfl9.js | +488.5 KiB |
+| removed | www-web/assets/index-CXWJ7yox.js | -465.1 KiB |
+| new | www-web/assets/index-DrnRP1-r.css | +192.0 KiB |
+| removed | www-web/assets/index-CUm8xwH9.css | -150.6 KiB |
+| removed | www-web/assets/v18-Dp2z491T.js | -35.5 KiB |
+| new | www-web/assets/v18-CxJX9uy6.js | +35.1 KiB |
+| new | www-web/assets/QuizPanel-CglPMTsI.js | +30.6 KiB |
+| removed | www-web/assets/QuizPanel-DM10rCv1.js | -30.6 KiB |
+| new | www-web/assets/tour3d-B0Sob-Az.js | +20.2 KiB |
+| new | www-web/assets/StudyHub-Dz1X8BZn.js | +17.9 KiB |
+| removed | www-web/assets/StudyHub-Z2TW1cM9.js | -17.9 KiB |
+| new | www-web/assets/Flashcards-XPQFOcGK.js | +5.1 KiB |
+| removed | www-web/assets/Flashcards-DXOCw00v.js | -5.1 KiB |
+| new | www-web/assets/structureMenu-C2ULD12b.js | +5.1 KiB |
+| new | www-web/assets/rate-92CMLxkQ.js | +4.3 KiB |
+| new | www-web/assets/panelResize--DG2PTJE.js | +3.9 KiB |
+| new | www-web/assets/usage-DEd0Ng5K.js | +3.8 KiB |
+| removed | www-web/assets/usage-BBftEtvR.js | -3.8 KiB |
+| new | www-web/assets/undo-C3I8pkzA.js | +2.3 KiB |
+| new | www-web/assets/quizLayout-3VeCHr9o.js | +2.2 KiB |
+| new | www-web/assets/generate-C_pms2eH.js | +2.0 KiB |
+| removed | www-web/assets/generate-Db_WhXco.js | -2.0 KiB |
+| removed | www-web/assets/quizLayout-CixN6GFR.js | -2.0 KiB |
+| new | www-web/assets/undo-CRxPEjky.css | +1.5 KiB |
+| new | www-web/assets/rate-6pUTZ5vd.css | +1.2 KiB |
+
+And 1 more.
 
 ## Identical files
 
