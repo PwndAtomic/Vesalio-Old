@@ -1276,8 +1276,17 @@ export class ViewerEngine {
     return e.root.localToWorld(local.clone());
   }
 
+  private mobileLandmarks = false;
+
+  setMobileLandmarks(visible: boolean): void {
+    this.mobileLandmarks = visible;
+    this.labelsDirty = true;
+    this.invalidate();
+  }
+
   private layoutLabels(): void {
     const cands: LabelCandidate[] = [];
+    const mobile = document.documentElement.classList.contains('m2');
     const diffOk = (d: Difficulty) => difficultyAllowed(d, this.tools.difficulty);
     const off = new Set(this.tools.labelCategoriesOff);
     for (const e of this.entries.values()) {
@@ -1286,6 +1295,7 @@ export class ViewerEngine {
       if (e.meshes.length === 0) continue; // joints have no mesh; their parts carry the labels
       // names appear when the pointer is over a part (hover tag) and, after a click, on the clicked part (and the parts of a joint)
       if (this.selectionId === null || (e.id !== this.selectionId && !this.selectionMembers.has(e.id))) continue;
+      if (mobile && e.id !== this.selectionId) continue;
       const world = this.labelPoint(e);
       const member = this.selectionMembers.has(e.id);
       const sel = e.id === this.selectionId || member, hov = e.id === this.hoverId;
@@ -1295,7 +1305,7 @@ export class ViewerEngine {
         pinned: sel,
       });
     }
-    if (this.tools.landmarks && this.zoom !== 'body') {
+    if (!mobile && this.tools.landmarks && this.zoom !== 'body') {
       for (const m of this.markers) {
         if (!m.mesh.visible) continue;
         const e = this.entries.get(m.entryId);
@@ -1750,10 +1760,11 @@ export class ViewerEngine {
   }
 
   private updateMarkers(): void {
+    const mobile = document.documentElement.classList.contains('m2');
     for (const m of this.markers) {
       const e = this.entries.get(m.entryId);
       // markers only for the selected structure (or for everything in focus at the closest zoom): otherwise they crowd the view
-      const vis = this.tools.landmarks && !this.quizMode && this.zoom !== 'body' && !!e && e.effective > 0.5 && (m.entryId === this.selectionId || this.zoom === 'detail') && difficultyAllowed(m.difficulty, this.tools.difficulty);
+      const vis = this.tools.landmarks && !this.quizMode && this.zoom !== 'body' && !!e && e.effective > 0.5 && (mobile ? (this.mobileLandmarks && m.entryId === this.selectionId) || m.key === this.landmarkEditKey : m.entryId === this.selectionId || this.zoom === 'detail') && difficultyAllowed(m.difficulty, this.tools.difficulty);
       m.mesh.visible = vis;
       if (!vis) continue;
       m.mesh.getWorldPosition(this.tmpV);
