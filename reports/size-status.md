@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52751801334 on commit e00a423fe29ac35ba7956d1c7f3e21642bc29715, 2026-12-30T12:40:20Z, started by push.
+Run 52759730277 on commit f1262ec67b5de96eb4bda854458f0ae7a9cab014, 2026-12-30T13:28:23Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -45,7 +45,6 @@ ok   known big files (legacyMiB) may stay but not grow; other model files keep t
 ## build (last lines)
 
 ```
-[plugin:vite:reporter] [plugin vite:reporter] 
 (!) /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/feedback.tsx is dynamically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/About.tsx, /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/Dialogs.tsx but also statically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/more.tsx, /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/rate.tsx, dynamic import will not move module into another chunk.
 
 [plugin:vite:reporter] [plugin vite:reporter] 
@@ -74,29 +73,30 @@ prune: Removed types... Accessor (1007)
 | organs | compressed | 36.7 MB | 7.2 MB | nodes 393 -> 393 (0 wrapper nodes merged back), meshes 393 -> 393, 1,420,898 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | skeleton | compressed | 12.3 MB | 2.6 MB | nodes 203 -> 203 (0 wrapper nodes merged back), meshes 203 -> 203, 505,532 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | vessels | compressed | 42.3 MB | 8.8 MB | nodes 1007 -> 1007 (0 wrapper nodes merged back), meshes 1007 -> 1007, 1,735,712 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
+SEO: generated 15 canonical URLs for https://pwndatomic.github.io/Vesalio/
 Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standard file, 17 models (6 BodyParts3D, 2 source files), 81 MB of models, 4 home-screen icons, model fingerprint e12f8e8f60d5 (17 separate fingerprints).
 ```
 
 ## report (last lines)
 
 ```
-| new | www-web/assets/StudyHub-qvpVYUYg.js | +17.9 KiB |
+| removed | www-web/assets/QuizPanel-SsvvZ6L8.js | -30.6 KiB |
+| new | www-web/assets/tour3d-BIfzINaX.js | +22.6 KiB |
+| removed | www-web/assets/tour3d-BGerIoc_.js | -22.6 KiB |
+| new | www-web/seo-build.mjs | +19.9 KiB |
+| new | www-web/assets/StudyHub-AMgF7S3_.js | +17.9 KiB |
 | removed | www-web/assets/StudyHub-cvPmGma3.js | -17.9 KiB |
 | removed | www-web/assets/v18-6ZozFH2R.css | -7.7 KiB |
-| removed | www-web/assets/Flashcards-DgPTcPnM.js | -5.1 KiB |
-| new | www-web/assets/structureMenu-BSLsd2eW.js | +5.1 KiB |
-| removed | www-web/assets/structureMenu-BnaT0vy8.js | -5.1 KiB |
-| new | www-web/assets/undo-BhTDY7TN.js | +4.9 KiB |
-| new | www-web/assets/v18-DCwvprg9.css | +4.7 KiB |
-| new | www-web/assets/rate-sDxkxpuQ.js | +4.5 KiB |
-| removed | www-web/assets/rate-CK0LG_yz.js | -4.5 KiB |
-| new | www-web/assets/Flashcards-D8aFAW1J.js | +4.1 KiB |
-| new | www-web/assets/panelResize-CXWHY43g.js | +3.9 KiB |
-| removed | www-web/assets/panelResize-Ceif9n3P.js | -3.9 KiB |
-| new | www-web/assets/usage-cCyGOR7R.js | +3.8 KiB |
-| removed | www-web/assets/usage-BLDe9JmD.js | -3.8 KiB |
+| new | www-web/nl/anatomie/skelet/index.html | +7.1 KiB |
+| new | www-web/learn/skeletal-system/index.html | +7.0 KiB |
+| new | www-web/nl/anatomie/spieren/index.html | +6.9 KiB |
+| new | www-web/learn/muscular-system/index.html | +6.9 KiB |
+| new | www-web/learn/nervous-system/index.html | +6.6 KiB |
+| new | www-web/nl/anatomie/zenuwstelsel/index.html | +6.6 KiB |
+| new | www-web/nl/anatomie/bloedvaten/index.html | +6.6 KiB |
+| new | www-web/learn/blood-vessels/index.html | +6.5 KiB |
 
-And 12 more.
+And 32 more.
 
 ## Identical files
 
