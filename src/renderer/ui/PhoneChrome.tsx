@@ -321,6 +321,7 @@ export function PhoneChrome(p: Props) {
       {sheet === 'more' && (
         <Sheet title={nl ? 'Meer' : 'More'} full={full} onFull={setFull} onClose={() => setSheet(null)}>
           <div className="more-list">
+            {document.querySelector('base[data-vesalio-app]') && <button onClick={()=>{window.location.href=new URL(nl?'nl/':'./',document.baseURI).href;}}>{nl?'Startpagina':'Homepage'}</button>}
             <button onClick={() => { setSheet(null); setModelOpen(true); }}>{nl ? 'Model wisselen' : 'Switch model'}<em>{model === 'bodyparts3d' ? 'BodyParts3D' : 'Z-Anatomy'}</em></button>
             <button onClick={() => { setSheet(null); p.onSettings(); }}>{nl ? 'Instellingen' : 'Settings'}</button>
             <button onClick={() => { setSheet(null); p.onTour(); }}>{nl ? 'Rondleiding' : 'Tour'}</button>

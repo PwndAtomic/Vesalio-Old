@@ -48,6 +48,7 @@ jobs:
       - name: Build the browser version
         env:
           MODEL_BASE: ${{ vars.MODEL_BASE }}
+          VESALIO_LANDING: '1'
         run: node scripts/web-prepare.mjs
       - name: Publish the models on Cloudflare Pages (only when MODEL_BASE is set)
         if: ${{ vars.MODEL_BASE != '' }}
