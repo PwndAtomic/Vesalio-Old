@@ -40,6 +40,7 @@ try {
 
 const has = (f, re) => [...(fjC.get(f) ?? [])].some((c) => re.test(cName.get(c) ?? ''));
 const layerOf = (f) => {
+  if (f === 'FJ2810' && has(f, /^skin$/i)) return 'skin';
   if (has(f, /^bone organ$/)) return 'skeleton';
   if (has(f, /cartilage organ|ligament|joint|intervertebral|disk$/)) return 'joints';
   if (has(f, /\bmuscle\b/)) return 'muscles';
@@ -168,13 +169,13 @@ function writeGlb(file, list) {
   fs.writeFileSync(file, Buffer.concat([head, jh, jb, bh, binPad]));
   return nodes.length;
 }
-const layers = ['skeleton', 'joints', 'muscles', 'vessels', 'nerves', 'organs'];
+const layers = ['skeleton', 'joints', 'muscles', 'vessels', 'nerves', 'organs', 'skin'];
 for (const l of layers) say(`${l}.glb: ${writeGlb(path.join(OUT, `${l}.glb`), parts.filter((p) => p.layer === l))} parts`);
 
 // ---- data for the app (data-bp/): the app reads these instead of data/ when the BodyParts3D model is chosen
 const DB = 'data-bp';
 fs.mkdirSync(DB, { recursive: true });
-const LAYER_TITLE = { skeleton: 'Systema skeletale', joints: 'Juncturae', muscles: 'Systema musculare', vessels: 'Systema cardiovasculare', nerves: 'Systema nervosum', organs: 'Systemata visceralia' };
+const LAYER_TITLE = { skeleton: 'Systema skeletale', joints: 'Juncturae', muscles: 'Systema musculare', vessels: 'Systema cardiovasculare', nerves: 'Systema nervosum', organs: 'Systemata visceralia', skin: 'Cutis' };
 const GENERIC = /^(physical|anatomical|material|cardinal|organ\b|region|segment|solid|nonparenchymatous|cavitated|zone|component|set\b|cluster|body\b|subdivision|cell|head of|systemic|organ with|irregular|long bone)/i;
 const regionName = (f, layer) => { let bn = null, bs = 0; for (const c of (fjC.get(f) ?? [])) { const sz = cSize.get(c), nm = cName.get(c) ?? ''; if (sz >= 6 && sz <= 170 && !GENERIC.test(nm) && sz > bs) { bs = sz; bn = nm; } } return bn ?? LAYER_TITLE[layer]; };
 const regions = new Map();
@@ -182,16 +183,18 @@ const usedIds = new Set();
 const byLayer = {};
 for (const p of parts) {
   if (!p.node) continue;
-  const rn = regionName(p.f, p.layer);
-  const rl = rn === LAYER_TITLE[p.layer] ? rn : latin(rn).bare;
+  const legacyLayer = p.layer === 'skin' ? 'organs' : p.layer;
+  const rn = regionName(p.f, legacyLayer);
+  const rl = rn === LAYER_TITLE[legacyLayer] ? rn : latin(rn).bare;
   const rid = slug(rn);
-  if (!regions.has(rid)) regions.set(rid, { id: rid, latin: rl, dutch: rl, english: rn, division: LAYER_TITLE[p.layer] });
-  let id = `${p.layer}.${slug(p.bare)}${p.side === 'midline' ? '' : '.' + p.side}`;
-  for (let i = 2; usedIds.has(id); i++) id = `${p.layer}.${slug(p.bare)}-${i}${p.side === 'midline' ? '' : '.' + p.side}`;
+  if (!regions.has(rid)) regions.set(rid, { id: rid, latin: rl, dutch: rl, english: rn, division: LAYER_TITLE[legacyLayer] });
+  const idLayer = legacyLayer;
+  let id = `${idLayer}.${slug(p.bare)}${p.side === 'midline' ? '' : '.' + p.side}`;
+  for (let i = 2; usedIds.has(id); i++) id = `${idLayer}.${slug(p.bare)}-${i}${p.side === 'midline' ? '' : '.' + p.side}`;
   usedIds.add(id);
   const desc = `${p.bare}; part of: ${rl}. English: ${p.en}.`;
   (byLayer[p.layer] ??= []).push({
-    id, meshName: sanitizeNodeName(p.node), latin: p.bare, dutch: p.bare, dutchSynonyms: [p.en], layer: p.layer, region: rid, category: rl, side: p.side,
+    id, meshName: sanitizeNodeName(p.node), latin: p.bare, dutch: p.layer === 'skin' ? 'Huid' : p.bare, dutchSynonyms: p.layer === 'skin' ? [p.en, 'Cutis'] : [p.en], layer: p.layer, region: rid, category: rl, side: p.side,
     articulations: [], attachments: null, innervation: null, bloodSupply: null, course: null, description: { nl: desc, en: desc }, descriptionSource: 'template', descriptionUrl: null,
     clinicalNote: null, mnemonic: null, mnemonicLanguage: null, difficulty: difficultyOf(p.layer, p.en.replace(/\b(left|right)\s+/g, ''), false), verification: 'UNVERIFIED',
     latinSource: p.found ? 'z-anatomy-translations' : 'english-name-no-latin-found', sourceName: p.node, bodyparts3dFile: p.f,
@@ -202,7 +205,7 @@ try { baseLayers = JSON.parse(fs.readFileSync('data/layers.json', 'utf8')).layer
 const layerDefs = layers.filter((l) => byLayer[l]?.length).map((l, i) => {
   const b = baseLayers.find((x) => x.id === l) ?? { id: l, latin: LAYER_TITLE[l], dutch: LAYER_TITLE[l], english: l, order: i + 1, availability: 'sourced-export', unavailableReason: null };
   const { extraModelFiles, ...rest } = b;
-  return { ...rest, order: i + 1, dataFile: `${l}.json`, modelFile: `${l}.glb`, modelFolder: 'bodyparts3d-set' };
+  return { ...rest, ...(l === 'skin' ? {dutch:'Huid',english:'Skin'} : {}), order: i + 1, dataFile: `${l}.json`, modelFile: `${l}.glb`, modelFolder: 'bodyparts3d-set' };
 });
 fs.writeFileSync(path.join(DB, 'layers.json'), JSON.stringify({ layers: layerDefs }, null, 1) + '\n');
 for (const l of layers) fs.writeFileSync(path.join(DB, `${l}.json`), JSON.stringify({ structures: (byLayer[l] ?? []).sort((a, b) => (a.id < b.id ? -1 : 1)) }) + '\n');

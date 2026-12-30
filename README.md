@@ -12,10 +12,12 @@ Named after Andreas Vesalius, founder of modern anatomy. See current release for
 - **Study+ (Ctrl+Shift+L):** spaced repetition, weak spots, streak and daily goal, exam, notes, backup.
 
 ## Study and reference
-- Every structure has an identification deck and additional cards where data exists. Open a deck directly from the information panel, or filter by layer, region, text and question type. Reviews keep their own due dates; only the current layer is loaded for a 3D card.
+- Every structure has an identification deck and additional cards where data exists. Open a deck directly from the information panel, or filter by layer, anatomical sublayer, side, region, text and question type. Each visual card renders the existing highlighted 3D geometry, with optional neighbouring anatomy and four viewing angles; no AI-generated anatomical images. Reviews keep their own due dates; only the current layer is loaded for a 3D card.
 - The reference library contains 2,519 human-linked Uberon concepts (CC BY 3.0), with synonyms, FMA IDs and ontology relationships. Text-only concepts do not claim a 3D mesh.
 - Bilingual function summaries cite NCI SEER training sections; Wikidata (CC0) supplies available muscle and nerve fields.
 - Responsive phone and tablet study panels, search, tools, quick actions and accessible controls.
+
+- Anatomical sublayers: independently show, hide or solo classified vessels, nerves, tendons, fascia, cartilage, organs and more. BodyParts3D has a separately exported skin layer (Cutis); existing structure IDs and flashcard progress are retained. Classifications based on model terminology are not medically verified.
 
 ## One build for everything
 The Windows app is the same build as the website (`scripts/web-prepare.mjs` makes `www-web/`), packed with a small Electron shell (`desktop/main.cjs`) that serves it as `vesalio://app/`. So the PC layout, Anatomy Standard, statistics and the update check are identical. The shell only allows the network hosts the app needs.
