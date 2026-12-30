@@ -240,14 +240,17 @@ export function App() {
   const searchIndex = useMemo(() => (boot ? new SearchIndex(buildSearchDocs(boot.layers, boot.landmarks)) : null), [boot]);
   const thumbs = useMemo(() => (engine && boot && report?.webgl ? new ThumbService(engine, boot.modelSignatures) : null), [engine, boot, report]);
 
+  const navigationRequest = useRef(0);
   const goToStructure = useCallback(async (id: string, detail: boolean) => {
     if (!engine || !boot) return;
+    const token = ++navigationRequest.current;
     const s = boot.layers.flatMap((l) => l.structures).find((x) => x.id === id);
     if (!s) return;
+    engine.setLayerVisible(s.layer, true);
     if (!engine.hasEntry(id)) {
-      engine.setLayerVisible(s.layer, true);
       await engine.ensureLayer(s.layer);
     }
+    if (token !== navigationRequest.current) return;
     if (!engine.hasEntry(id)) { setToast(`${t(lang, 'layerUnavailableTitle')}: ${s.layer}`); return; }
     if (detail) engine.focusDetail(id); else engine.focusTarget({ kind: 'structure', id });
   }, [engine, boot, lang]);

@@ -39,7 +39,7 @@ const COURSE_MEMBERS = L(
   '  private refitCourse(): void {',
   '    const b = this.courseBox;',
   '    if (!b || b.isEmpty() || this.disposed) return;',
-  '    this.fitCameraToBox(b, true, true, 1.25);',
+  '    this.framePrecise(b, true);',
   '    this.fitIntoFree(b);',
   '  }',
   '',
@@ -55,7 +55,7 @@ const COURSE_MEMBERS = L(
 export const PATCHES = [
   { file: CHROME, marker: ".sheet, .peek, .crs-sheet", find: "document.querySelector('.sheet, .peek')", replace: "document.querySelector('.sheet, .peek, .crs-sheet')" },
   { file: ENGINE, marker: 'private courseClearNow(', find: '  courseClear(): void {', replace: COURSE_MEMBERS },
-  { file: ENGINE, marker: 'this.fitIntoFree(box);', regex: /courseShow\(only: string\[\], highlight: string\[\], focus: string\[\], angle: number \| null\): void \{[\s\S]*?this\.fitCameraToBox\(box, true, true, 1\.25\);/, after: NL + '      this.fitIntoFree(box);' },
+  { file: ENGINE, marker: 'this.fitIntoFree(box);', regex: /courseShow\(only: string\[\], highlight: string\[\], focus: string\[\], angle: number \| null\): void \{[\s\S]*?this\.(?:fitCameraToBox\(box, true, true, 1\.25\)|framePrecise\(box, true\));/, after: NL + '      this.fitIntoFree(box);' },
   { file: ENGINE, marker: 'this.courseClearTimer !== undefined) { window.clearTimeout', regex: /setViewInsets\(top: number, bottom: number\): void \{/, after: NL + '    if (top > 0 && bottom > 0 && this.courseClearTimer !== undefined) { window.clearTimeout(this.courseClearTimer); this.courseClearTimer = undefined; }' },
   { file: ENGINE, marker: 'if (freeChanged && this.courseBox)', regex: /const freeChanged = [^;]+;\s*this\.insetFree = free;/, after: NL + '    if (freeChanged && this.courseBox) this.refitCourse();' },
 ];

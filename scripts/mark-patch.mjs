@@ -11,7 +11,7 @@ const FIND = '    const marked = list.map((s) => s.id);' + NL + '    api.courseS
 const REPLACE = [
   '    ' + MARKER,
   "    if (marked.length === 0) { setToast(lang === 'nl' ? 'Deze structuren zijn niet beschikbaar in het 3D-model.' : 'These structures are not available in the 3D model.'); return; }",
-  '    api.courseShow(marked, marked, marked, null);',
+  '    api.courseShow(marked, marked, marked.slice(0, 1), null);',
 ].join(NL);
 
 if (!fs.existsSync(APP)) console.log('::warning title=Mark patch::file missing: ' + APP);
