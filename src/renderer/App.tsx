@@ -343,7 +343,7 @@ export function App() {
       { id: 'theme', title: t(L, 'cmdTheme'), keywords: ['dark', 'light', 'donker', 'licht'], run: () => update({ theme: dark ? 'light' : 'dark' }) },
       { id: 'language', title: t(L, 'cmdLanguage'), keywords: ['nederlands', 'english', 'taal'], run: () => update({ language: L === 'nl' ? 'en' : 'nl' }) },
       { id: 'shot', title: t(L, 'cmdScreenshot'), keywords: ['png', 'screenshot'], run: () => void shot(false) },
-      { id: 'tour', title: t(L, 'labTour'), keywords: ['lab', 'tour', 'rondleiding'], run: () => setTour(true) },
+      { id: 'tour', title: t(L, 'labTour'), keywords: ['lab', 'tour', 'rondleiding'], run: () => { if (matchMedia('(pointer:coarse)').matches) void import('./extras/tour3d').then(m=>m.startTour3d(true)); else setTour(true); } },
       { id: 'scan', title: t(L, 'labScan'), keywords: ['lab', 'scan', 'xray'], run: () => runScan() },
       { id: 'reference', title: L === 'nl' ? 'Anatomische begrippenbank' : 'Anatomy reference library', keywords: ['uberon', 'terminology', 'anatomie', 'reference', 'ontology'], run: () => setDialog('reference') },
       { id: 'flash', title: t(L, 'labFlash'), keywords: ['lab', 'flashcards', 'srs'], run: () => enterFlash() },
@@ -405,7 +405,7 @@ export function App() {
           lang={lang} shortName={boot.config.shortName} fullName={boot.config.fullName}
           search={<SearchBar ref={searchRef} lang={lang} index={searchIndex} history={progress.searchHistory} onPick={pickHit} onBrowse={(query) => { setPaletteQuery(query); setDialog('palette'); }} />}
           quizActive={mode !== 'explore'} onQuiz={() => (mode === 'quiz' ? exitQuiz() : enterQuiz())}
-          onTour={() => setTour(true)} onScan={runScan} onFlash={enterFlash}
+          onTour={() => { if (matchMedia('(pointer:coarse)').matches) void import('./extras/tour3d').then(m=>m.startTour3d(true)); else setTour(true); }} onScan={runScan} onFlash={enterFlash}
           sidebarOpen={sidebarOpen} infoOpen={panels.infoOpen}
           onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} onToggleInfo={() => setPanels({ ...panels, infoOpen: !panels.infoOpen })}
           onPalette={() => setDialog('palette')} onPresentation={() => void window.osteo.togglePresentation()}

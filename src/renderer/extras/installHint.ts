@@ -1,3 +1,4 @@
+import { enqueueNotice } from './noticeQueue';
 // "Get the app" hint, once, in the browser only:
 //  - iPhone and iPad: how to put Vesalio on the home screen (Share, then Add to Home Screen),
 //  - Android: a link to the Android app (the APK in the latest release),
@@ -52,7 +53,7 @@ function message(k: Kind): string {
 function count(name: string): void { void import('../profile').then((m) => m.track(name)).catch(() => undefined); }
 
 function show(k: Kind): void {
-  if (document.querySelector('.inst-card')) return;
+  if (document.querySelector('.inst-card, .tr3-root')) return;
   const card = document.createElement('div');
   card.className = 'inst-card';
   card.setAttribute('role', 'status');
@@ -94,5 +95,5 @@ export function startInstallHint(): void {
   } catch { return; }
   const k = kind();
   if (k === 'other') return;
-  window.setTimeout(() => show(k), k === 'ios' ? 8000 : 15000);
+  enqueueNotice({key:'install',priority:15,delay:90000,expire:600000,run:()=>{try{if(localStorage.getItem(KEY)||standalone()||inApp())return;}catch{return;}show(k);}});
 }

@@ -206,7 +206,7 @@ import { PhoneChrome, usePhone } from './ui/PhoneChrome';` },
               ) : null}
               onSearch={() => setDialog('palette')} onQuiz={() => (mode === 'quiz' ? exitQuiz() : enterQuiz())} onFlash={() => (mode === 'flash' ? exitQuiz() : enterFlash())}
               onSettings={() => setDialog('settings')} onAbout={() => setDialog('about')}
-              onLanguage={() => update({ language: lang === 'nl' ? 'en' : 'nl' })} onTour={() => setTour(true)}
+              onLanguage={() => update({ language: lang === 'nl' ? 'en' : 'nl' })} onTour={() => { void import('./extras/tour3d').then(m => m.startTour3d(true)); }}
             />
           )}
           {toast && <div className="toast glass"` },
