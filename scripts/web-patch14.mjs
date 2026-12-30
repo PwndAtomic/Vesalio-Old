@@ -67,30 +67,6 @@ const PATCHES = [
   },
   {
     file: PROFILE,
-    marker: 'const pendingEr:',
-    find: 'const pendingEs: Record<string, number> = {};',
-    replace: 'const pendingEs: Record<string, number> = {};\nconst pendingEr: Array<Record<string, string>> = []; // error details (where and what), sent with the next beat',
-  },
-  {
-    file: PROFILE,
-    marker: 'export function trackError',
-    find: '/** Where the visitor came from, as a class. */',
-    replace: '/** Keeps the details of one error (kind, where, what, screen, last button); at most 6 wait for the next beat. */\nexport function trackError(e: Record<string, string>): void {\n  if (!started || !statsEnabled() || pendingEr.length >= 6) return;\n  pendingEr.push(e);\n}\n\n/** Where the visitor came from, as a class. */',
-  },
-  {
-    file: PROFILE,
-    marker: '...(pendingEr.length',
-    find: '...(first ? classes() : {}), ...takePending() }),',
-    replace: '...(first ? classes() : {}), ...takePending(), ...(pendingEr.length ? { er: pendingEr.splice(0, 3) } : {}) }),',
-  },
-  {
-    file: PROFILE,
-    marker: "read('osteo.owner') !== '1'",
-    find: "export function statsEnabled(): boolean { return read(K_STATS) !== '0'; }",
-    replace: "export function statsEnabled(): boolean { return read(K_STATS) !== '0' && read('osteo.owner') !== '1'; }",
-  },
-  {
-    file: PROFILE,
     marker: "get('owner')",
     find: 'erase(K_OLD_NAME); // no names are kept any more',
     replace: "erase(K_OLD_NAME); // no names are kept any more\n  // the owner's own browser is not counted: add ?owner=1 to the address once (?owner=0 puts it back)\n  try { const q = new URLSearchParams(location.search).get('owner'); if (q === '1') write('osteo.owner', '1'); else if (q === '0') erase('osteo.owner'); } catch { /* no address bar */ }",

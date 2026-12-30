@@ -392,7 +392,7 @@ test('legal: credits are valid, transitive npm packages are collected, attributi
   const cfg = JSON.parse(fs.readFileSync('app.config.json', 'utf8'));
   const d = sandbox({ 'CREDITS.json': JSON.stringify(credits), 'app.config.json': JSON.stringify(cfg), 'package.json': JSON.stringify({ name: 'x', dependencies: { a: '1' } }),
     'node_modules/a/package.json': JSON.stringify({ name: 'a', version: '1.0.0', license: 'MIT', dependencies: { b: '1' } }), 'node_modules/a/LICENSE': 'Copyright A',
-    'node_modules/a/node_modules/b/package.json': JSON.stringify({ name: 'b', version: '2.0.0', license: 'ISC' }), 'node_modules/a/node_modules/b/LICENSE.md': 'Copyright B', 'LICENSES/MIT.txt': 'mit' });
+    'node_modules/a/node_modules/b/package.json': JSON.stringify({ name: 'b', version: '2.0.0', license: 'ISC' }), 'node_modules/a/node_modules/b/LICENSE.md': 'Copyright B', 'LICENSES/MIT.txt': 'mit', 'LICENSES/Anatomy-Studio-MIT.txt': 'fixture studio notice', 'LICENSES/3D-Slicer-Part-B.txt': 'fixture slicer notice' });
   const r = run('generate-legal.mjs', ['--root', d], d); assert.equal(r.code, 0, r.out);
   const third = fs.readFileSync(path.join(d, 'build/legal/THIRD_PARTY_LICENSES.txt'), 'utf8'); assert.ok(third.includes('--- a 1.0.0 - MIT') && third.includes('--- b 2.0.0 - ISC') && third.includes('Copyright B'));
   assert.ok(fs.existsSync(path.join(d, 'build/legal/CREDITS.json')) && fs.existsSync(path.join(d, 'build/legal/LICENSES/MIT.txt')) && fs.readFileSync(path.join(d, 'build/license.txt'), 'utf8').includes(cfg.fullName));

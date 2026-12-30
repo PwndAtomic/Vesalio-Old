@@ -351,6 +351,7 @@ export function App() {
 
   return (
     <div className={'app' + (presentation ? ' presentation' : '')}>
+      <a className="viewer-skip" href="#viewer-stage" onClick={(e) => { e.preventDefault(); (stageRef.current?.querySelector('canvas') ?? stageRef.current)?.focus(); }}>{lang === 'nl' ? 'Naar het 3D-model' : 'Skip to the 3D model'}</a>
       {!presentation && (
         <TopBar
           lang={lang} shortName={boot.config.shortName} fullName={boot.config.fullName}
@@ -385,7 +386,7 @@ export function App() {
         )}
 
         <main className="stage">
-          <div ref={stageRef} className="viewer" />
+          <div ref={stageRef} id="viewer-stage" className="viewer" tabIndex={-1} />
           <div ref={labelRef} className="label-host" />
           {!report && <div className="stage-skeleton" aria-busy="true" aria-label={t(lang, 'loading')} />}
           {ui && !presentation && mode === 'explore' && (

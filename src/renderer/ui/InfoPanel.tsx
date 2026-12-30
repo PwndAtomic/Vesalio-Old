@@ -13,6 +13,7 @@ import { asHitsFor, buildAsIndex } from '../anatomyStandard';
 import { AnatomyIndex } from '../viewer/regionIndex';
 import { EmptyState, Icon, Skeleton } from './States';
 import { useModelSource } from './modelSource';
+import { plainNl } from '../data/plainNl';
 import { WikidataBlock } from './WikidataBlock';
 import { LinksBlock } from './LinksBlock';
 import '../ui-extras.css';
@@ -246,6 +247,7 @@ export function InfoPanel({ lang, boot, selectionId, nameDisplay, pronunciation,
                   </Disclosure>
                 )}
 
+                {lang === 'nl' && plainNl(s) && <Disclosure id="plainNl" label="In gewone taal" preview={plainNl(s) ?? ''}>{plainNl(s)}</Disclosure>}
                 <div className="info-name-edit"><NameEdit lang={lang} s={s} label={tt.editName} /></div>
               </>
             )}

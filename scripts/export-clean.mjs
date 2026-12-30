@@ -70,7 +70,7 @@ const copy = (p) => {
   fs.cpSync(p, path.join(OUT, p), { recursive: true, filter: (s) => !skip(s) });
 };
 
-for (const d of ['src', 'public', 'data', 'data-as', 'models', 'desktop', 'build', 'LICENSES']) copy(d);
+for (const d of ['src', 'public', 'data', 'data-bp', 'data-as', 'models', 'desktop', 'build', 'LICENSES']) copy(d);
 for (const f of ['LICENSE', 'NOTICE.md', 'CREDITS.md', 'CREDITS.json', 'MODEL_SOURCES.md', 'THIRD_PARTY_LICENSES.txt', 'app.config.json', 'electron-builder.config.cjs', 'tsconfig.json', '.npmrc']) copy(f);
 for (const s of ['web-prepare.mjs', 'make-icons.mjs', 'generate-icon.mjs', 'generate-legal.mjs', 'fetch-licenses.mjs', 'copy-decoders.mjs']) copy(path.join('scripts', s));
 

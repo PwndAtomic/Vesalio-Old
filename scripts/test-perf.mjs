@@ -45,11 +45,11 @@ await test('background loading is allowed only on a good connection with room to
   assert.match(preloadVerdict(dev(), 'ok', 800, b).why, /budget/);
   assert.equal(preloadVerdict(dev(), 'ok', 799, b).ok, true);
 });
-await test('a call from the background loader is recognised by its stack; others are not', () => {
-  assert.equal(isBackgroundPreload('Error\n    at ViewerEngine.ensureLayer (a.js:1:1)\n    at ViewerEngine.preloadAll (a.js:2:2)'), true);
-  assert.equal(isBackgroundPreload('Error\n    at ViewerEngine.ensureLayer (a.js:1:1)\n    at onClick (b.js:3:3)'), false);
-  assert.equal(isBackgroundPreload('at preloadAllLayers (x.js)'), false);
-  assert.equal(isBackgroundPreload(''), false);
+await test('explicit background intent never cancels a visible or requested layer', () => {
+  assert.equal(isBackgroundPreload('background', false), true);
+  assert.equal(isBackgroundPreload('background', true), false);
+  assert.equal(isBackgroundPreload('foreground', false), false);
+  assert.equal(isBackgroundPreload('foreground', true), false);
 });
 await test('percentiles and frame statistics', () => {
   assert.equal(percentile([], 50), 0);

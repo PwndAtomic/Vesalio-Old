@@ -5,6 +5,9 @@ import { t, type Key, type Lang } from '../i18n';
 import { ACCENTS, ACCENT_IDS, type AccentId } from '../theme/theme';
 import { Icon } from './States';
 import { useDialog } from './useDialog';
+import { ProfileSection } from './ProfileSection';
+import { oldClickZoom, setClickZoom } from '../extras/cameraPolicy';
+import { autoQualityEnabled, setAutoQualityEnabled } from '../extras/autoQuality';
 
 type Patch = (p: Partial<Settings>) => void;
 
@@ -35,6 +38,8 @@ const SETTINGS_CATS: [SettingsCat, string, string][] = [['look', 'Weergave', 'Ap
 export function SettingsDialog({ lang, settings, dark, update, onClose, onToast, onProgress }: SettingsProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [cache, setCache] = useState<number | null>(null);
+  const [clickZoom, setClickZoomState] = useState(oldClickZoom);
+  const [autoQuality, setAutoQuality] = useState(autoQualityEnabled);
   const [cat, setCat] = useState<SettingsCat>('look');
   useDialog(ref, onClose);
   useEffect(() => { void window.osteo.cacheSize().then(setCache); }, []);
@@ -47,9 +52,13 @@ export function SettingsDialog({ lang, settings, dark, update, onClose, onToast,
       <div ref={ref} className="modal glass wide" role="dialog" aria-modal="true" aria-labelledby="settings-title" onMouseDown={(e) => e.stopPropagation()}>
         <header className="modal-head"><h3 id="settings-title">{t(lang, 'settingsTitle')}</h3><button className="icon-btn" onClick={onClose} aria-label={t(lang, 'close')}><Icon name="close" /></button></header>
 
-        <div className="tabs settings-tabs" role="tablist" aria-label={t(lang, 'settingsTitle')}>
+        <div className="tabs settings-tabs" onKeyDown={(e) => {
+          const i = SETTINGS_CATS.findIndex(([id]) => id === cat);
+          const next = e.key === "Home" ? 0 : e.key === "End" ? SETTINGS_CATS.length - 1 : e.key === "ArrowRight" ? (i + 1) % SETTINGS_CATS.length : e.key === "ArrowLeft" ? (i + SETTINGS_CATS.length - 1) % SETTINGS_CATS.length : -1;
+          if (next < 0) return; e.preventDefault(); const id = SETTINGS_CATS[next]![0]; setCat(id); document.getElementById("set-tab-" + id)?.focus();
+        }} role="tablist" aria-label={t(lang, 'settingsTitle')}>
           {SETTINGS_CATS.map(([id, nlName, enName]) => (
-            <button key={id} role="tab" id={'set-tab-' + id} aria-selected={cat === id} aria-controls="set-panel" className={cat === id ? 'selected' : ''} onClick={() => setCat(id)}>{nl ? nlName : enName}</button>
+            <button key={id} role="tab" id={'set-tab-' + id} aria-selected={cat === id} tabIndex={cat === id ? 0 : -1} aria-controls="set-panel" className={cat === id ? 'selected' : ''} onClick={() => setCat(id)}>{nl ? nlName : enName}</button>
           ))}
         </div>
 
@@ -59,6 +68,7 @@ export function SettingsDialog({ lang, settings, dark, update, onClose, onToast,
               <div className="form-row"><span>{t(lang, 'language')}</span><Segmented<Settings['language']> label={t(lang, 'language')} value={settings.language} options={[['nl', 'Nederlands'], ['en', 'English']]} onChange={(v) => update({ language: v })} /></div>
               <div className="form-row"><span>{t(lang, 'theme')}</span><Segmented<Settings['theme']> label={t(lang, 'theme')} value={settings.theme} options={[['system', t(lang, 'systemWord')], ['dark', t(lang, 'darkWord')], ['light', t(lang, 'lightWord')]]} onChange={(v) => update({ theme: v })} /></div>
               <div className="form-row"><span>{t(lang, 'accentColour')}</span><AccentPicker lang={lang} value={settings.accent} dark={dark} onChange={(a) => update({ accent: a })} /></div>
+              <label className="form-row"><span>{nl ? "Automatisch kaderen bij klik op desktop/tablet" : "Auto-frame on model click on desktop/tablet"}</span><input type="checkbox" checked={clickZoom} onChange={(e) => { setClickZoomState(e.target.checked); setClickZoom(e.target.checked); }} /></label>
               {desktopApp && <div className="form-row"><span>{t(lang, 'backdrop')}</span><Segmented<Settings['backdrop']> label={t(lang, 'backdrop')} value={settings.backdrop} options={[['mica', 'Mica'], ['acrylic', 'Acrylic'], ['none', t(lang, 'off')]]} onChange={(v) => update({ backdrop: v })} /></div>}
               <div className="form-row"><span>{t(lang, 'reduceMotion')}</span><Segmented<Settings['reduceMotion']> label={t(lang, 'reduceMotion')} value={settings.reduceMotion} options={[['system', t(lang, 'systemWord')], ['on', t(lang, 'on')], ['off', t(lang, 'off')]]} onChange={(v) => update({ reduceMotion: v })} /></div>
               <div className="form-row"><span>{t(lang, 'names')}</span><Segmented<Settings['nameDisplay']> label={t(lang, 'names')} value={settings.nameDisplay === 'dutch' ? 'both' : settings.nameDisplay} options={[['latin', nl ? 'Latijn' : 'Latin'], ['both', nl ? 'Latijn + Nederlands' : 'Latin + Dutch'], ['english', nl ? 'Latijn + Engels' : 'Latin + English']]} onChange={(v) => update({ nameDisplay: v })} /></div>
@@ -69,6 +79,7 @@ export function SettingsDialog({ lang, settings, dark, update, onClose, onToast,
             <>
               <div className="form-row"><span>{t(lang, 'qualityWord')}</span><Segmented<Settings['quality']> label={t(lang, 'qualityWord')} value={settings.quality} options={[['eco', t(lang, 'qEco')], ['low', t(lang, 'qLow')], ['medium', t(lang, 'qMed')], ['high', t(lang, 'qHigh')]]} onChange={(v) => update({ quality: v })} /></div>
               <p className="muted small">{t(lang, 'qEcoHint')}</p>
+              <label className="form-row"><span>{nl ? "Automatische kwaliteit" : "Automatic quality"}</span><input type="checkbox" checked={autoQuality} onChange={(e) => { setAutoQuality(e.target.checked); setAutoQualityEnabled(e.target.checked); }} /></label>
               <label className="form-row"><span>{t(lang, 'preloadOpt')}</span><input type="checkbox" checked={settings.preloadAll} onChange={(e) => update({ preloadAll: e.target.checked })} /></label>
               <label className="form-row"><span>{t(lang, 'fpsOpt')}</span><input type="checkbox" checked={settings.showFps} onChange={(e) => update({ showFps: e.target.checked })} /></label>
               <label className="form-row"><span>{t(lang, 'parallaxOpt')}</span><input type="checkbox" checked={settings.parallax} onChange={(e) => update({ parallax: e.target.checked })} /></label>
@@ -85,6 +96,7 @@ export function SettingsDialog({ lang, settings, dark, update, onClose, onToast,
 
           {cat === 'data' && (
             <>
+              <ProfileSection lang={lang} />
               <div className="form-row"><span>{t(lang, 'cacheSizeWord')}: {cache === null ? '…' : mb(cache)}</span>
                 <button className="chip" onClick={async () => { await window.osteo.clearCache(); setCache(await window.osteo.cacheSize()); onToast(t(lang, 'clearedWord')); }}>{t(lang, 'clearCache')}</button></div>
               <div className="form-row"><span>{t(lang, 'recentSearches')} · {t(lang, 'recentWord')}</span>

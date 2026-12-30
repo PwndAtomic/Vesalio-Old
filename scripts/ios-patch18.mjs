@@ -326,7 +326,7 @@ const WHEN_IDLE = String.raw`  /** Resolves when the camera has been still for a
   /** Draws a layer once into a tiny hidden target`;
 
 const PRELOAD_LOOP = String.raw`      await this.whenIdle();
-      await this.ensureLayer(L.info.id);
+      await this.ensureLayer(L.info.id, 'background');
       if (L.state.load === 'loaded' && (navigator.hardwareConcurrency || 8) > 4) { await this.whenIdle(); this.warmUp(L); }`;
 
 const FLOOR_SHADOW = String.raw`this.floor = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.7), (() => {
@@ -365,7 +365,7 @@ const PATCHES = [
   { file: ENGINE, marker: "this.quality === 'high' && this.tools.shadows", find: "this.keyLight.castShadow = fancy && this.tools.shadows && !window.matchMedia('(pointer: coarse)').matches;", replace: "this.keyLight.castShadow = this.quality === 'high' && this.tools.shadows && !window.matchMedia('(pointer: coarse)').matches;" },
   { file: ENGINE, marker: 'Number(b.state.visible)', find: "const todo = ready.filter((l) => l.state.load !== 'loaded');", replace: "const todo = ready.filter((l) => l.state.load !== 'loaded').sort((a, b) => Number(b.state.visible) - Number(a.state.visible));" },
   { file: ENGINE, marker: 'private whenIdle(', find: '  /** Draws a layer once into a tiny hidden target', replace: WHEN_IDLE },
-  { file: ENGINE, marker: 'await this.whenIdle();\n      await this.ensureLayer', find: "      await this.ensureLayer(L.info.id);\n      if (L.state.load === 'loaded') this.warmUp(L);", replace: PRELOAD_LOOP },
+  { file: ENGINE, marker: 'await this.whenIdle();\n      await this.ensureLayer', find: "      await this.ensureLayer(L.info.id, 'background');\n      if (L.state.load === 'loaded') this.warmUp(L);", replace: PRELOAD_LOOP },
   { file: ENGINE, marker: 'this.keysDown.size === 0 && performance.now()', find: 'if (time - this.lastLayout > (performance.now() - this.lastMotion < 400 ? 170 : 300) && this.labelsDirty) {', replace: 'if (time - this.lastLayout > 300 && this.labelsDirty && this.keysDown.size === 0 && performance.now() - this.lastMotion > 200) {' },
   { file: 'src/renderer/viewer/materials.ts', marker: 'color: 0xe8dcc0', find: 'bone:      { color: 0xe2d8bf, roughness: 0.62, clearcoat: 0.05, clearcoatRoughness: 0.6, sheen: 0.0, sheenColor: 0xffffff, vary: 0.05 }', replace: 'bone:      { color: 0xe8dcc0, roughness: 0.5, clearcoat: 0.12, clearcoatRoughness: 0.45, sheen: 0.18, sheenColor: 0xfff4dc, vary: 0.06 }' },
   { file: LABELS, marker: 'faces the camera', find: "    for (const c of candidates) {\n      this.tmp.copy(c.world).project(camera);", replace: LABEL_FACING },

@@ -296,7 +296,7 @@ export class ViewerEngine {
       if (this.disposed) return;
       this.preload.label = L.info.latin;
       this.emit();
-      await this.ensureLayer(L.info.id);
+      await this.ensureLayer(L.info.id, 'background');
       if (L.state.load === 'loaded') this.warmUp(L);
       this.preload.done++;
       this.emit();
@@ -327,7 +327,7 @@ export class ViewerEngine {
     this.invalidate();
   }
 
-  ensureLayer(id: LayerId): Promise<void> {
+  ensureLayer(id: LayerId, _intent: 'foreground' | 'background' = 'foreground'): Promise<void> {
     const rt = this.layers.get(id);
     if (!rt) return Promise.resolve();
     if (rt.state.load === 'loaded' || rt.state.load === 'unavailable') return Promise.resolve();

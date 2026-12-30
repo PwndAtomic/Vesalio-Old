@@ -94,8 +94,12 @@ export function CommandPalette({ lang, index, commands, onPickHit, onClose }: Pr
           }}
           spellCheck={false}
         />
-        <div className="palette-cats" role="tablist" aria-label={nl ? 'Categorieën' : 'Categories'} style={{ display: 'flex', gap: 4, overflowX: 'auto', padding: '4px 8px' }}>
-          {cats.map(([id, label]) => <button key={id} role="tab" aria-selected={cat === id} className={'chip' + (cat === id ? ' on' : '')} style={{ flex: 'none' }} onClick={() => { setCat(id); setActive(0); }}>{label}</button>)}
+        <div className="palette-cats" onKeyDown={(e) => {
+          const i = cats.findIndex(([id]) => id === cat);
+          const next = e.key === "Home" ? 0 : e.key === "End" ? cats.length - 1 : e.key === "ArrowRight" ? (i + 1) % cats.length : e.key === "ArrowLeft" ? (i + cats.length - 1) % cats.length : -1;
+          if (next < 0) return; e.preventDefault(); setCat(cats[next]![0]); setActive(0); (e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next])?.focus();
+        }} role="tablist" aria-label={nl ? 'Categorieën' : 'Categories'} style={{ display: 'flex', gap: 4, overflowX: 'auto', padding: '4px 8px' }}>
+          {cats.map(([id, label]) => <button key={id} role="tab" tabIndex={cat === id ? 0 : -1} aria-selected={cat === id} className={'chip' + (cat === id ? ' on' : '')} style={{ flex: 'none' }} onClick={() => { setCat(id); setActive(0); }}>{label}</button>)}
         </div>
         <div className="palette-list" role="listbox">
           {rows.length === 0 && <EmptyState compact icon="search" title={t(lang, 'noResults')} text={t(lang, 'noResultsHint')} />}
