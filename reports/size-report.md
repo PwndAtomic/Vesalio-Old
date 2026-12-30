@@ -4,10 +4,10 @@
 |---|---:|---:|---:|
 | models | 81.30 MiB | 81.30 MiB | 0 B |
 | images | 1.58 MiB | 1.58 MiB | 0 B |
-| code | 1.76 MiB | 1.74 MiB | +11.5 KiB |
+| code | 1.81 MiB | 1.74 MiB | +71.8 KiB |
 | data | 9.92 MiB | 9.92 MiB | 0 B |
 | other | 904.6 KiB | 904.6 KiB | 0 B |
-| **total** (418 files) | **95.44 MiB** | 95.43 MiB | +11.5 KiB |
+| **total** (419 files) | **95.50 MiB** | 95.43 MiB | +71.8 KiB |
 
 Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
@@ -35,33 +35,33 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
 | | File | Change |
 |---|---|---:|
+| new | www-web/assets/index-D8Dtwu-O.js | +564.3 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/index-m9TToIzI.js | +546.3 KiB |
-| new | www-web/assets/index-lQMrCjRa.css | +220.8 KiB |
+| new | www-web/assets/index-DCM4lBV-.css | +229.9 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
-| new | www-web/assets/v18-DfsfJ_FH.js | +35.3 KiB |
+| new | www-web/assets/QuizPanel-C3kfBfFL.js | +62.4 KiB |
 | removed | www-web/assets/v18-D08NcGPu.js | -35.3 KiB |
-| new | www-web/assets/QuizPanel-Qrun_JUw.js | +30.6 KiB |
+| new | www-web/assets/v18-Uk07PqF-.js | +31.9 KiB |
 | removed | www-web/assets/QuizPanel-SsvvZ6L8.js | -30.6 KiB |
-| new | www-web/assets/tour3d-B5_JxFL7.js | +22.6 KiB |
+| new | www-web/assets/tour3d-Cu0gDnuz.js | +22.6 KiB |
 | removed | www-web/assets/tour3d-BGerIoc_.js | -22.6 KiB |
-| new | www-web/assets/StudyHub-BEmEnmTS.js | +17.9 KiB |
+| new | www-web/assets/StudyHub-qvpVYUYg.js | +17.9 KiB |
 | removed | www-web/assets/StudyHub-cvPmGma3.js | -17.9 KiB |
-| new | www-web/assets/Flashcards-DguPRTNF.js | +5.1 KiB |
+| removed | www-web/assets/v18-6ZozFH2R.css | -7.7 KiB |
 | removed | www-web/assets/Flashcards-DgPTcPnM.js | -5.1 KiB |
-| new | www-web/assets/structureMenu-Pe1Nk1fl.js | +5.1 KiB |
+| new | www-web/assets/structureMenu-BSLsd2eW.js | +5.1 KiB |
 | removed | www-web/assets/structureMenu-BnaT0vy8.js | -5.1 KiB |
-| new | www-web/assets/rate-DOCIqQy7.js | +4.5 KiB |
+| new | www-web/assets/undo-BhTDY7TN.js | +4.9 KiB |
+| new | www-web/assets/v18-DCwvprg9.css | +4.7 KiB |
+| new | www-web/assets/rate-sDxkxpuQ.js | +4.5 KiB |
 | removed | www-web/assets/rate-CK0LG_yz.js | -4.5 KiB |
-| new | www-web/assets/panelResize-Ckh0Coly.js | +3.9 KiB |
+| new | www-web/assets/Flashcards-D8aFAW1J.js | +4.1 KiB |
+| new | www-web/assets/panelResize-CXWHY43g.js | +3.9 KiB |
 | removed | www-web/assets/panelResize-Ceif9n3P.js | -3.9 KiB |
-| new | www-web/assets/usage-Blt77r1j.js | +3.8 KiB |
+| new | www-web/assets/usage-cCyGOR7R.js | +3.8 KiB |
 | removed | www-web/assets/usage-BLDe9JmD.js | -3.8 KiB |
-| new | www-web/pages-deploy.mjs | +3.4 KiB |
-| new | www-web/migration.js | +2.7 KiB |
-| new | www-web/assets/undo-DPXI5Mk5.js | +2.3 KiB |
 
-And 8 more.
+And 12 more.
 
 ## Identical files
 

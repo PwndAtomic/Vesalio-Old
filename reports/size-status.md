@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52724445543 on commit 4bcb6dd1c42b1a246733a24d79fd6f9b18fc8ee7, 2026-12-30T09:48:48Z, started by push.
+Run 52751801334 on commit e00a423fe29ac35ba7956d1c7f3e21642bc29715, 2026-12-30T12:40:20Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -20,8 +20,8 @@ npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and cont
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
-npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
@@ -80,23 +80,23 @@ Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standa
 ## report (last lines)
 
 ```
-| new | www-web/assets/StudyHub-BEmEnmTS.js | +17.9 KiB |
+| new | www-web/assets/StudyHub-qvpVYUYg.js | +17.9 KiB |
 | removed | www-web/assets/StudyHub-cvPmGma3.js | -17.9 KiB |
-| new | www-web/assets/Flashcards-DguPRTNF.js | +5.1 KiB |
+| removed | www-web/assets/v18-6ZozFH2R.css | -7.7 KiB |
 | removed | www-web/assets/Flashcards-DgPTcPnM.js | -5.1 KiB |
-| new | www-web/assets/structureMenu-Pe1Nk1fl.js | +5.1 KiB |
+| new | www-web/assets/structureMenu-BSLsd2eW.js | +5.1 KiB |
 | removed | www-web/assets/structureMenu-BnaT0vy8.js | -5.1 KiB |
-| new | www-web/assets/rate-DOCIqQy7.js | +4.5 KiB |
+| new | www-web/assets/undo-BhTDY7TN.js | +4.9 KiB |
+| new | www-web/assets/v18-DCwvprg9.css | +4.7 KiB |
+| new | www-web/assets/rate-sDxkxpuQ.js | +4.5 KiB |
 | removed | www-web/assets/rate-CK0LG_yz.js | -4.5 KiB |
-| new | www-web/assets/panelResize-Ckh0Coly.js | +3.9 KiB |
+| new | www-web/assets/Flashcards-D8aFAW1J.js | +4.1 KiB |
+| new | www-web/assets/panelResize-CXWHY43g.js | +3.9 KiB |
 | removed | www-web/assets/panelResize-Ceif9n3P.js | -3.9 KiB |
-| new | www-web/assets/usage-Blt77r1j.js | +3.8 KiB |
+| new | www-web/assets/usage-cCyGOR7R.js | +3.8 KiB |
 | removed | www-web/assets/usage-BLDe9JmD.js | -3.8 KiB |
-| new | www-web/pages-deploy.mjs | +3.4 KiB |
-| new | www-web/migration.js | +2.7 KiB |
-| new | www-web/assets/undo-DPXI5Mk5.js | +2.3 KiB |
 
-And 8 more.
+And 12 more.
 
 ## Identical files
 
