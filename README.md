@@ -43,3 +43,7 @@ No account, no advertising. All builds count users anonymously (coarse classes o
 ## Atlas Labs
 
 Open Atlas → Labs on mobile, tablet or desktop: spinal-root sensory and motor learning cards with anatomical context, isolated schematic elbow/knee motion, on-demand HRA female reference anatomy, an external pathology-model reference, and downloadable regional GLB snapshots from Z-Anatomy. Exported snapshots can be opened locally in the Labs viewer; this does not change the app's layer-based offline cache. Compatible WebXR devices can view a loaded reference or local file in AR; iOS/browser support varies. All resources are educational, not diagnostic. See [CREDITS.md](CREDITS.md).
+
+### Expanded visual study and dissection
+
+Atlas → Labs now includes 20 individually credited source images (radiographs, CT, MRI, real cryosections and dissections, and neuroanatomy), active-recall cards with local progress, a daily practice entry point, image zoom and radiology contrast controls, and related Z-Anatomy selections. Specimen photographs are opt-in. The regional 3D dissection preview can peel selected tissue-system groups without changing the main model. Seven schematic joint demonstrations use isolated Z-Anatomy bone meshes; associated muscles can be opened in the main viewer. The reference viewer accepts local GLB, STL and OBJ files. External reference libraries remain separate. These are educational previews, not registered medical imaging volumes or clinical simulations. No pronunciation additions. See [CREDITS.md](CREDITS.md) for per-image sources.
