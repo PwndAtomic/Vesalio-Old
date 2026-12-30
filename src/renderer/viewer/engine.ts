@@ -683,7 +683,7 @@ export class ViewerEngine {
     const box = ids.length ? new THREE.Box3() : this.bodyBox();
     for (const id of ids) {
       const entry = this.entries.get(id);
-      if (entry) box.expandByObject(entry.root);
+      if (entry) for (const mesh of entry.meshes) { if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox(); if (mesh.geometry.boundingBox) { mesh.updateWorldMatrix(true,false); box.union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld)); } }
     }
     if (box.isEmpty()) return false;
     this.framePrecise(box, snap);
@@ -882,7 +882,7 @@ export class ViewerEngine {
     const selected = e.id === this.selectionId, hovered = e.id === this.hoverId;
     let mul = 1 - this.tools.transparency;
     if (this.tools.xray && !selected && !hovered) mul *= 0.26;
-    const eff = e.fade.value * this.layerOpacity(e.layer) * mul;
+    const eff = e.fade.value * this.layerOpacity(e.layer) * mul * (this.quizMode ? 1 : (this.tools.structureOpacity?.[e.id] ?? 1));
     e.effective = eff;
     e.pickable = eff > 0.25;
     e.root.visible = eff > 0.01;
@@ -907,6 +907,23 @@ export class ViewerEngine {
     if (visible && L.state.load === 'idle') void this.ensureLayer(id);
     this.recompute();
     this.emit();
+  }
+
+  /** Per-structure transparency is independent of the containing layer. */
+  setStructureOpacity(id: string, value: number): void {
+    if (!Number.isFinite(value) || this.quizMode) return;
+    const opacity = Math.max(0.05, Math.min(1, value));
+    const overrides = { ...this.tools.structureOpacity };
+    const seen = new Set<string>();
+    const apply = (key: string): void => {
+      if (seen.has(key)) return;
+      seen.add(key);
+      const structure = this.index.structures.get(key);
+      if (!structure) return;
+      if (opacity >= 0.995) delete overrides[key]; else overrides[key] = opacity;
+      structure.members?.forEach(apply);
+    };
+    apply(id); this.setTools({structureOpacity:overrides});
   }
 
   setLayerOpacity(id: LayerId, opacity: number): void {
@@ -1305,7 +1322,7 @@ export class ViewerEngine {
       layers,
       focus: this.focus.kind === 'body' ? { kind: 'body' } : { kind: this.focus.kind, id: this.focus.id },
       camera: { pos: [p.x, p.y, p.z], target: [t.x, t.y, t.z] },
-      tools: { anatomyGroupsOff: this.tools.anatomyGroupsOff ?? [], labels: this.tools.labels, landmarks: this.tools.landmarks, ambientOcclusion: this.tools.ambientOcclusion, difficulty: this.tools.difficulty },
+      tools: { structureOpacity: {...this.tools.structureOpacity}, anatomyGroupsOff: this.tools.anatomyGroupsOff ?? [], labels: this.tools.labels, landmarks: this.tools.landmarks, ambientOcclusion: this.tools.ambientOcclusion, difficulty: this.tools.difficulty },
     };
   }
 
@@ -1321,7 +1338,7 @@ export class ViewerEngine {
       if (l.visible) toLoad.push(this.ensureLayer(L.info.id));
     }
     await Promise.all(toLoad);
-    this.tools = { ...this.tools, ...s.tools };
+    this.tools = { ...this.tools, ...s.tools, structureOpacity: s.tools.structureOpacity ?? {} };
     this.applyQuality();
     const f = s.focus;
     const valid = f.kind !== 'body' && !!f.id && (f.kind === 'structure' ? this.entries.has(f.id) : f.kind === 'region' ? this.index.regions.has(f.id) : this.index.divisions.has(f.id));
