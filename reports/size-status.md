@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52792718988 on commit ec16f74efa6649f09e52eac5d26a71c16e792c2b, 2026-12-30T16:34:23Z, started by push.
+Run 52798456558 on commit 7e2787b0948783e2d530be120d6365c8b3c33c8b, 2026-12-30T17:06:08Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -20,12 +20,12 @@ npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and cont
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
-npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 510 packages in 5s
+added 510 packages in 7s
 ```
 
 ## test (last lines)
@@ -72,7 +72,7 @@ prune: Removed types... Accessor (1007)
 | skeleton | compressed | 12.3 MB | 2.6 MB | nodes 203 -> 203 (0 wrapper nodes merged back), meshes 203 -> 203, 505,532 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | vessels | compressed | 42.3 MB | 8.8 MB | nodes 1007 -> 1007 (0 wrapper nodes merged back), meshes 1007 -> 1007, 1,735,712 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 Structure SEO: 110 matched model structures, 230 URLs
-SEO: generated 245 canonical URLs for https://pwndatomic.github.io/Vesalio/
+SEO: generated 245 canonical URLs for https://pwndatomic.github.io/Vesalio/ in sitemap.xml and sitemap-pages.xml
 Site chrome: landing.css is not in the build, pages left as they are
 Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standard file, 17 models (6 BodyParts3D, 2 source files), 81 MB of models, 4 home-screen icons, model fingerprint e12f8e8f60d5 (17 separate fingerprints).
 ```
@@ -80,32 +80,32 @@ Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standa
 ## report (last lines)
 
 ```
-| removed | www-web/assets/v18-D08NcGPu.js | -35.3 KiB |
-| new | www-web/assets/v18-BaHWlfl3.js | +31.9 KiB |
+| new | www-web/assets/tour3d-5IcIWvZY.js | +31.9 KiB |
+| new | www-web/assets/v18-Cp1x4_Po.js | +31.8 KiB |
 | removed | www-web/assets/QuizPanel-SsvvZ6L8.js | -30.6 KiB |
+| new | www-web/sitemap-pages.xml | +29.3 KiB |
+| new | www-web/sitemap.xml | +29.3 KiB |
 | new | www-web/nl/anatomie/structuren/index.html | +23.2 KiB |
 | removed | www-web/assets/tour3d-BGerIoc_.js | -22.6 KiB |
-| new | www-web/assets/tour3d-BAddoss8.js | +22.4 KiB |
-| new | www-web/sitemap.xml | +22.4 KiB |
 | new | www-web/anatomy/structures/index.html | +22.4 KiB |
-| new | www-web/seo-build.mjs | +21.7 KiB |
-| new | www-web/assets/StudyHub-Cuukr0ot.js | +18.6 KiB |
+| new | www-web/seo-build.mjs | +22.4 KiB |
+| new | www-web/assets/StudyHub-Cl9-Rblj.js | +18.6 KiB |
 | removed | www-web/assets/StudyHub-cvPmGma3.js | -17.9 KiB |
 | new | www-web/nl/anatomie/regios/lower-limb/index.html | +13.0 KiB |
 | new | www-web/anatomy/regions/lower-limb/index.html | +12.5 KiB |
 | new | www-web/nl/anatomie/regios/upper-limb/index.html | +11.9 KiB |
-| new | www-web/anatomy/regions/upper-limb/index.html | +11.5 KiB |
 
-And 271 more.
+And 273 more.
 
 ## Identical files
 
 | Copies | Each | Wasted | Files |
 |---:|---:|---:|---|
+| 2 | 29.3 KiB | 29.3 KiB | www-web/sitemap-pages.xml, www-web/sitemap.xml |
 | 2 | 6.4 KiB | 6.4 KiB | www-web/ct/LICENSE-3D-Slicer-Part-B.txt, www-web/legal/3D-Slicer-Part-B.txt |
 | 2 | 1.5 KiB | 1.5 KiB | www-web/data-course/LICENSE-Anatomy-Studio.txt, www-web/legal/Anatomy-Studio-MIT.txt |
 
-2 groups, 7.9 KiB in total.
+3 groups, 37.3 KiB in total.
 
 ## Budget
 
