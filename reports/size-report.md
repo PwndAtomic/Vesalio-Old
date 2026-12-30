@@ -4,10 +4,10 @@
 |---|---:|---:|---:|
 | models | 81.30 MiB | 81.30 MiB | 0 B |
 | images | 1.58 MiB | 1.58 MiB | 0 B |
-| code | 2.04 MiB | 1.74 MiB | +300.3 KiB |
+| code | 2.09 MiB | 1.74 MiB | +351.0 KiB |
 | data | 9.92 MiB | 9.92 MiB | +81 B |
 | other | 905.8 KiB | 904.6 KiB | +1.3 KiB |
-| **total** (439 files) | **95.73 MiB** | 95.43 MiB | +301.6 KiB |
+| **total** (440 files) | **95.78 MiB** | 95.43 MiB | +352.3 KiB |
 
 Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
@@ -37,19 +37,20 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 |---|---|---:|
 | new | www-web/assets/three-CNDomtxz.js | +719.2 KiB |
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
-| new | www-web/assets/index-Ds2QLeGl.js | +601.7 KiB |
+| new | www-web/assets/index-CteH9dxj.js | +601.7 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
 | new | www-web/assets/index-CQL8chSA.css | +235.8 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
 | new | www-web/assets/index.module-DRDPHxwi.js | +75.5 KiB |
-| new | www-web/assets/QuizPanel-yngOktox.js | +62.4 KiB |
+| new | www-web/assets/QuizPanel-CTTVbsSf.js | +62.4 KiB |
+| new | www-web/seo-structures.mjs | +50.7 KiB |
 | removed | www-web/assets/v18-D08NcGPu.js | -35.3 KiB |
-| new | www-web/assets/v18-DggdjQiW.js | +31.9 KiB |
+| new | www-web/assets/v18-BeQlbCE8.js | +31.9 KiB |
 | removed | www-web/assets/QuizPanel-SsvvZ6L8.js | -30.6 KiB |
-| new | www-web/assets/tour3d-BZzC3VyT.js | +22.6 KiB |
+| new | www-web/assets/tour3d-srm4pQLr.js | +22.6 KiB |
 | removed | www-web/assets/tour3d-BGerIoc_.js | -22.6 KiB |
 | new | www-web/seo-build.mjs | +19.9 KiB |
-| new | www-web/assets/StudyHub-BVwCuHjD.js | +17.9 KiB |
+| new | www-web/assets/StudyHub-D_PIpKeS.js | +17.9 KiB |
 | removed | www-web/assets/StudyHub-cvPmGma3.js | -17.9 KiB |
 | removed | www-web/assets/v18-6ZozFH2R.css | -7.7 KiB |
 | new | www-web/nl/anatomie/skelet/index.html | +7.1 KiB |
@@ -59,9 +60,8 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | new | www-web/learn/nervous-system/index.html | +6.6 KiB |
 | new | www-web/nl/anatomie/zenuwstelsel/index.html | +6.6 KiB |
 | new | www-web/nl/anatomie/bloedvaten/index.html | +6.6 KiB |
-| new | www-web/learn/blood-vessels/index.html | +6.5 KiB |
 
-And 35 more.
+And 36 more.
 
 ## Identical files
 
