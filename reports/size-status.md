@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52798456558 on commit 7e2787b0948783e2d530be120d6365c8b3c33c8b, 2026-12-30T17:06:08Z, started by push.
+Run 52846966492 on commit ab2854c74dd7e59fdfc47ed4f4b89edc56308237, 2026-12-30T21:50:16Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -20,8 +20,8 @@ npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and cont
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
-npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
@@ -45,20 +45,19 @@ ok   known big files (legacyMiB) may stay but not grow; other model files keep t
 ## build (last lines)
 
 ```
-[plugin:vite:reporter] [plugin vite:reporter] 
-(!) /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/installHint.ts is dynamically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/About.tsx, /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/Dialogs.tsx but also statically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/main.tsx, dynamic import will not move module into another chunk.
-
-Compressing 6 BodyParts3D models: joints, muscles, nerves, organs, skeleton, vessels
+Compressing 7 BodyParts3D models: joints, muscles, nerves, organs, skeleton, skin, vessels
 prune: Removed types... Accessor (219)
 prune: Removed types... Accessor (73)
 prune: Removed types... Accessor (1233)
 prune: Removed types... Accessor (411)
 prune: Removed types... Accessor (441)
 prune: Removed types... Accessor (147)
-prune: Removed types... Accessor (1179)
-prune: Removed types... Accessor (393)
+prune: Removed types... Accessor (1176)
+prune: Removed types... Accessor (392)
 prune: Removed types... Accessor (609)
 prune: Removed types... Accessor (203)
+prune: Removed types... Accessor (3)
+prune: Removed types... Accessor (1)
 prune: Removed types... Accessor (3021)
 prune: Removed types... Accessor (1007)
 ## Model compression
@@ -68,44 +67,45 @@ prune: Removed types... Accessor (1007)
 | joints | compressed | 4.4 MB | 1.0 MB | nodes 73 -> 73 (0 wrapper nodes merged back), meshes 73 -> 73, 144,658 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | muscles | compressed | 66.3 MB | 13.3 MB | nodes 411 -> 411 (0 wrapper nodes merged back), meshes 411 -> 411, 2,360,374 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | nerves | compressed | 12.6 MB | 2.6 MB | nodes 147 -> 147 (0 wrapper nodes merged back), meshes 147 -> 147, 513,856 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
-| organs | compressed | 36.7 MB | 7.2 MB | nodes 393 -> 393 (0 wrapper nodes merged back), meshes 393 -> 393, 1,420,898 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
+| organs | compressed | 32.0 MB | 6.5 MB | nodes 392 -> 392 (0 wrapper nodes merged back), meshes 392 -> 392, 1,217,516 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | skeleton | compressed | 12.3 MB | 2.6 MB | nodes 203 -> 203 (0 wrapper nodes merged back), meshes 203 -> 203, 505,532 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
+| skin | compressed | 4.7 MB | 0.8 MB | nodes 1 -> 1 (0 wrapper nodes merged back), meshes 1 -> 1, 203,382 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | vessels | compressed | 42.3 MB | 8.8 MB | nodes 1007 -> 1007 (0 wrapper nodes merged back), meshes 1007 -> 1007, 1,735,712 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 Structure SEO: 110 matched model structures, 230 URLs
-SEO: generated 245 canonical URLs for https://pwndatomic.github.io/Vesalio/ in sitemap.xml and sitemap-pages.xml
+SEO: generated 247 canonical URLs for https://pwndatomic.github.io/Vesalio/ in sitemap.xml and sitemap-pages.xml
 Site chrome: landing.css is not in the build, pages left as they are
-Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standard file, 17 models (6 BodyParts3D, 2 source files), 81 MB of models, 4 home-screen icons, model fingerprint e12f8e8f60d5 (17 separate fingerprints).
+Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standard file, 18 models (7 BodyParts3D, 2 source files), 81 MB of models, 4 home-screen icons, model fingerprint 5a18db1c3a81 (18 separate fingerprints).
 ```
 
 ## report (last lines)
 
 ```
-| new | www-web/assets/tour3d-5IcIWvZY.js | +31.9 KiB |
-| new | www-web/assets/v18-Cp1x4_Po.js | +31.8 KiB |
+| new | www-web/seo-structures.mjs | +50.7 KiB |
+| new | www-web/assets/AnatomyLab-DWg6cwKB.js | +44.8 KiB |
+| removed | www-web/assets/v18-D08NcGPu.js | -35.3 KiB |
 | removed | www-web/assets/QuizPanel-SsvvZ6L8.js | -30.6 KiB |
-| new | www-web/sitemap-pages.xml | +29.3 KiB |
-| new | www-web/sitemap.xml | +29.3 KiB |
+| new | www-web/assets/tour3d-CohXYBSF.js | +29.1 KiB |
+| new | www-web/assets/v18-Bqs0iXs8.js | +25.2 KiB |
+| new | www-web/seo-build.mjs | +23.6 KiB |
 | new | www-web/nl/anatomie/structuren/index.html | +23.2 KiB |
 | removed | www-web/assets/tour3d-BGerIoc_.js | -22.6 KiB |
+| new | www-web/sitemap-pages.xml | +22.5 KiB |
+| new | www-web/sitemap.xml | +22.5 KiB |
 | new | www-web/anatomy/structures/index.html | +22.4 KiB |
-| new | www-web/seo-build.mjs | +22.4 KiB |
-| new | www-web/assets/StudyHub-Cl9-Rblj.js | +18.6 KiB |
+| new | www-web/assets/StudyHub-C31QT1gi.js | +18.6 KiB |
 | removed | www-web/assets/StudyHub-cvPmGma3.js | -17.9 KiB |
-| new | www-web/nl/anatomie/regios/lower-limb/index.html | +13.0 KiB |
-| new | www-web/anatomy/regions/lower-limb/index.html | +12.5 KiB |
-| new | www-web/nl/anatomie/regios/upper-limb/index.html | +11.9 KiB |
 
-And 273 more.
+And 283 more.
 
 ## Identical files
 
 | Copies | Each | Wasted | Files |
 |---:|---:|---:|---|
-| 2 | 29.3 KiB | 29.3 KiB | www-web/sitemap-pages.xml, www-web/sitemap.xml |
+| 2 | 22.5 KiB | 22.5 KiB | www-web/sitemap-pages.xml, www-web/sitemap.xml |
 | 2 | 6.4 KiB | 6.4 KiB | www-web/ct/LICENSE-3D-Slicer-Part-B.txt, www-web/legal/3D-Slicer-Part-B.txt |
 | 2 | 1.5 KiB | 1.5 KiB | www-web/data-course/LICENSE-Anatomy-Studio.txt, www-web/legal/Anatomy-Studio-MIT.txt |
 
-3 groups, 37.3 KiB in total.
+3 groups, 30.5 KiB in total.
 
 ## Budget
 
