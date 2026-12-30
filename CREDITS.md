@@ -84,3 +84,9 @@ Generated from CREDITS.json by scripts/generate-legal.mjs. Do not edit by hand.
 
 - **Uberon contributors** — [Uberon basic release 2026-11-05](https://github.com/obophenotype/uberon/releases/tag/v2026-11-05), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The human-linked subset extracts labels, exact synonyms, FMA cross-references, is-a relationships and only native Uberon definitions. Entries are filtered and automatically matched to existing model names; no new 3D geometry is supplied. The ontology covers several species; matches are not reviewed by an anatomist. Source IDs remain in the interface.
 - **US National Institutes of Health, National Cancer Institute** — [SEER Training Modules: Anatomy & Physiology](https://training.seer.cancer.gov/anatomy/), [NCI reuse policy](https://www.cancer.gov/policies/copyright-reuse) (text copyright-free unless otherwise indicated). Original short bilingual adaptations with section-level links; no NCI images or logos reproduced. The National Cancer Institute (NCI) does not endorse this translation and no endorsement by NCI should be inferred.
+
+### Human Reference Atlas — additional reference model
+
+Kristen Browne and Heidi Schlehlein, *3D Reference Organ Set for Female*, v1.10, HuBMAP (2026), DOI 10.48539/HBM637.DWBM.744. [Reference library](https://humanatlas.io/3d-reference-library); [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original GLB is loaded only on request, separately from the main atlas. Camera fitting and lighting are display changes only.
+
+Spinal root learning cards use independent summaries of established facts referenced to [ASIA sensory points](https://asia-spinalinjury.org/wp-content/uploads/2016/02/Key_Sensory_Points.pdf) and ISNCSCI motor levels; no diagrams or worksheets are reproduced. The NIH 3D fracture entry is linked only, not copied.

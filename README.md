@@ -39,3 +39,7 @@ Models and Latin names: Z-Anatomy (CC BY-SA 4.0) on BodyParts3D. Descriptions: W
 
 ## Privacy
 No account, no advertising. All builds count users anonymously (coarse classes only, no name or address); switch it off in Settings. The apps also look for a newer version. Progress stays on your device.
+
+## Atlas Labs
+
+Open Atlas → Labs on mobile, tablet or desktop: spinal-root sensory and motor learning cards with anatomical context, isolated schematic elbow/knee motion, on-demand HRA female reference anatomy, an external pathology-model reference, and downloadable regional GLB snapshots from Z-Anatomy. Exported snapshots can be opened locally in the Labs viewer; this does not change the app's layer-based offline cache. Compatible WebXR devices can view a loaded reference or local file in AR; iOS/browser support varies. All resources are educational, not diagnostic. See [CREDITS.md](CREDITS.md).
