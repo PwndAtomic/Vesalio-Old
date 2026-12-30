@@ -12,6 +12,7 @@ import { Icon } from './States';
 import '../phone.css';
 import '../phone2.css';
 import '../phone3.css';
+import { openStructureFlash } from '../lab/flashRequest';
 import { MobileWorkbench, openMobileMove } from '../mobile/MobileWorkbench';
 
 const QUERY = '(pointer: coarse) and (max-width: 1100px)';
@@ -73,6 +74,7 @@ function Sheet({ title, full, compact, quiz, onFull, onClose, children }: SheetP
       <header
         className="sheet-head"
         onPointerDown={(e) => { start.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
+        onPointerCancel={() => { start.current = null; }}
         onPointerUp={(e) => {
           if (start.current === null) return;
           const dy = e.clientY - start.current;
@@ -82,6 +84,7 @@ function Sheet({ title, full, compact, quiz, onFull, onClose, children }: SheetP
           else if (Math.abs(dy) < 6) onFull(!full);
         }}
       >
+        <button type="button" className="sheet-expand" aria-label={full?"Collapse panel / Paneel verkleinen":"Expand panel / Paneel vergroten"} aria-expanded={full} onPointerDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();onFull(!full);}}>{full?'−':'+'}</button>
         <span className="grabber" />
         <h2>{title}</h2>
         {onClose && <button className="sheet-close" onPointerDown={(e) => e.stopPropagation()} onClick={onClose} aria-label="Sluiten"><Icon name="close" size={16} /></button>}
@@ -257,6 +260,7 @@ export function PhoneChrome(p: Props) {
             <button className="pact" onClick={() => engine.openApart(sel.id)}><Icon name="box" size={18} /><span>{nl ? 'Apart' : 'Alone'}</span></button>
             <button className="pact" onClick={() => engine.focusTarget({ kind: 'region', id: sel.region })}><Icon name="layers" size={18} /><span>{nl ? 'Groep' : 'Group'}</span></button>
             {p.vs.isolated && <button className="pact" onClick={() => engine.showAll()}><Icon name="sidebar" size={18} /><span>{nl ? 'Alles' : 'All'}</span></button>}
+            <button className="pact" onClick={() => openStructureFlash(sel.id)}><Icon name="check" size={18} /><span>{nl?'Kaarten':'Cards'}</span></button>
             <button className="pact" onClick={() => { setSheet('info'); setFull(false); }}><Icon name="info" size={18} /><span>Info</span></button>
           </div>
         </div>
@@ -270,6 +274,7 @@ export function PhoneChrome(p: Props) {
           <div className="more-list">
             <button onClick={() => { setSheet(null); p.onQuiz(); }}>{nl ? 'Quiz starten' : 'Start a quiz'}</button>
             <button onClick={() => { setSheet(null); p.onFlash(); }}>Flashcards</button>
+            <button onClick={() => { setSheet(null); window.dispatchEvent(new Event('vesalio:reference')); }}>{nl?'Anatomische begrippenbank':'Anatomy reference library'}</button>
           </div>
         </Sheet>
       )}
