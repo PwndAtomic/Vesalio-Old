@@ -47,3 +47,7 @@ Open Atlas → Labs on mobile, tablet or desktop: spinal-root sensory and motor 
 ### Expanded visual study and dissection
 
 Atlas → Labs now includes 20 individually credited source images (radiographs, CT, MRI, real cryosections and dissections, and neuroanatomy), active-recall cards with local progress, a daily practice entry point, image zoom and radiology contrast controls, and related Z-Anatomy selections. Specimen photographs are opt-in. The regional 3D dissection preview can peel selected tissue-system groups without changing the main model. Seven schematic joint demonstrations use isolated Z-Anatomy bone meshes; associated muscles can be opened in the main viewer. The reference viewer accepts local GLB, STL and OBJ files. External reference libraries remain separate. These are educational previews, not registered medical imaging volumes or clinical simulations. No pronunciation additions. See [CREDITS.md](CREDITS.md) for per-image sources.
+
+### Mobile workspace maintenance (2026-12-30)
+
+Unified search and filters, direct learning-module navigation, keyboard-aware panels, measured camera insets, safer grouped movement and improved sublayer rows. See the [source review and remaining verification](docs/AUDIT-2026-12-30.md).
