@@ -10,6 +10,7 @@
 // the site to fetch them), and the list in models/manifest.json gets that address as "base". The page then loads the models from there (src/renderer/ios/osteoShim.ts, public/sw.js, scripts/web-patch13.mjs for the content policy).
 // Without MODEL_BASE nothing changes: the models stay next to the page. The Windows app and the size report build without MODEL_BASE.
 // Static pages per structure (public/seo-structures.mjs) are made right after the guides; a failure there only gives a warning and never stops the build (SEO_STRUCTURES=0 switches them off).
+// public/seo-restyle.mjs then gives all guide and structure pages the look of the app (same warning-only rule).
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -107,6 +108,7 @@ try {
   fs.writeFileSync(OUT + '/version.json', JSON.stringify({ build: BUILD_ID, app: appVersion, at: new Date().toISOString() }));
   prepareSeo(OUT);
   try { const { prepareStructureSeo } = await import('../public/seo-structures.mjs'); prepareStructureSeo(OUT); } catch (e) { console.log('::warning title=Structure pages::' + clean(e instanceof Error ? e.message : String(e)).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')); }
+  try { const { restyleSeoPages } = await import('../public/seo-restyle.mjs'); restyleSeoPages(OUT); } catch (e) { console.log('::warning title=SEO restyle::' + clean(e instanceof Error ? e.message : String(e)).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')); }
   // Public model assets are read-only and need CORS for both site origins. Prepare static deployment metadata only for the hosted website.
   if (base) {
     const pages = spawnSync(process.execPath, [path.join(OUT, 'pages-deploy.mjs')], {stdio: 'inherit'});
