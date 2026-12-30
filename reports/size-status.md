@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52778610656 on commit 668ddb50b6306b807bd061ce6a0a306364589dcb, 2026-12-30T15:16:39Z, started by push.
+Run 52781341426 on commit 753446668302f1957b4a5e3ed010724febfba410, 2026-12-30T15:31:46Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -20,12 +20,12 @@ npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memo
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
-npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 510 packages in 8s
+added 510 packages in 5s
 ```
 
 ## test (last lines)
@@ -80,21 +80,21 @@ Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standa
 ## report (last lines)
 
 ```
-| new | www-web/assets/v18-BkK3oiB5.js | +31.9 KiB |
+| new | www-web/assets/v18-zQPAFDgl.js | +31.9 KiB |
 | removed | www-web/assets/QuizPanel-SsvvZ6L8.js | -30.6 KiB |
-| new | www-web/assets/tour3d-BhLw96wz.js | +22.6 KiB |
+| new | www-web/nl/anatomie/structuren/index.html | +23.2 KiB |
+| new | www-web/assets/tour3d-eNvkA8-q.js | +22.6 KiB |
 | removed | www-web/assets/tour3d-BGerIoc_.js | -22.6 KiB |
-| new | www-web/nl/anatomie/structuren/index.html | +22.5 KiB |
 | new | www-web/sitemap.xml | +22.4 KiB |
-| new | www-web/anatomy/structures/index.html | +21.8 KiB |
-| new | www-web/seo-build.mjs | +20.9 KiB |
-| new | www-web/assets/StudyHub-D27lioEC.js | +17.9 KiB |
+| new | www-web/anatomy/structures/index.html | +22.4 KiB |
+| new | www-web/seo-build.mjs | +21.7 KiB |
+| new | www-web/assets/StudyHub-Cw_gmtuT.js | +17.9 KiB |
 | removed | www-web/assets/StudyHub-cvPmGma3.js | -17.9 KiB |
-| new | www-web/nl/anatomie/regios/lower-limb/index.html | +12.3 KiB |
-| new | www-web/anatomy/regions/lower-limb/index.html | +11.9 KiB |
-| new | www-web/nl/anatomie/regios/upper-limb/index.html | +11.2 KiB |
-| new | www-web/anatomy/regions/upper-limb/index.html | +10.9 KiB |
-| new | www-web/nl/anatomie/regios/trunk/index.html | +9.8 KiB |
+| new | www-web/nl/anatomie/regios/lower-limb/index.html | +13.0 KiB |
+| new | www-web/anatomy/regions/lower-limb/index.html | +12.5 KiB |
+| new | www-web/nl/anatomie/regios/upper-limb/index.html | +11.9 KiB |
+| new | www-web/anatomy/regions/upper-limb/index.html | +11.5 KiB |
+| new | www-web/nl/anatomie/regios/trunk/index.html | +10.4 KiB |
 
 And 266 more.
 
