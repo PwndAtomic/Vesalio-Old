@@ -12,6 +12,7 @@ import { Icon } from './States';
 import '../phone.css';
 import '../phone2.css';
 import '../phone3.css';
+import { MobileWorkbench, openMobileMove } from '../mobile/MobileWorkbench';
 
 const QUERY = '(pointer: coarse) and (max-width: 1100px)';
 const MODEL_KEY = 'osteo.modelSet';
@@ -198,6 +199,7 @@ export function PhoneChrome(p: Props) {
             <i className={'ptop-dot ' + model} />
             <span>{modelShort}</span>
           </button>
+          <MobileWorkbench lang={lang} boot={p.boot} vs={p.vs} engine={engine} selectionId={selectionId} tools={p.tools} onOpen={()=>{setSheet(null);setFull(false);}} onQuiz={p.onQuiz} onFlash={p.onFlash} onLearn={()=>{setFull(false);setSheet('learn');}} />
           <button className="ptop-btn" onClick={p.onSearch} aria-label={nl ? 'Zoeken' : 'Search'}><Icon name="search" size={19} /></button>
         </header>
       )}
@@ -251,6 +253,7 @@ export function PhoneChrome(p: Props) {
             <button className="sheet-close" onClick={(e) => { e.stopPropagation(); engine.deselect(); }} aria-label="Sluiten"><Icon name="close" size={16} /></button>
           </div>
           <div className="peek-actions" onClick={(e) => e.stopPropagation()}>
+            <button className="pact" onClick={openMobileMove}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg><span>{nl ? 'Verplaats' : 'Move'}</span></button>
             <button className="pact" onClick={() => engine.openApart(sel.id)}><Icon name="box" size={18} /><span>{nl ? 'Apart' : 'Alone'}</span></button>
             <button className="pact" onClick={() => engine.focusTarget({ kind: 'region', id: sel.region })}><Icon name="layers" size={18} /><span>{nl ? 'Groep' : 'Group'}</span></button>
             {p.vs.isolated && <button className="pact" onClick={() => engine.showAll()}><Icon name="sidebar" size={18} /><span>{nl ? 'Alles' : 'All'}</span></button>}
