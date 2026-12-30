@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52781341426 on commit 753446668302f1957b4a5e3ed010724febfba410, 2026-12-30T15:31:46Z, started by push.
+Run 52792718988 on commit ec16f74efa6649f09e52eac5d26a71c16e792c2b, 2026-12-30T16:34:23Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -15,8 +15,8 @@ Run 52781341426 on commit 753446668302f1957b4a5e3ed010724febfba410, 2026-12-30T1
 npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
 npm warn deprecated npmlog@6.0.2: This package is no longer supported.
 npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
-npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
@@ -45,7 +45,6 @@ ok   known big files (legacyMiB) may stay but not grow; other model files keep t
 ## build (last lines)
 
 ```
-
 [plugin:vite:reporter] [plugin vite:reporter] 
 (!) /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/extras/installHint.ts is dynamically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/About.tsx, /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/Dialogs.tsx but also statically imported by /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/main.tsx, dynamic import will not move module into another chunk.
 
@@ -74,29 +73,30 @@ prune: Removed types... Accessor (1007)
 | vessels | compressed | 42.3 MB | 8.8 MB | nodes 1007 -> 1007 (0 wrapper nodes merged back), meshes 1007 -> 1007, 1,735,712 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 Structure SEO: 110 matched model structures, 230 URLs
 SEO: generated 245 canonical URLs for https://pwndatomic.github.io/Vesalio/
+Site chrome: landing.css is not in the build, pages left as they are
 Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standard file, 17 models (6 BodyParts3D, 2 source files), 81 MB of models, 4 home-screen icons, model fingerprint e12f8e8f60d5 (17 separate fingerprints).
 ```
 
 ## report (last lines)
 
 ```
-| new | www-web/assets/v18-zQPAFDgl.js | +31.9 KiB |
+| removed | www-web/assets/v18-D08NcGPu.js | -35.3 KiB |
+| new | www-web/assets/v18-BaHWlfl3.js | +31.9 KiB |
 | removed | www-web/assets/QuizPanel-SsvvZ6L8.js | -30.6 KiB |
 | new | www-web/nl/anatomie/structuren/index.html | +23.2 KiB |
-| new | www-web/assets/tour3d-eNvkA8-q.js | +22.6 KiB |
 | removed | www-web/assets/tour3d-BGerIoc_.js | -22.6 KiB |
+| new | www-web/assets/tour3d-BAddoss8.js | +22.4 KiB |
 | new | www-web/sitemap.xml | +22.4 KiB |
 | new | www-web/anatomy/structures/index.html | +22.4 KiB |
 | new | www-web/seo-build.mjs | +21.7 KiB |
-| new | www-web/assets/StudyHub-Cw_gmtuT.js | +17.9 KiB |
+| new | www-web/assets/StudyHub-Cuukr0ot.js | +18.6 KiB |
 | removed | www-web/assets/StudyHub-cvPmGma3.js | -17.9 KiB |
 | new | www-web/nl/anatomie/regios/lower-limb/index.html | +13.0 KiB |
 | new | www-web/anatomy/regions/lower-limb/index.html | +12.5 KiB |
 | new | www-web/nl/anatomie/regios/upper-limb/index.html | +11.9 KiB |
 | new | www-web/anatomy/regions/upper-limb/index.html | +11.5 KiB |
-| new | www-web/nl/anatomie/regios/trunk/index.html | +10.4 KiB |
 
-And 266 more.
+And 271 more.
 
 ## Identical files
 
