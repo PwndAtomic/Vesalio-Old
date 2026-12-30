@@ -9,6 +9,7 @@
 // MODEL_BASE (environment variable, an https address such as https://vesalio-models.pages.dev/): the models are NOT left in www-web/ but moved to www-models/ (ready to be published on that address, with a _headers file that allows
 // the site to fetch them), and the list in models/manifest.json gets that address as "base". The page then loads the models from there (src/renderer/ios/osteoShim.ts, public/sw.js, scripts/web-patch13.mjs for the content policy).
 // Without MODEL_BASE nothing changes: the models stay next to the page. The Windows app and the size report build without MODEL_BASE.
+// Static pages per structure (public/seo-structures.mjs) are made right after the guides; a failure there only gives a warning and never stops the build (SEO_STRUCTURES=0 switches them off).
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -105,6 +106,7 @@ try {
   try { appVersion = String(JSON.parse(fs.readFileSync('app.config.json', 'utf8')).version || ''); } catch { /* no version in app.config.json */ }
   fs.writeFileSync(OUT + '/version.json', JSON.stringify({ build: BUILD_ID, app: appVersion, at: new Date().toISOString() }));
   prepareSeo(OUT);
+  try { const { prepareStructureSeo } = await import('../public/seo-structures.mjs'); prepareStructureSeo(OUT); } catch (e) { console.log('::warning title=Structure pages::' + clean(e instanceof Error ? e.message : String(e)).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')); }
   // Public model assets are read-only and need CORS for both site origins. Prepare static deployment metadata only for the hosted website.
   if (base) {
     const pages = spawnSync(process.execPath, [path.join(OUT, 'pages-deploy.mjs')], {stdio: 'inherit'});
