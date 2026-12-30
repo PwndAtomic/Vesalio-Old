@@ -6,6 +6,7 @@ import type { Lang } from '../i18n';
 import type { ViewerEngine } from '../viewer/engine';
 import { tissueColor } from '../viewer/tissue';
 import { Icon } from './States';
+import { SearchIndex, buildSearchDocs } from '../search/searchIndex';
 import '../atlas.css';
 
 interface Point { key: string; latin: string; x: number; y: number }
@@ -43,13 +44,17 @@ export function Atlas({ lang, boot, engine, onClose, onShow3D }: Props) {
     return m;
   }, [boot]);
   const anyTerms = termCount.size > 0;
+  const index = useMemo(() => new SearchIndex(buildSearchDocs(boot.layers, [], boot.regions)), [boot]);
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return all.filter((s) => (system === 'all' || s.layer === system)
-      && (!(onlyTerms && anyTerms) || (termCount.get(s.id) ?? 0) > 0 || q.length > 0)
-      && (!q || s.latin.toLowerCase().includes(q) || s.dutch.toLowerCase().includes(q) || s.dutchSynonyms.some((x) => x.toLowerCase().includes(q))))
-      .sort((a, b) => (termCount.get(b.id) ?? 0) - (termCount.get(a.id) ?? 0) || (a.latin < b.latin ? -1 : 1));
-  }, [all, query, system, onlyTerms, anyTerms, termCount]);
+    const q = query.trim();
+    const filter = { layer: system === 'all' ? undefined : system, kind: 'structure' as const };
+    if (q) {
+      const byId = new Map(all.map(s => [s.id, s]));
+      return index.search(q, index.size, filter).map(h => byId.get(h.doc.structureId)).filter((s): s is Structure => !!s);
+    }
+    return all.filter(s => (system === 'all' || s.layer === system) && (!(onlyTerms && anyTerms) || (termCount.get(s.id) ?? 0) > 0))
+      .sort((a, b) => (termCount.get(b.id) ?? 0) - (termCount.get(a.id) ?? 0) || a.latin.localeCompare(b.latin));
+  }, [all, query, system, onlyTerms, anyTerms, termCount, index]);
   const systems = SYSTEMS.filter((s) => boot.layers.some((l) => l.id === s.id));
   const idx = openId ? list.findIndex((s) => s.id === openId) : -1;
   const open = openId ? all.find((s) => s.id === openId) ?? null : null;

@@ -49,6 +49,7 @@ export function App() {
   const [report, setReport] = useState<ViewerReport | null>(null);
   const [presentation, setPresentation] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [paletteQuery, setPaletteQuery] = useState('');
   const [toast, setToast] = useState<string | null>(null);
   const [panels, setPanels] = useState<Session['panels']>(() => ({ ...defaultSession().panels, infoOpen: window.innerWidth > 760 }));
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 760); // on a phone the side panels start closed
@@ -237,7 +238,7 @@ export function App() {
   }, [engine, settings, update]);
 
   // ---- search and navigation
-  const searchIndex = useMemo(() => (boot ? new SearchIndex(buildSearchDocs(boot.layers, boot.landmarks)) : null), [boot]);
+  const searchIndex = useMemo(() => (boot ? new SearchIndex(buildSearchDocs(boot.layers, boot.landmarks, boot.regions)) : null), [boot]);
   const thumbs = useMemo(() => (engine && boot && report?.webgl ? new ThumbService(engine, boot.modelSignatures) : null), [engine, boot, report]);
 
   const navigationRequest = useRef(0);
@@ -252,6 +253,7 @@ export function App() {
     }
     if (token !== navigationRequest.current) return;
     if (!engine.hasEntry(id)) { setToast(`${t(lang, 'layerUnavailableTitle')}: ${s.layer}`); return; }
+    engine.revealForSearch(id);
     if (detail) engine.focusDetail(id); else engine.focusTarget({ kind: 'structure', id });
   }, [engine, boot, lang]);
 
@@ -277,6 +279,20 @@ export function App() {
     if (query.trim()) op({ type: 'addSearch', query });
     void goToStructure(hit.doc.structureId, hit.doc.kind === 'landmark');
   }, [goToStructure, op]);
+
+  const directLinkOpened = useRef(false);
+  useEffect(() => {
+    if (!engine || !state?.ready || !searchIndex || directLinkOpened.current) return;
+    const params = new URLSearchParams(location.search);
+    const id = params.get('structure'), q = params.get('q');
+    if (!id && !q) { directLinkOpened.current = true; return; }
+    directLinkOpened.current = true;
+    setTour(false);
+    const doc = id ? searchIndex.find(id) : undefined;
+    const hit = doc ?? (q ? searchIndex.search(q, 1)[0]?.doc : undefined);
+    if (hit) void goToStructure(hit.structureId, hit.kind === 'landmark');
+    else { setPaletteQuery(q ?? ''); setDialog('palette'); }
+  }, [engine, state?.ready, searchIndex, goToStructure]);
 
   // ---- toasts
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(null), 5000); return () => window.clearTimeout(id); }, [toast]);
@@ -330,7 +346,8 @@ export function App() {
       if (e.key === 'F1') { e.preventDefault(); setDialog('shortcuts'); return; }
       if (typing || e.ctrlKey || e.metaKey || e.altKey || dialog) return;
       const k = e.key.toLowerCase();
-      if (e.key === '?') setDialog('shortcuts');
+      if (e.key === '/') { e.preventDefault(); setDialog('palette'); }
+      else if (e.key === '?') setDialog('shortcuts');
       else if (k === 'l' && engine && state) engine.setTools({ labels: !state.tools.labels });
       else if (k === 'x' && engine && state) engine.setTools({ xray: !state.tools.xray });
       else if (k === 'f' && selectionId) op({ type: 'toggleFavorite', id: selectionId });
@@ -358,7 +375,7 @@ export function App() {
       {!presentation && (
         <TopBar
           lang={lang} shortName={boot.config.shortName} fullName={boot.config.fullName}
-          search={<SearchBar ref={searchRef} lang={lang} index={searchIndex} history={progress.searchHistory} onPick={pickHit} />}
+          search={<SearchBar ref={searchRef} lang={lang} index={searchIndex} history={progress.searchHistory} onPick={pickHit} onBrowse={(query) => { setPaletteQuery(query); setDialog('palette'); }} />}
           quizActive={mode !== 'explore'} onQuiz={() => (mode === 'quiz' ? exitQuiz() : enterQuiz())}
           onTour={() => setTour(true)} onScan={runScan} onFlash={enterFlash}
           sidebarOpen={sidebarOpen} infoOpen={panels.infoOpen}
@@ -441,9 +458,9 @@ export function App() {
         )}
       </div>
 
-      {!presentation && <footer className="footer">{t(lang, 'disclaimer')}</footer>}
+      {!presentation && <footer className="footer">{t(lang, 'disclaimer')} · <a href={lang === 'nl' ? './nl/anatomie/' : './learn/'} target="_blank" rel="noopener">{lang === 'nl' ? 'Studiegids' : 'Study guide'}</a></footer>}
 
-      {dialog === 'palette' && ui && <CommandPalette lang={lang} index={searchIndex} commands={commands} onPickHit={pickHit} onClose={() => setDialog(null)} />}
+      {dialog === 'palette' && ui && <CommandPalette lang={lang} index={searchIndex} commands={commands} history={progress.searchHistory} initialQuery={paletteQuery} onPickHit={pickHit} onClose={() => { setPaletteQuery(''); setDialog(null); }} />}
       {dialog === 'settings' && <SettingsDialog lang={lang} settings={settings} dark={dark} update={update} onClose={() => setDialog(null)} onToast={setToast} onProgress={setProgress} />}
       {dialog === 'shortcuts' && <ShortcutsDialog lang={lang} onClose={() => setDialog(null)} />}
       {dialog === 'about' && <Suspense fallback={null}><About lang={lang} boot={boot} onClose={() => setDialog(null)} /></Suspense>}

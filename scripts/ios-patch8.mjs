@@ -26,8 +26,6 @@ const PATCHES = [
   // everyday names in search
   { file: 'src/renderer/search/searchIndex.ts', marker: 'aliasesFor', find: "import type { Landmark, LayerInfo } from '../../shared/types';", replace: L("import type { Landmark, LayerInfo } from '../../shared/types';", "import { aliasesFor } from './everyday';") },
   { file: 'src/renderer/search/searchIndex.ts', marker: '...aliasesFor(s)', find: 'dutch: s.dutch, synonyms: s.dutchSynonyms,', replace: 'dutch: s.dutch, synonyms: [...s.dutchSynonyms, ...aliasesFor(s)],' },
-  { file: 'src/renderer/ui/Atlas.tsx', marker: "from '../search/everyday'", find: "import { ASTerms } from './ASTerms';", replace: L("import { ASTerms } from './ASTerms';", "import { aliasesFor } from '../search/everyday';") },
-  { file: 'src/renderer/ui/Atlas.tsx', marker: '...aliasesFor(s)]', find: 's.dutchSynonyms.some((x) => x.toLowerCase().includes(q))', replace: '[...s.dutchSynonyms, ...aliasesFor(s)].some((x) => x.toLowerCase().includes(q))' },
 ];
 
 let applied = 0, skipped = 0;
