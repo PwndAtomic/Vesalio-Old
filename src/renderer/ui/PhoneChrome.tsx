@@ -333,7 +333,10 @@ export function PhoneChrome(p: Props) {
             <button onClick={p.onLanguage}>{nl ? 'Taal: Nederlands → English' : 'Language: English → Nederlands'}</button>
             <button onClick={() => { setSheet(null); p.onAbout(); }}>{nl ? 'Over en bronnen' : 'About and sources'}</button>
           </div>
-          {p.tools}
+          <details className="mobile-tool-options">
+            <summary>{nl ? '3D-instellingen' : '3D settings'}</summary>
+            {p.tools}
+          </details>
         </Sheet>
       )}
 

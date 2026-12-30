@@ -293,7 +293,7 @@ function dock(): void {
   const W = window.innerWidth;
   const c = ui.card;
   if (W < 760) {
-    c.style.cssText += ';left:12px;right:12px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 84px);max-height:44vh;padding:10px 12px';
+    c.style.cssText += ';left:12px;right:12px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom, 0px) + 84px);max-height:min(56dvh, 480px);padding:10px 12px';
     return;
   }
   // the layer panel on the left is blurred and not used, so the card goes there; in the last step the layer panel is the place to act, so the card goes to the right
@@ -387,18 +387,21 @@ function render(ok: boolean): void {
   const title = document.createElement('div');
   title.style.cssText = 'font-weight:700;font-size:15px;margin-bottom:2px';
   title.textContent = ok ? '\u2713 ' + T('Goed zo!', 'Well done!') : s.title();
-  card.append(top, title);
+  const content = document.createElement('div');
+  content.className = 'tr3-content';
+  content.append(top, title);
+  card.appendChild(content);
   if (!ok) {
     const text = document.createElement('div');
     text.style.cssText = 'opacity:.92';
     text.textContent = s.text();
-    card.appendChild(text);
+    content.appendChild(text);
     const names = s.chips ? s.chips() : [];
     if (names.length) {
       const chips = document.createElement('div');
       chips.className = 'tr3-chips';
       names.forEach((n, i) => { const c = document.createElement('span'); c.textContent = n; c.style.animationDelay = (i * 60) + 'ms'; chips.appendChild(c); });
-      card.appendChild(chips);
+      content.appendChild(chips);
     }
     const list = document.createElement('ul');
     list.className = 'tr3-opts';
@@ -408,9 +411,10 @@ function render(ok: boolean): void {
       const tx = document.createElement('span'); tx.textContent = T(o.nl, o.en);
       li.append(ic, tx); list.appendChild(li);
     }
-    card.appendChild(list);
+    content.appendChild(list);
   }
   const row = document.createElement('div');
+  row.className = 'tr3-actions';
   row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px';
   if (!ok && s.action) {
     const act = document.createElement('button');
@@ -418,6 +422,7 @@ function render(ok: boolean): void {
     act.style.cssText = 'margin-right:auto;padding:7px 12px;border-radius:12px;border:1px solid var(--accent, #59d2e0);background:rgba(89,210,224,.14);color:inherit;font:inherit';
     const run = s.action.run;
     act.addEventListener('click', () => { try { run(); } catch { /* ignore */ } });
+    act.classList.add('tr3-example');
     row.appendChild(act);
   }
   const skip = document.createElement('button');
