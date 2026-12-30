@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52762399371 on commit 10e845b8208945f256bf88a5c831fe9f5a89ab5c, 2026-12-30T13:44:21Z, started by push.
+Run 52763234552 on commit 457aa2f96f07dd469f67441a436470374c8da351, 2026-12-30T13:49:21Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -15,8 +15,8 @@ Run 52762399371 on commit 10e845b8208945f256bf88a5c831fe9f5a89ab5c, 2026-12-30T1
 npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
 npm warn deprecated npmlog@6.0.2: This package is no longer supported.
 npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
-npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
@@ -81,10 +81,10 @@ Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standa
 
 ```
 | removed | www-web/assets/QuizPanel-SsvvZ6L8.js | -30.6 KiB |
-| new | www-web/assets/tour3d--FmzzYr1.js | +22.6 KiB |
+| new | www-web/assets/tour3d-KaED8nVL.js | +22.6 KiB |
 | removed | www-web/assets/tour3d-BGerIoc_.js | -22.6 KiB |
 | new | www-web/seo-build.mjs | +19.9 KiB |
-| new | www-web/assets/StudyHub-BEtlulNY.js | +17.9 KiB |
+| new | www-web/assets/StudyHub-BjlH46OH.js | +17.9 KiB |
 | removed | www-web/assets/StudyHub-cvPmGma3.js | -17.9 KiB |
 | removed | www-web/assets/v18-6ZozFH2R.css | -7.7 KiB |
 | new | www-web/nl/anatomie/skelet/index.html | +7.1 KiB |
@@ -96,7 +96,7 @@ Browser folder ready: 17 data files, 10 BodyParts3D data files, 1 Anatomy Standa
 | new | www-web/nl/anatomie/bloedvaten/index.html | +6.6 KiB |
 | new | www-web/learn/blood-vessels/index.html | +6.5 KiB |
 
-And 33 more.
+And 34 more.
 
 ## Identical files
 
