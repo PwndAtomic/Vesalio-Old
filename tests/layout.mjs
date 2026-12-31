@@ -129,20 +129,22 @@ for (const s of SIZES) {
     await handle.waitFor({timeout:6000}).catch(()=>{});
     if (await handle.count()) {
       const before = await page.evaluate(() => document.querySelector('.sidebar')?.getBoundingClientRect().width ?? 0);
+      await handle.hover();
       const box = await handle.boundingBox();
       if (box && before) {
         await handle.hover();
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
         await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 6 });
         await page.mouse.up();
+        await page.waitForFunction(()=>localStorage.getItem('osteo.ui.panels')?.includes('sidebarW'),null,{timeout:3000}).catch(()=>{});
         const after = await page.evaluate(() => document.querySelector('.sidebar')?.getBoundingClientRect().width ?? 0);
         const saved = await page.evaluate(() => localStorage.getItem('osteo.ui.panels'));
         rec(s.name, 'panel drag changes the width', after > before + 20 ? 'pass' : 'fail', `${Math.round(before)} -> ${Math.round(after)} px`);
         rec(s.name, 'panel width is saved', saved && saved.includes('sidebarW') ? 'pass' : 'fail', String(saved));
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.waitForSelector('.web-rail'); await dismissIntro(page); await openRegions();
-        await page.waitForTimeout(2000);
+        await handle.waitFor({timeout:8000});
+        await page.waitForFunction(width=>Math.abs(document.querySelector('.sidebar').getBoundingClientRect().width-width)<3,after,{timeout:5000}).catch(()=>{});
         const again = await page.evaluate(() => document.querySelector('.sidebar')?.getBoundingClientRect().width ?? 0);
         rec(s.name, 'panel width kept after reload', Math.abs(again - after) < 3 ? 'pass' : 'fail', `${Math.round(after)} -> ${Math.round(again)} px`);
       } else rec(s.name, 'panel drag changes the width', 'fail', 'handle has no box');
