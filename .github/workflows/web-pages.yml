@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 40
     env:
       VESALIO_TOKEN: ${{ secrets.VESALIO_TOKEN }}
+      ANATAVIO_TOKEN: ${{ secrets.ANATAVIO_TOKEN }}
     steps:
       - name: Check the secret
         run: |
@@ -49,6 +50,7 @@ jobs:
         env:
           MODEL_BASE: ${{ vars.MODEL_BASE }}
           VESALIO_LANDING: '1'
+          SITE_CANONICAL: ${{ vars.ANATAVIO_CUTOVER == '1' && 'https://pwndatomic.github.io/anatavio/' || 'https://pwndatomic.github.io/Vesalio/' }}
         run: node scripts/web-prepare.mjs
       - name: Publish the models on Cloudflare Pages (only when MODEL_BASE is set)
         if: ${{ vars.MODEL_BASE != '' }}
@@ -65,8 +67,41 @@ jobs:
           ls -lh www-models/models/*/ | head -40
           npx --yes wrangler@4 pages project create "$CF_PROJECT" --production-branch main || echo 'Project exists already (or could not be created): continuing'
           npx --yes wrangler@4 pages deploy www-models --project-name "$CF_PROJECT" --branch main --commit-dirty=true
-      - name: Publish on the Vesalio site (branch gh-pages)
+      - name: Publish on the Anatavio site (branch gh-pages)
+        if: ${{ env.ANATAVIO_TOKEN != '' }}
         run: |
+          git config --global http.postBuffer 524288000
+          T="https://x-access-token:${ANATAVIO_TOKEN}@github.com/PwndAtomic/anatavio.git"
+          if git ls-remote --exit-code --heads "$T" gh-pages > /dev/null 2>&1; then
+            git clone --depth 1 --branch gh-pages "$T" anatavio-site
+          else
+            mkdir anatavio-site
+            git -C anatavio-site init -q -b gh-pages
+            git -C anatavio-site remote add origin "$T"
+          fi
+          rsync -a --delete --exclude='.git' www-web/ anatavio-site/
+          cd anatavio-site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "The site is already up to date."; else git commit -q -m "Site build ${GITHUB_SHA::7}" && git push origin HEAD:gh-pages; fi
+      - name: Switch GitHub Pages on for Anatavio (when it is not on yet)
+        if: ${{ env.ANATAVIO_TOKEN != '' }}
+        run: |
+          CODE=$(curl -sS -o pages.json -w '%{http_code}' -X POST -H "Authorization: Bearer $ANATAVIO_TOKEN" -H 'Accept: application/vnd.github+json' https://api.github.com/repos/PwndAtomic/anatavio/pages -d '{"source":{"branch":"gh-pages","path":"/"}}' || true)
+          echo "GitHub Pages request: HTTP $CODE (201 = switched on, 409 = was already on)"
+          if [ "$CODE" != "201" ] && [ "$CODE" != "409" ]; then echo "::warning title=GitHub Pages::Could not switch Pages on by itself (HTTP $CODE). In PwndAtomic/anatavio: Settings > Pages > Source: Deploy from a branch > gh-pages > / (root)."; fi
+      - name: Publish on the Vesalio site (branch gh-pages)
+        env:
+          CUTOVER: ${{ vars.ANATAVIO_CUTOVER }}
+        run: |
+          SOURCE=www-web/
+          if [ "$CUTOVER" = 1 ]; then
+            curl --fail --silent --show-error --retry 5 --retry-delay 10 https://pwndatomic.github.io/anatavio/version.json > deployed.json
+            node -e "const fs=require('fs'); const a=JSON.parse(fs.readFileSync('deployed.json')); const b=JSON.parse(fs.readFileSync('www-web/version.json')); if(a.build!==b.build) process.exit(1);"
+            node scripts/anatavio-redirect.mjs
+            SOURCE=anatavio-redirect/
+          fi
           git config --global http.postBuffer 524288000
           T="https://x-access-token:${VESALIO_TOKEN}@github.com/PwndAtomic/Vesalio.git"
           if git ls-remote --exit-code --heads "$T" gh-pages > /dev/null 2>&1; then
@@ -76,7 +111,7 @@ jobs:
             git -C site init -q -b gh-pages
             git -C site remote add origin "$T"
           fi
-          rsync -a --delete --exclude='.git' www-web/ site/
+          rsync -a --delete --exclude='.git' "$SOURCE" site/
           cd site
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -102,7 +137,7 @@ jobs:
           <script>
           (function () {
             var NEW = 'https://pwndatomic.github.io/Vesalio/';
-            var go = function () { location.replace(NEW + location.search + location.hash); };
+            var go = function () { var target = new URL(NEW); target.pathname += location.pathname.replace(/^\/Vesalio-Old\/?/i, '').replace(/^\/+/, ''); target.search = location.search; target.hash = location.hash; location.replace(target.href); };
             try {
               if (navigator.serviceWorker) {
                 navigator.serviceWorker.getRegistrations().then(function (rs) {

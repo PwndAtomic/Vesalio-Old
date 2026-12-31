@@ -4,7 +4,7 @@ Nothing here has been run yet. Tick each box on your own machine (Windows 10 22H
 
 | # | Check | How | Expected | OK |
 |---|---|---|---|---|
-| 1 | Build | Run `BUILD_INSTALLER.bat` | `release` contains `Anatavio--Setup-0.9.0.exe` and `Anatavio--Portable-0.9.0.exe`; build.log ends with BUILD SUCCESS | [ ] |
+| 1 | Build | Run `BUILD_INSTALLER.bat` | `release` contains `Anatavio-Setup-0.9.0.exe` and `Anatavio-Portable-0.9.0.exe`; build.log ends with BUILD SUCCESS | [ ] |
 | 2 | Installer text | Start the Setup exe | License page lists Z-Anatomy, BodyParts3D, Sketchfab, Inter, share-alike text; title shows the full name | [ ] |
 | 3 | Install | Finish the installer | Start menu shortcut "Anatavio"; optional desktop shortcut question | [ ] |
 | 4 | Add/Remove Programs | Settings > Apps | Entry named "Anatavio" | [ ] |
