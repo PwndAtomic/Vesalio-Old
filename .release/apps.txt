@@ -1,1 +1,1 @@
-Apps build requested again for 1.8.6 after the CREDITS.json version fix: APK, EXE (installer and portable) and IPA into the one release v1.8.6
+Apps build requested for 1.9.0: APK, EXE (installer and portable) and IPA into the one release v1.9.0
