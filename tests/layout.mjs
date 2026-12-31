@@ -55,8 +55,9 @@ for (const s of SIZES) {
   const ctx = await browser.newContext({ viewport: { width: s.w, height: s.h }, hasTouch: s.touch, isMobile: s.touch, deviceScaleFactor: 2, ...(s.phone ? { userAgent: PHONE_UA } : {}) });
   const page = await ctx.newPage();
   // Delayed release/help notices may open after the initial welcome or after reload.
-  await page.addLocatorHandler(page.locator('.ex18-back:visible').last(), async overlay => {
-    await overlay.locator('.ex18-x').click({timeout:5000});
+  await page.addLocatorHandler(page.locator('.ex18-back:visible').last(), async () => {
+    // Use the dialog's Escape handler without moving the pointer during a drag.
+    await page.keyboard.press('Escape');
   });
   await page.addLocatorHandler(page.getByRole('button',{name:/^(Skip tour|Rondleiding overslaan)$/i}), async skip=>{
     await skip.click({timeout:5000});
