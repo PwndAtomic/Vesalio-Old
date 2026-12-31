@@ -1,6 +1,6 @@
 # Size report status
 
-Run 53015236907 on commit dd84fa9ff3186e041b7f3f914b0650219b9149e2, 2026-12-31T18:16:11Z, started by push.
+Run 53018056802 on commit 7be5b695e21ba84a190aa75a8127f19a7d42ff38, 2026-12-31T18:35:51Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -18,11 +18,11 @@ npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use requir
 npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
-npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
+npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
-npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
 added 511 packages in 5s
@@ -80,6 +80,11 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 ## report (last lines)
 
 ```
+| removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
+| new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
+| removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
+| new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
+| new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
 | new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
 | new | www-web/anatomy/regions/trunk/practice/index.html | +351.8 KiB |
 | new | www-web/assets/index-DlV3Mo_n.css | +281.3 KiB |
@@ -95,16 +100,11 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 | removed | www-web/assets/react-BETx1yzt.js | -139.0 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/index.html | +77.6 KiB |
 
-And 2596 more.
+And 2598 more.
 
 ## Identical files
 
-| Copies | Each | Wasted | Files |
-|---:|---:|---:|---|
-| 2 | 6.4 KiB | 6.4 KiB | www-web/ct/LICENSE-3D-Slicer-Part-B.txt, www-web/legal/3D-Slicer-Part-B.txt |
-| 2 | 1.5 KiB | 1.5 KiB | www-web/data-course/LICENSE-Anatomy-Studio.txt, www-web/legal/Anatomy-Studio-MIT.txt |
-
-2 groups, 7.9 KiB in total.
+None found.
 
 ## Budget
 

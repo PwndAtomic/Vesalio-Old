@@ -5,7 +5,7 @@
 | models | 81.31 MiB | 81.30 MiB | +516 B |
 | images | 1.58 MiB | 1.58 MiB | +1 B |
 | code | 33.74 MiB | 1.74 MiB | +32.00 MiB |
-| data | 9.92 MiB | 9.92 MiB | +445 B |
+| data | 9.92 MiB | 9.92 MiB | +448 B |
 | other | 1.16 MiB | 904.6 KiB | +279.8 KiB |
 | **total** (2982 files) | **127.71 MiB** | 95.43 MiB | +32.27 MiB |
 
@@ -38,7 +38,7 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | new | www-web/models/bodyparts3d-set/skin.glb | +780.7 KiB |
 | smaller | www-web/models/bodyparts3d-set/organs.glb | -780.2 KiB |
 | new | www-web/assets/three-Qg-aN7Y5.js | +769.4 KiB |
-| new | www-web/assets/index-Cp9l-Cwg.js | +765.3 KiB |
+| new | www-web/assets/index-LI8tiU-X.js | +765.2 KiB |
 | new | www-web/nl/anatomie/woordenboek/index.html | +749.6 KiB |
 | new | www-web/anatomy/glossary/index.html | +745.1 KiB |
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
@@ -61,16 +61,11 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | removed | www-web/assets/react-BETx1yzt.js | -139.0 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/index.html | +77.6 KiB |
 
-And 2596 more.
+And 2598 more.
 
 ## Identical files
 
-| Copies | Each | Wasted | Files |
-|---:|---:|---:|---|
-| 2 | 6.4 KiB | 6.4 KiB | www-web/ct/LICENSE-3D-Slicer-Part-B.txt, www-web/legal/3D-Slicer-Part-B.txt |
-| 2 | 1.5 KiB | 1.5 KiB | www-web/data-course/LICENSE-Anatomy-Studio.txt, www-web/legal/Anatomy-Studio-MIT.txt |
-
-2 groups, 7.9 KiB in total.
+None found.
 
 ## Budget
 
