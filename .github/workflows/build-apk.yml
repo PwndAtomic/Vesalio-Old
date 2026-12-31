@@ -113,6 +113,7 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          node scripts/make-native-icons.mjs android
 
       - name: Adapt to the device (rotation, memory, safe areas)
         run: |

@@ -58,7 +58,7 @@ export function TopBar(p: Props) {
   return (
     <header className="titlebar">
       <div className="titlebar-inner">
-        <button className="brand" onClick={p.onAbout} title={p.fullName} aria-label={p.fullName}><Icon name="box" size={18} /><span className="app-title">{p.shortName}</span></button>
+        <button className="brand" onClick={p.onAbout} title={p.fullName} aria-label={p.fullName}><img src="./logo.svg" width={22} height={22} alt="" /><span className="app-title">{p.shortName}</span></button>
         <button className={'icon-btn' + (p.sidebarOpen ? ' on' : '')} aria-pressed={p.sidebarOpen} onClick={p.onToggleSidebar} aria-label={t(p.lang, 'tabLayers')} title="[ "><Icon name="sidebar" /></button>
         {p.quizActive ? <span className="quiz-badge">{t(p.lang, 'quizWord')}</span> : p.search}
         <span className="spacer" />

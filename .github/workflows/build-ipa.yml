@@ -75,6 +75,7 @@ jobs:
         run: |
           npx cap add ios
           npx cap sync ios
+          node scripts/make-native-icons.mjs ios
 
       - name: Settings in Info.plist (orientation, 120 Hz, encryption flag)
         run: |
