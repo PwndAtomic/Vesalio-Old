@@ -1,53 +1,77 @@
-# Size report v1.8.7
+# Size report v1.9.0
 
 | Kind | Now | Baseline | Change |
 |---|---:|---:|---:|
-| models | 220.22 MiB | 220.22 MiB | 0 B |
-| images | 1.45 MiB | 1.45 MiB | 0 B |
-| code | 179.9 KiB | 174.5 KiB | +5.4 KiB |
-| data | 16.54 MiB | 16.54 MiB | 0 B |
-| other | 457.57 MiB | 457.57 MiB | 0 B |
-| **total** (2641 files) | **695.95 MiB** | 695.94 MiB | +5.4 KiB |
+| models | 81.31 MiB | 81.30 MiB | +516 B |
+| images | 1.58 MiB | 1.58 MiB | +1 B |
+| code | 33.65 MiB | 1.74 MiB | +31.91 MiB |
+| data | 9.92 MiB | 9.92 MiB | +444 B |
+| other | 1.15 MiB | 904.6 KiB | +277.3 KiB |
+| **total** (2982 files) | **127.61 MiB** | 95.43 MiB | +32.18 MiB |
 
-Baseline: 2026-12-31T07:51:48.037Z (v1.8.7).
+Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
 ## Biggest files
 
 | File | Size |
 |---|---:|
-| models/bodyparts3d-set/muscles.glb | 66.27 MiB |
-| models/bodyparts3d-set/vessels.glb | 42.26 MiB |
-| models/bodyparts3d-set/organs.glb | 31.98 MiB |
-| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ2810.obj | 13.80 MiB |
-| models/bodyparts3d-set/nerves.glb | 12.59 MiB |
-| models/bodyparts3d-set/skeleton.glb | 12.30 MiB |
-| models/z-anatomy/vessels.glb | 12.06 MiB |
-| models/z-anatomy/skeleton.glb | 9.81 MiB |
-| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1451.obj | 8.70 MiB |
-| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1451M.obj | 8.62 MiB |
-| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1452.obj | 7.92 MiB |
-| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1452M.obj | 7.87 MiB |
-| models/z-anatomy/nerves.glb | 7.65 MiB |
-| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1454.obj | 7.36 MiB |
-| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1455.obj | 7.35 MiB |
+| www-web/models/bodyparts3d-set/muscles.glb | 13.32 MiB |
+| www-web/models/z-anatomy/vessels.glb | 12.06 MiB |
+| www-web/models/z-anatomy/skeleton.glb | 9.81 MiB |
+| www-web/models/bodyparts3d-set/vessels.glb | 8.82 MiB |
+| www-web/models/z-anatomy/nerves.glb | 7.65 MiB |
+| www-web/models/z-anatomy/muscles.glb | 6.68 MiB |
+| www-web/models/bodyparts3d-set/organs.glb | 6.48 MiB |
+| www-web/models/z-anatomy/organs.glb | 3.50 MiB |
+| www-web/models/z-anatomy/insertions.glb | 2.75 MiB |
+| www-web/models/bodyparts3d-set/nerves.glb | 2.59 MiB |
+| www-web/models/bodyparts3d-set/skeleton.glb | 2.58 MiB |
+| www-web/models/z-anatomy/joints.glb | 1.53 MiB |
+| www-web/data/muscles.json | 1022.2 KiB |
+| www-web/models/bodyparts3d-set/joints.glb | 1003.7 KiB |
+| www-web/models/z-anatomy/regions.glb | 973.5 KiB |
 
 ## Changed since the baseline
 
 | | File | Change |
 |---|---|---:|
-| bigger | public/seo-structures.mjs | +5.4 KiB |
+| new | www-web/models/bodyparts3d-set/skin.glb | +780.7 KiB |
+| smaller | www-web/models/bodyparts3d-set/organs.glb | -780.2 KiB |
+| new | www-web/assets/three-Qg-aN7Y5.js | +769.4 KiB |
+| new | www-web/assets/index-C3UuA-Aj.js | +765.3 KiB |
+| new | www-web/nl/anatomie/woordenboek/index.html | +748.3 KiB |
+| new | www-web/anatomy/glossary/index.html | +743.8 KiB |
+| removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
+| new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
+| removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
+| new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +403.5 KiB |
+| new | www-web/anatomy/regions/head-neck/practice/index.html | +389.7 KiB |
+| new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +363.8 KiB |
+| new | www-web/anatomy/regions/trunk/practice/index.html | +351.1 KiB |
+| new | www-web/assets/index-DlV3Mo_n.css | +281.3 KiB |
+| new | www-web/sitemap.xml | +277.3 KiB |
+| new | www-web/nl/anatomie/regios/lower-limb/oefenen/index.html | +244.1 KiB |
+| new | www-web/nl/anatomie/regios/upper-limb/oefenen/index.html | +241.0 KiB |
+| new | www-web/anatomy/regions/lower-limb/practice/index.html | +236.1 KiB |
+| new | www-web/nl/anatomie/structuren/index.html | +234.5 KiB |
+| new | www-web/anatomy/regions/upper-limb/practice/index.html | +233.0 KiB |
+| new | www-web/anatomy/structures/index.html | +226.8 KiB |
+| removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
+| new | www-web/assets/react-Z-BhPVP8.js | +139.1 KiB |
+| removed | www-web/assets/react-BETx1yzt.js | -139.0 KiB |
+| new | www-web/nl/anatomie/regios/head-neck/index.html | +77.2 KiB |
+
+And 2596 more.
 
 ## Identical files
 
 | Copies | Each | Wasted | Files |
 |---:|---:|---:|---|
-| 2 | 6.4 KiB | 6.4 KiB | public/ct/LICENSE-3D-Slicer-Part-B.txt, public/legal/3D-Slicer-Part-B.txt |
-| 2 | 1.5 KiB | 1.5 KiB | public/data-course/LICENSE-Anatomy-Studio.txt, public/legal/Anatomy-Studio-MIT.txt |
+| 2 | 6.4 KiB | 6.4 KiB | www-web/ct/LICENSE-3D-Slicer-Part-B.txt, www-web/legal/3D-Slicer-Part-B.txt |
+| 2 | 1.5 KiB | 1.5 KiB | www-web/data-course/LICENSE-Anatomy-Studio.txt, www-web/legal/Anatomy-Studio-MIT.txt |
 
 2 groups, 7.9 KiB in total.
 
 ## Budget
 
-- **ERROR**: models/bodyparts3d-set/muscles.glb is 66.3 MiB: a model file may be at most 16 MiB.
-- **ERROR**: models/bodyparts3d-set/organs.glb is 32.0 MiB: a model file may be at most 16 MiB.
-- **ERROR**: models/bodyparts3d-set/vessels.glb is 42.3 MiB: a model file may be at most 16 MiB.
+- **ERROR**: The payload grew by 32.2 MiB since the baseline (limit 5 MiB).
