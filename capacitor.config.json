@@ -1,7 +1,14 @@
 {
-  "appId": "nl.vesalio.perplexity",
-  "appName": "Vesalio",
+  "appId": "be.anatavio.app",
+  "appName": "Anatavio",
   "webDir": "www",
-  "ios": { "contentInset": "never", "backgroundColor": "#1a1d22", "allowsLinkPreview": false, "scrollEnabled": false },
-  "server": { "iosScheme": "capacitor" }
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#1a1d22",
+    "allowsLinkPreview": false,
+    "scrollEnabled": false
+  },
+  "server": {
+    "iosScheme": "capacitor"
+  }
 }
