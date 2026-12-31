@@ -50,7 +50,7 @@ jobs:
         env:
           MODEL_BASE: ${{ vars.MODEL_BASE }}
           VESALIO_LANDING: '1'
-          SITE_CANONICAL: ${{ vars.ANATAVIO_CUTOVER == '1' && 'https://pwndatomic.github.io/anatavio/' || 'https://pwndatomic.github.io/Vesalio/' }}
+          SITE_CANONICAL: ${{ env.ANATAVIO_TOKEN != '' && vars.ANATAVIO_CUTOVER != '0' && 'https://pwndatomic.github.io/anatavio/' || 'https://pwndatomic.github.io/Vesalio/' }}
         run: node scripts/web-prepare.mjs
       - name: Publish the models on Cloudflare Pages (only when MODEL_BASE is set)
         if: ${{ vars.MODEL_BASE != '' }}
@@ -93,12 +93,23 @@ jobs:
           if [ "$CODE" != "201" ] && [ "$CODE" != "409" ]; then echo "::warning title=GitHub Pages::Could not switch Pages on by itself (HTTP $CODE). In PwndAtomic/anatavio: Settings > Pages > Source: Deploy from a branch > gh-pages > / (root)."; fi
       - name: Publish on the Vesalio site (branch gh-pages)
         env:
-          CUTOVER: ${{ vars.ANATAVIO_CUTOVER }}
+          CUTOVER: ${{ env.ANATAVIO_TOKEN != '' && vars.ANATAVIO_CUTOVER != '0' && '1' || '0' }}
         run: |
           SOURCE=www-web/
           if [ "$CUTOVER" = 1 ]; then
-            curl --fail --silent --show-error --retry 5 --retry-delay 10 https://pwndatomic.github.io/anatavio/version.json > deployed.json
-            node -e "const fs=require('fs'); const a=JSON.parse(fs.readFileSync('deployed.json')); const b=JSON.parse(fs.readFileSync('www-web/version.json')); if(a.build!==b.build) process.exit(1);"
+            LIVE=0
+            for attempt in $(seq 1 36); do
+              if curl --fail --silent --max-time 10 -H 'Cache-Control: no-cache' "https://pwndatomic.github.io/anatavio/version.json?attempt=$attempt&build=$GITHUB_SHA" > deployed.json &&
+                node -e "const fs=require('fs'); const a=JSON.parse(fs.readFileSync('deployed.json')); const b=JSON.parse(fs.readFileSync('www-web/version.json')); if(a.build!==b.build) process.exit(1);"; then
+                LIVE=1
+                break
+              fi
+              sleep 10
+            done
+            if [ "$LIVE" != 1 ]; then
+              echo "::error::Anatavio Pages did not serve the new build. The old site was kept available."
+              exit 1
+            fi
             node scripts/anatavio-redirect.mjs
             SOURCE=anatavio-redirect/
           fi
