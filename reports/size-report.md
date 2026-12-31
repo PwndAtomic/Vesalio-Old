@@ -4,10 +4,10 @@
 |---|---:|---:|---:|
 | models | 81.31 MiB | 81.30 MiB | +516 B |
 | images | 1.58 MiB | 1.58 MiB | +1 B |
-| code | 33.65 MiB | 1.74 MiB | +31.91 MiB |
-| data | 9.92 MiB | 9.92 MiB | +444 B |
-| other | 1.15 MiB | 904.6 KiB | +277.3 KiB |
-| **total** (2982 files) | **127.61 MiB** | 95.43 MiB | +32.18 MiB |
+| code | 33.74 MiB | 1.74 MiB | +32.00 MiB |
+| data | 9.92 MiB | 9.92 MiB | +445 B |
+| other | 1.16 MiB | 904.6 KiB | +279.8 KiB |
+| **total** (2982 files) | **127.71 MiB** | 95.43 MiB | +32.27 MiB |
 
 Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
@@ -38,28 +38,28 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | new | www-web/models/bodyparts3d-set/skin.glb | +780.7 KiB |
 | smaller | www-web/models/bodyparts3d-set/organs.glb | -780.2 KiB |
 | new | www-web/assets/three-Qg-aN7Y5.js | +769.4 KiB |
-| new | www-web/assets/index-C3UuA-Aj.js | +765.3 KiB |
-| new | www-web/nl/anatomie/woordenboek/index.html | +748.3 KiB |
-| new | www-web/anatomy/glossary/index.html | +743.8 KiB |
+| new | www-web/assets/index-Cp9l-Cwg.js | +765.3 KiB |
+| new | www-web/nl/anatomie/woordenboek/index.html | +749.6 KiB |
+| new | www-web/anatomy/glossary/index.html | +745.1 KiB |
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
 | new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +403.5 KiB |
-| new | www-web/anatomy/regions/head-neck/practice/index.html | +389.7 KiB |
-| new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +363.8 KiB |
-| new | www-web/anatomy/regions/trunk/practice/index.html | +351.1 KiB |
+| new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
+| new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
+| new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
+| new | www-web/anatomy/regions/trunk/practice/index.html | +351.8 KiB |
 | new | www-web/assets/index-DlV3Mo_n.css | +281.3 KiB |
-| new | www-web/sitemap.xml | +277.3 KiB |
-| new | www-web/nl/anatomie/regios/lower-limb/oefenen/index.html | +244.1 KiB |
-| new | www-web/nl/anatomie/regios/upper-limb/oefenen/index.html | +241.0 KiB |
-| new | www-web/anatomy/regions/lower-limb/practice/index.html | +236.1 KiB |
-| new | www-web/nl/anatomie/structuren/index.html | +234.5 KiB |
-| new | www-web/anatomy/regions/upper-limb/practice/index.html | +233.0 KiB |
-| new | www-web/anatomy/structures/index.html | +226.8 KiB |
+| new | www-web/sitemap.xml | +279.8 KiB |
+| new | www-web/nl/anatomie/regios/lower-limb/oefenen/index.html | +244.6 KiB |
+| new | www-web/nl/anatomie/regios/upper-limb/oefenen/index.html | +241.5 KiB |
+| new | www-web/anatomy/regions/lower-limb/practice/index.html | +236.6 KiB |
+| new | www-web/nl/anatomie/structuren/index.html | +235.8 KiB |
+| new | www-web/anatomy/regions/upper-limb/practice/index.html | +233.5 KiB |
+| new | www-web/anatomy/structures/index.html | +228.1 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
 | new | www-web/assets/react-Z-BhPVP8.js | +139.1 KiB |
 | removed | www-web/assets/react-BETx1yzt.js | -139.0 KiB |
-| new | www-web/nl/anatomie/regios/head-neck/index.html | +77.2 KiB |
+| new | www-web/nl/anatomie/regios/head-neck/index.html | +77.6 KiB |
 
 And 2596 more.
 
@@ -74,4 +74,4 @@ And 2596 more.
 
 ## Budget
 
-- **ERROR**: The payload grew by 32.2 MiB since the baseline (limit 5 MiB).
+- **ERROR**: The payload grew by 32.3 MiB since the baseline (limit 5 MiB).
