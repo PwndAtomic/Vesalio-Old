@@ -1,13 +1,13 @@
 # Size report status
 
-Run 52926896040 on commit 933161e3f6e15d91778070e222943e366a55d461, 2026-12-31T07:54:53Z, started by push.
+Run 52930471572 on commit 70e8958f7f9580940c5b46fa7687a6ef0b72402e, 2026-12-31T08:21:34Z, started by push.
 
 | Step | Result |
 |---|---|
 | install | success |
 | test | success |
-| build | success |
-| report | success |
+| build | failure |
+| report | failure |
 
 ## install (last lines)
 
@@ -25,7 +25,7 @@ npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and cont
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 510 packages in 5s
+added 511 packages in 5s
 ```
 
 ## test (last lines)
@@ -45,69 +45,69 @@ ok   known big files (legacyMiB) may stay but not grow; other model files keep t
 ## build (last lines)
 
 ```
-Compressing 7 BodyParts3D models: joints, muscles, nerves, organs, skeleton, skin, vessels
-prune: Removed types... Accessor (219)
-prune: Removed types... Accessor (73)
-prune: Removed types... Accessor (1233)
-prune: Removed types... Accessor (411)
-prune: Removed types... Accessor (441)
-prune: Removed types... Accessor (147)
-prune: Removed types... Accessor (1176)
-prune: Removed types... Accessor (392)
-prune: Removed types... Accessor (609)
-prune: Removed types... Accessor (203)
-prune: Removed types... Accessor (3)
-prune: Removed types... Accessor (1)
-prune: Removed types... Accessor (3021)
-prune: Removed types... Accessor (1007)
-## Model compression
+    at addChunk (node:internal/streams/readable:561:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+    at Readable.push (node:internal/streams/readable:392:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+vite build failed: 
+x Build failed in 308ms
+error during build:
+[vite:esbuild] Transform failed with 1 error:
+/home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/InfoPanel.tsx:222:16: ERROR: Expected "}" but found "{"
+file: /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/InfoPanel.tsx:222:16
 
-| Layer | Result | Before | After | Check |
-|---|---|---:|---:|---|
-| joints | compressed | 4.4 MB | 1.0 MB | nodes 73 -> 73 (0 wrapper nodes merged back), meshes 73 -> 73, 144,658 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
-| muscles | compressed | 66.3 MB | 13.3 MB | nodes 411 -> 411 (0 wrapper nodes merged back), meshes 411 -> 411, 2,360,374 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
-| nerves | compressed | 12.6 MB | 2.6 MB | nodes 147 -> 147 (0 wrapper nodes merged back), meshes 147 -> 147, 513,856 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
-| organs | compressed | 32.0 MB | 6.5 MB | nodes 392 -> 392 (0 wrapper nodes merged back), meshes 392 -> 392, 1,217,516 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
-| skeleton | compressed | 12.3 MB | 2.6 MB | nodes 203 -> 203 (0 wrapper nodes merged back), meshes 203 -> 203, 505,532 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
-| skin | compressed | 4.7 MB | 0.8 MB | nodes 1 -> 1 (0 wrapper nodes merged back), meshes 1 -> 1, 203,382 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
-| vessels | compressed | 42.3 MB | 8.8 MB | nodes 1007 -> 1007 (0 wrapper nodes merged back), meshes 1007 -> 1007, 1,735,712 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
-Structure SEO: 110 matched model structures, 278 URLs
-SEO: generated 297 canonical URLs for https://pwndatomic.github.io/Vesalio/ in sitemap.xml
-Site chrome: landing.css is not in the build, pages left as they are
-Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standard file, 18 models (7 BodyParts3D, 2 source files), 81 MB of models, 4 home-screen icons, model fingerprint 5a18db1c3a81 (18 separate fingerprints).
+Expected "}" but found "{"
+220|                  </details>
+221|  
+222|                  {s.attachments && (
+   |                  ^
+223|                    <>
+224|                      <Field label={t(lang, 'origin')}>{s.attachments.origin}</Field>
+
+    at failureErrorWithLog (/home/runner/work/Vesalio-Old/Vesalio-Old/node_modules/esbuild/lib/main.js:1476:15)
+    at /home/runner/work/Vesalio-Old/Vesalio-Old/node_modules/esbuild/lib/main.js:755:50
+    at responseCallbacks.<computed> (/home/runner/work/Vesalio-Old/Vesalio-Old/node_modules/esbuild/lib/main.js:622:9)
+    at handleIncomingPacket (/home/runner/work/Vesalio-Old/Vesalio-Old/node_modules/esbuild/lib/main.js:677:12)
+    at Socket.readFromStdout (/home/runner/work/Vesalio-Old/Vesalio-Old/node_modules/esbuild/lib/main.js:600:7)
+    at Socket.emit (node:events:519:28)
+    at addChunk (node:internal/streams/readable:561:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+    at Readable.push (node:internal/streams/readable:392:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+::error title=vite build failed::%0Ax Build failed in 308ms%0Aerror during build:%0A[vite:esbuild] Transform failed with 1 error:%0A/home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/InfoPanel.tsx:222:16: ERROR: Expected "}" but found "{"%0Afile: /home/runner/work/Vesalio-Old/Vesalio-Old/src/renderer/ui/InfoPanel.tsx:222:16%0A%0AExpected "}" but found "{"%0A220|                  </details>%0A221|  %0A222|                  {s.attachments && (%0A   |                  ^%0A223|                    <>%0A224|                      <Field label={t(lang, 'origin')}>{s.attachments.origin}</Field>%0A%0A    at failureErrorWithLog (/home/runner/work/Vesalio-Old/Vesalio-Old/node_modules/esbuild/lib/main.js:1476:15)%0A    at /home/runner/work/Vesalio-Old/Vesalio-Old/node_modules/esbuild/lib/main.js:755:50%0A    at responseCallbacks.<computed> (/home/runner/work/Vesalio-Old/Vesalio-Old/node_modules/esbuild/lib/main.js:622:9)%0A    at handleIncomingPacket (/home/runner/work/Vesalio-Old/Vesalio-Old/node_modules/esbuild/lib/main.js:677:12)%0A    at Socket.readFromStdout (/home/runner/work/Vesalio-Old/Vesalio-Old/node_modules/esbuild/lib/main.js:600:7)%0A    at Socket.emit (node:events:519:28)%0A    at addChunk (node:internal/streams/readable:561:12)%0A    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)%0A    at Readable.push (node:internal/streams/readable:392:5)%0A    at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
 ```
 
 ## report (last lines)
 
 ```
-| new | www-web/assets/QuizPanel-B5afSx60.js | +62.4 KiB |
-| new | www-web/seo-structures.mjs | +58.4 KiB |
-| new | www-web/nl/anatomie/woordenboek/index.html | +37.5 KiB |
-| new | www-web/anatomy/glossary/index.html | +37.2 KiB |
-| removed | www-web/assets/v18-D08NcGPu.js | -35.3 KiB |
-| removed | www-web/assets/QuizPanel-SsvvZ6L8.js | -30.6 KiB |
-| new | www-web/seo-build.mjs | +30.2 KiB |
-| new | www-web/assets/tour3d-De8kzOA6.js | +29.1 KiB |
-| new | www-web/nl/anatomie/regios/lower-limb/oefenen/index.html | +28.5 KiB |
-| new | www-web/anatomy/regions/lower-limb/practice/index.html | +27.8 KiB |
-| new | www-web/sitemap.xml | +27.2 KiB |
-| new | www-web/assets/v18-BUBwL1d1.js | +25.2 KiB |
-| new | www-web/nl/anatomie/regios/upper-limb/oefenen/index.html | +24.6 KiB |
-| new | www-web/nl/anatomie/structuren/index.html | +23.8 KiB |
-| new | www-web/anatomy/regions/upper-limb/practice/index.html | +23.7 KiB |
+| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1451M.obj | 8.62 MiB |
+| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1452.obj | 7.92 MiB |
+| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1452M.obj | 7.87 MiB |
+| models/z-anatomy/nerves.glb | 7.65 MiB |
+| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1454.obj | 7.36 MiB |
+| models/bodyparts3D/isa_BP3D_4.0_obj_99/FJ1455.obj | 7.35 MiB |
 
-And 330 more.
+## Changed since the baseline
+
+| | File | Change |
+|---|---|---:|
+| bigger | public/seo-structures.mjs | +5.4 KiB |
 
 ## Identical files
 
 | Copies | Each | Wasted | Files |
 |---:|---:|---:|---|
-| 2 | 6.4 KiB | 6.4 KiB | www-web/ct/LICENSE-3D-Slicer-Part-B.txt, www-web/legal/3D-Slicer-Part-B.txt |
-| 2 | 1.5 KiB | 1.5 KiB | www-web/data-course/LICENSE-Anatomy-Studio.txt, www-web/legal/Anatomy-Studio-MIT.txt |
+| 2 | 6.4 KiB | 6.4 KiB | public/ct/LICENSE-3D-Slicer-Part-B.txt, public/legal/3D-Slicer-Part-B.txt |
+| 2 | 1.5 KiB | 1.5 KiB | public/data-course/LICENSE-Anatomy-Studio.txt, public/legal/Anatomy-Studio-MIT.txt |
 
 2 groups, 7.9 KiB in total.
 
 ## Budget
 
-Within the budget.
+- **ERROR**: models/bodyparts3d-set/muscles.glb is 66.3 MiB: a model file may be at most 16 MiB.
+- **ERROR**: models/bodyparts3d-set/organs.glb is 32.0 MiB: a model file may be at most 16 MiB.
+- **ERROR**: models/bodyparts3d-set/vessels.glb is 42.3 MiB: a model file may be at most 16 MiB.
+::error title=Size budget::models/bodyparts3d-set/muscles.glb is 66.3 MiB: a model file may be at most 16 MiB.
+::error title=Size budget::models/bodyparts3d-set/organs.glb is 32.0 MiB: a model file may be at most 16 MiB.
+::error title=Size budget::models/bodyparts3d-set/vessels.glb is 42.3 MiB: a model file may be at most 16 MiB.
 ```
