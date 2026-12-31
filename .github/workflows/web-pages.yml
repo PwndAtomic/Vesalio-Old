@@ -54,7 +54,7 @@ jobs:
         env:
           MODEL_BASE: ${{ vars.MODEL_BASE }}
           VESALIO_LANDING: '1'
-          SITE_CANONICAL: ${{ env.ANATAVIO_TOKEN != '' && vars.ANATAVIO_CUTOVER != '0' && 'https://pwndatomic.github.io/anatavio/' || 'https://pwndatomic.github.io/Vesalio/' }}
+          SITE_CANONICAL: https://pwndatomic.github.io/anatavio/
         run: node scripts/web-prepare.mjs
       - name: Publish the models on Cloudflare Pages (only when MODEL_BASE is set)
         if: ${{ vars.MODEL_BASE != '' }}
@@ -97,7 +97,7 @@ jobs:
           if [ "$CODE" != "201" ] && [ "$CODE" != "409" ]; then echo "::warning title=GitHub Pages::Could not switch Pages on by itself (HTTP $CODE). In PwndAtomic/anatavio: Settings > Pages > Source: Deploy from a branch > gh-pages > / (root)."; fi
       - name: Publish on the Vesalio site (branch gh-pages)
         env:
-          CUTOVER: ${{ env.ANATAVIO_TOKEN != '' && vars.ANATAVIO_CUTOVER != '0' && '1' || '0' }}
+          CUTOVER: '1'
         run: |
           SOURCE=www-web/
           if [ "$CUTOVER" = 1 ]; then
