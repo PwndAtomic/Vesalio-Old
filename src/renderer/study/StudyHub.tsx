@@ -211,7 +211,7 @@ function Practice({ cards, store, update, layers, label, T }: { cards: Card[]; s
       <p className="sh-stats"><b>{pool.length}</b> {T('kaarten', 'cards')} · <b>{due}</b> {T('te herhalen', 'due')} · <b>{fresh}</b> {T('nieuw', 'new')} · <b>{weak}</b> {T('zwak', 'weak')}</p>
       {pool.length === 0 && <p className="sh-note">{T('Er zijn geen kaarten voor deze keuze. Kies een andere laag of een ander kaarttype.', 'There are no cards for this choice. Choose another layer or card type.')}</p>}
       <p className="sh-note" role="status">{remaining?T('Nog '+remaining+' tot je dagdoel.','Only '+remaining+' left for today’s goal.'):T('Dagdoel bereikt. Extra oefenen kan altijd.','Daily goal met. Extra practice is optional.')}</p>
-      {planned>0?<button className="primary" onClick={start}>{T('Oefen','Practise')} · {planned} · ~{Math.ceil(planned/3)} min</button>: <p>{T('Geen kaarten gepland voor deze keuze.','No cards scheduled for this selection.')}</p>
+      {planned>0?<button className="primary" onClick={start}>{T('Oefen','Practise')} · {planned} · ~{Math.ceil(planned/3)} min</button>: <p>{T('Geen kaarten gepland voor deze keuze.','No cards scheduled for this selection.')}</p>}
     </div>
   );
 }
