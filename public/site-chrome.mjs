@@ -24,14 +24,14 @@ function walk(dir, out) {
 const baseOf = (html) => (html.match(/<link rel="icon" href="([^"]*?)favicon\.svg"/) || [])[1];
 
 function landing(html) {
-  if (!html.includes('data-vesalio-landing') || html.includes('site-ui.css')) return null;
+  if (!html.includes('data-anatavio-landing') || html.includes('site-ui.css')) return null;
   const base = baseOf(html) ?? (html.match(/href="([^"]*?)landing\.css"/) || [])[1];
   if (!base) return null;
   return html.replace('</head>', () => '<link rel="stylesheet" href="' + base + 'site-ui.css"><script src="' + base + 'site-ui.js" defer></script></head>');
 }
 
 function subpage(html) {
-  if (html.includes('data-vesalio-chrome')) return null;
+  if (html.includes('data-anatavio-chrome')) return null;
   const base = baseOf(html);
   const style = html.match(/<style>(@font-face[\s\S]*?)<\/style>/);
   const header = html.match(/<header>([\s\S]*?)<\/header>/);
@@ -60,7 +60,7 @@ function subpage(html) {
   return html
     .replace(/<style>@font-face[\s\S]*?<\/style>/, () => '<style>' + font + '</style>')
     .replace('</head>', () => head + '</head>')
-    .replace('<body>', () => '<body data-vesalio-chrome><a class="skip" href="#main">' + t.skip + '</a>')
+    .replace('<body>', () => '<body data-anatavio-chrome><a class="skip" href="#main">' + t.skip + '</a>')
     .replace(/<header>[\s\S]*?<\/header>/, () => headerHtml)
     .replace('<main>', () => '<main id="main" class="wrap page">')
     .replace(/<footer>[\s\S]*?<\/footer>/, () => footerHtml);

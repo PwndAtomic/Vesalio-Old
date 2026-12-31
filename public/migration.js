@@ -35,7 +35,7 @@
         if (previous!==null && !replace) { skipped++; continue; }
         undo.push([k,previous]); localStorage.setItem(k,v); copied++;
       }
-      status('Imported '+copied+' entries; kept '+skipped+' existing entries. Open Vesalio again; offline models will need downloading.');
+      status('Imported '+copied+' entries; kept '+skipped+' existing entries. Open Anatavio again; offline models will need downloading.');
     } catch (e) {
       let rollbackFailed=false;
       for (const [k,v] of undo.reverse()) { try { if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v); } catch { rollbackFailed=true; } }

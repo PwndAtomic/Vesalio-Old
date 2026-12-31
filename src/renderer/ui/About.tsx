@@ -114,9 +114,9 @@ export default function About({ lang, boot, onClose }: { lang: Lang; boot: Boots
         {tab === 'about' && <p><a href={lang === 'nl' ? './nl/anatomie/' : './learn/'} target="_blank" rel="noopener">{nl ? 'Gratis online anatomiegids' : 'Free online anatomy study guide'}</a></p>}
         {tab === 'about' && (
           <div className="about-body">
-            <p className="about-lead">{nl ? 'Anatavio is een gratis 3D-atlas van de menselijke anatomie om mee te studeren: skelet, spieren, zenuwen, vaten en organen, met quiz en flashcards. Genoemd naar Andreas Vesalius, grondlegger van de moderne anatomie.' : 'Anatavio is a free 3D atlas of human anatomy for studying: skeleton, muscles, nerves, vessels and organs, with quizzes and flashcards. Named after Andreas Vesalius, the founder of modern anatomy.'}</p>
+            <p className="about-lead">{nl ? 'Anatavio is een gratis 3D-atlas van de menselijke anatomie om mee te studeren: skelet, spieren, zenuwen, vaten en organen, met quiz en flashcards. ' : 'Anatavio is a free 3D atlas of human anatomy for studying: skeleton, muscles, nerves, vessels and organs, with quizzes and flashcards. '}</p>
             <dl className="about-rows">
-              <div><dt>{nl ? 'Gemaakt door' : 'Made by'}</dt><dd>{link('https://github.com/PwndAtomic/Vesalio-Old', 'PwndAtomic')} {'\u00b7'} {nl ? 'Met \u2665 in ' : 'With \u2665 in '}{link('https://en.wikipedia.org/wiki/Poonch_Jagir', 'Poonch')}<br />{nl ? 'Met behulp van AI.' : 'With the help of AI.'}</dd></div>
+              <div><dt>{nl ? 'Gemaakt door' : 'Made by'}</dt><dd>{link('https://github.com/PwndAtomic/anatavio', 'PwndAtomic')} {'\u00b7'} {nl ? 'Met \u2665 in ' : 'With \u2665 in '}{link('https://en.wikipedia.org/wiki/Poonch_Jagir', 'Poonch')}<br />{nl ? 'Met behulp van AI.' : 'With the help of AI.'}</dd></div>
               <div><dt>{nl ? 'Doel' : 'Purpose'}</dt><dd>{nl ? 'Alleen om te leren, niet voor diagnose of behandeling.' : 'For learning only, not for diagnosis or treatment.'}</dd></div>
               <div><dt>Privacy</dt><dd>{nl
                 ? 'Geen account, geen reclame. Alleen anonieme tellers. Uitzetten kan bij Instellingen. Je voortgang blijft op je toestel.'

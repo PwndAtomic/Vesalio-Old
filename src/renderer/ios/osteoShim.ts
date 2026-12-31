@@ -213,7 +213,7 @@ export function installWebShim(): void {
     async saveScreenshot(dataUrl) {
       let blob: Blob;
       try { blob = dataUrlToBlob(dataUrl); } catch { return null; }
-      const name = 'Vesalio-' + stamp() + '.png';
+      const name = 'Anatavio-' + stamp() + '.png';
       // touch devices: the share sheet (Save to Photos, send); computers: a normal download
       if (coarse()) {
         try {
@@ -233,7 +233,7 @@ export function installWebShim(): void {
     saveSession: (session: Session) => { write(KEY.session, session); },
     async exportProgress() {
       const text = JSON.stringify(makeExport('OsteoAtlas', sanitizeProgress(read<unknown>(KEY.progress, null)) ?? defaultProgress()), null, 1);
-      const name = 'Vesalio-voortgang-' + stamp() + '.json';
+      const name = 'Anatavio-voortgang-' + stamp() + '.json';
       try { download(new Blob([text], { type: 'application/json' }), name); return name; } catch { /* no download: clipboard */ }
       try { await navigator.clipboard.writeText(text); return 'klembord / clipboard'; } catch { return null; }
     },

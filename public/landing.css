@@ -1,4 +1,4 @@
-/* Vesalio's web entrance uses the same neutral palette, Inter type and 6/8/10/12px
+/* Anatavio's web entrance uses the same neutral palette, Inter type and 6/8/10/12px
    surface radii as renderer/theme/theme.ts and refine.css. */
 :root{color-scheme:light;--scene:#f0f1f3;--bg:#fafafb;--fill:#f2f3f5;--paper:#fff;--ink:#171918;--muted:#5c625f;--line:rgba(17,20,18,.12);--accent:#0a5f67;--on-accent:#fff;--good:#17683a;--bad:#a8231b;--radius-sm:6px;--radius:8px;--radius-lg:10px;--radius-xl:12px;--gap:12px;--ease:cubic-bezier(.2,.8,.2,1);font:16px/1.5 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;scroll-behavior:smooth}
 :root[data-theme=dark]{color-scheme:dark;--scene:#191b1e;--bg:#22252a;--fill:#2a2e34;--paper:#22252a;--ink:#f3f4f2;--muted:#a3aaa6;--line:rgba(240,244,242,.12);--accent:#5fd6dd;--on-accent:#101a1b;--good:#86e3a3;--bad:#ff9e94}

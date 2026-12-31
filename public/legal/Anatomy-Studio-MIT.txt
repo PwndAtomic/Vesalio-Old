@@ -1,9 +1,9 @@
 Anatomy Studio - original copyright and MIT permission notice
 ==============================================================
 
-The course data (labs, questions and texts), the CT slices and the ear model in Vesalio were imported from Anatomy Studio
+The course data (labs, questions and texts), the CT slices and the ear model in Anatavio were imported from Anatomy Studio
 (https://github.com/anaba5is/anatomy-studio). Its copyright and permission notice, as in the LICENSE file of that project, follows.
-The Dutch course text in Vesalio is a translation and rewrite made for this app.
+The Dutch course text in Anatavio is a translation and rewrite made for this app.
 
 MIT License
 

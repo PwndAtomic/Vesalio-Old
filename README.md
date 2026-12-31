@@ -2,7 +2,7 @@
 
 Free 3D human anatomy atlas for study: skeleton, joints, ligaments, muscles, vessels, nerves and organs, with Latin and Dutch names, quiz, flashcards, atlas and course. Dutch by default, English optional. **Education only, not for diagnosis.**
 
-Named after Andreas Vesalius, founder of modern anatomy. See current release for the version.
+See current release for the version.
 
 ## Use it
 - **Website:** https://pwndatomic.github.io/anatavio/ (landing page; [open the atlas](https://pwndatomic.github.io/anatavio/app/), [downloads](https://pwndatomic.github.io/anatavio/#downloads)).

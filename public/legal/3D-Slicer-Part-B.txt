@@ -1,7 +1,7 @@
 3D Slicer License v1.0 - Part B (Downloading Agreement)
 =======================================================
 
-This text travels with the chest CT slices in Vesalio (public/ct/thorax-axial.json and the soft-*.webp and lung-*.webp files).
+This text travels with the chest CT slices in Anatavio (public/ct/thorax-axial.json and the soft-*.webp and lung-*.webp files).
 Identification: those images are windowed WebP slices (320x256 grayscale; soft tissue WL 40, WW 400; lung WL -600, WW 1500) prepared by Anatomy Studio
 (https://github.com/anaba5is/anatomy-studio) from the 3D Slicer SampleData "CTChest" dataset (CT-chest.nrrd). They are modified versions of that data
 and not the original data. Source archive:

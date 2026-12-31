@@ -281,7 +281,7 @@ function showNotice(): void {
   box.className = 'osp-note';
   box.setAttribute('role', 'status');
   const msg = document.createElement('span');
-  msg.textContent = T('Vesalio deelt anonieme gebruiksstatistieken om de app te verbeteren. Je kunt dit altijd uitzetten in Instellingen, Gegevens.', 'Vesalio shares anonymous usage statistics to improve the app. You can turn this off at any time in Settings, Data.');
+  msg.textContent = T('Anatavio deelt anonieme gebruiksstatistieken om de app te verbeteren. Je kunt dit altijd uitzetten in Instellingen, Gegevens.', 'Anatavio shares anonymous usage statistics to improve the app. You can turn this off at any time in Settings, Data.');
   const no = document.createElement('button');
   no.type = 'button';
   no.textContent = T('Niet delen', 'Do not share');

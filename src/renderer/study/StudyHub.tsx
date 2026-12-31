@@ -254,7 +254,7 @@ function Overview({ cards, store, update, label, T, onBackup }: { cards: Card[];
       <button className="chip" onClick={()=>{
         const report=document.createElement('section');report.id='vesalio-study-print';
         const line=(tag:string,v:string)=>{const el=document.createElement(tag);el.textContent=v;report.append(el);};
-        line('h1','Vesalio · '+T('Studievoortgang','Study progress'));
+        line('h1','Anatavio · '+T('Studievoortgang','Study progress'));
         line('p',dayKey(day)+' · '+doneToday+'/'+store.goal+' · '+streak+' '+T('dagen','days'));
         line('h2',T('Per laag','By layer'));
         for(const [id,row] of per)line('p',label(id)+' · '+row.ok+' / '+row.seen);
@@ -271,7 +271,7 @@ function Overview({ cards, store, update, label, T, onBackup }: { cards: Card[];
       {typeof navigator.share==='function'&&<button className="chip" onClick={async()=>{
         const file=new File([JSON.stringify({app:'Vesalio-study',v:1,store})],'Vesalio-study.json',{type:'application/json'});
         try{
-          if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:'Vesalio'});
+          if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:'Anatavio'});
           else onBackup(false);
         }catch(e){if((e as Error).name!=='AbortError')onBackup(false);}
       }}>{T('Deel back-up inclusief notities','Share backup including notes')}</button>}
@@ -439,7 +439,7 @@ function StudyHub({ onClose }: { onClose: () => void }) {
   const backup = async (restore: boolean): Promise<void> => {
     if (!restore) { 
       setMsg('');
-      download(JSON.stringify({ app: 'Vesalio-study', v: 1, store }, null, 1), 'Vesalio-studie-' + dayKey(today()) + '.json');
+      download(JSON.stringify({ app: 'Vesalio-study', v: 1, store }, null, 1), 'Anatavio-studie-' + dayKey(today()) + '.json');
       setMsg(T('Back-up opgeslagen.', 'Backup saved.'));
       return;
     }

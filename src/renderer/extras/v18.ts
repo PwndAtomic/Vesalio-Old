@@ -30,7 +30,7 @@ function showWhatsNew(onDone?: () => void): void {
   track('whatsnew');
   modal(T('Wat is nieuw', 'What\u2019s new'), (body, foot, close) => {
     for (const r of CHANGELOG) {
-      const h = el('h3', '', 'Vesalio ' + r.v); h.appendChild(el('small', '', r.date)); body.appendChild(h);
+      const h = el('h3', '', 'Anatavio ' + r.v); h.appendChild(el('small', '', r.date)); body.appendChild(h);
       const ul = el('ul'); for (const line of isNl() ? r.nl : r.en) ul.appendChild(el('li', '', line)); body.appendChild(ul);
     }
     foot.appendChild(el('span', '', T('Je draait versie ', 'You are running version ') + VERSION));
@@ -95,7 +95,7 @@ async function shareViewpoint(): Promise<void> {
     const link = base + '#' + token;
     track('share_view');
     const touch = !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    if (touch && (navigator as any).share) { try { await (navigator as any).share({ title: 'Vesalio', url: link }); return; } catch { /* cancelled: copy */ } }
+    if (touch && (navigator as any).share) { try { await (navigator as any).share({ title: 'Anatavio', url: link }); return; } catch { /* cancelled: copy */ } }
     try { await navigator.clipboard.writeText(link); toast(T('Link naar dit gezichtspunt gekopieerd.', 'Link to this viewpoint copied.')); }
     catch { window.prompt(T('Kopieer deze link', 'Copy this link'), link); }
   } catch { toast(T('Delen is nu niet gelukt.', 'Sharing did not work now.')); }
@@ -424,7 +424,7 @@ function injectMenu(): void {
   const menu = document.querySelector('.ex-menu');
   if (!menu || menu.querySelector('.ex18-menu')) return;
   const box = el('div', 'ex18-menu');
-  box.appendChild(el('h5', '', T('Mijn Vesalio', 'My Vesalio')));
+  box.appendChild(el('h5', '', T('Mijn Anatavio', 'My Anatavio')));
   const add = (label: string, hint: string, fn: () => void): void => {
     const b = el('button', 'chip'); b.type = 'button'; b.setAttribute('role', 'menuitem');
     b.append(document.createTextNode(label)); b.appendChild(el('small', '', hint));

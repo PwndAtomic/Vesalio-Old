@@ -1,16 +1,7 @@
 // Download metadata comes from the official public release repository at publish time.
-// A known published release is retained if GitHub's API is unavailable.
-const REPO='https://github.com/PwndAtomic/Vesalio';
+const REPO='https://github.com/PwndAtomic/anatavio';
 const API='https://api.github.com/repos/PwndAtomic/anatavio/releases?per_page=20';
-const KINDS=['setup','portable','apk','ipa'];
-const tag='v1.8.6';
-const fallback=(name,size)=>({name,size,tag,url:REPO+'/releases/download/'+tag+'/'+name,release:REPO+'/releases/tag/'+tag});
-export const VERIFIED_DOWNLOADS={
- setup:fallback('Vesalio-Setup-1.8.6.exe',131830035),
- portable:fallback('Vesalio-Portable-1.8.6.exe',131491385),
- apk:fallback('Vesalio-1.8.6.apk',146101038),
- ipa:fallback('Vesalio-1.8.6.ipa',138628819)
-};
+export const VERIFIED_DOWNLOADS={};
 function kind(name){
  if(/\.exe$/i.test(name)&&/portable/i.test(name))return 'portable';
  if(/\.exe$/i.test(name)&&/setup|installer/i.test(name))return 'setup';
@@ -55,7 +46,7 @@ const formatSize=(n,lang)=>new Intl.NumberFormat(lang,{maximumFractionDigits:0})
 export function renderDownloads(lang,app,downloads=VERIFIED_DOWNLOADS){
  const nl=lang==='nl',T=(a,b)=>nl?a:b;
  const asset=(key,label,style='secondary')=>{
-  const d=downloads[key];if(!d)return '';
+  const d=downloads[key];if(!d)return '<p class="download-note">'+T('Nog geen bestand beschikbaar.','Download not available yet.')+'</p>';
   return '<a data-asset="'+key+'" class="download-asset '+style+'" href="'+esc(d.url)+'"><span>'+icons.down+'<strong>'+esc(label)+'</strong><small>'+esc(d.tag)+' · '+esc(formatSize(d.size,lang))+'</small></span><span aria-hidden="true">↓</span></a><a class="release-note" href="'+esc(d.release)+'">'+T('Release-informatie','Release details')+'</a>';
  };
  const card=(platform,name,caption,body,note)=>'<article class="download-card" data-platform="'+platform+'"><div class="download-card-head"><span class="download-icon">'+icons[platform]+'</span><div><h3>'+esc(name)+'</h3><p>'+esc(caption)+'</p></div></div><p class="device-recommendation" hidden>'+T('Aanbevolen voor jouw toestel','Recommended for your device')+'</p><div class="download-card-actions">'+body+'</div><p class="download-note">'+esc(note)+'</p></article>';
