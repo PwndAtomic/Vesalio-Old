@@ -14,7 +14,7 @@ import './rate.css';
 
 const KEY = 'osteo.rate';
 const K_SHARED = 'osteo.share.done';
-const SITE = 'https://pwndatomic.github.io/Vesalio/';
+const SITE = 'https://pwndatomic.github.io/anatavio/';
 const DELAY_MS = 60000;
 const SHARE_DELAY_MS = 20000;
 const SHARE_AUTO_MS = 15000;

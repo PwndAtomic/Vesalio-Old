@@ -5,7 +5,7 @@ Free 3D human anatomy atlas for study: skeleton, joints, ligaments, muscles, ves
 Named after Andreas Vesalius, founder of modern anatomy. See current release for the version.
 
 ## Use it
-- **Website:** https://pwndatomic.github.io/Vesalio/ (landing page; [open the atlas](https://pwndatomic.github.io/Vesalio/app/), [downloads](https://pwndatomic.github.io/Vesalio/#downloads)).
+- **Website:** https://pwndatomic.github.io/anatavio/ (landing page; [open the atlas](https://pwndatomic.github.io/anatavio/app/), [downloads](https://pwndatomic.github.io/anatavio/#downloads)).
 - **Windows, iPhone, Android:** run the workflow "Release" (Actions tab) for all three, or "Release Windows" for the EXE only. They are attached to a GitHub Release.
 - **Controls:** all buttons and keys are listed in the app under About > Controls.
 - **Extra (the + button, or Ctrl+Shift+E):** share link, ruler, drawing with PNG, peeling the layers, saved views with a slideshow, turntable, clean view, brightness.

@@ -4,7 +4,7 @@ import { renderDownloads, VERIFIED_DOWNLOADS } from './landing-downloads.mjs';
 
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const json = v => JSON.stringify(v).replace(/</g,'\\u003c');
-const BASE = 'https://pwndatomic.github.io/Vesalio/';
+const BASE = 'https://pwndatomic.github.io/anatavio/';
 const content = {
  en: {
   nav:['Explore anatomy','Study tools','How it works'], open:'Open 3D atlas', lang:'Nederlands',

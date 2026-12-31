@@ -1,7 +1,7 @@
 // Download metadata comes from the official public release repository at publish time.
 // A known published release is retained if GitHub's API is unavailable.
 const REPO='https://github.com/PwndAtomic/Vesalio';
-const API='https://api.github.com/repos/PwndAtomic/Vesalio/releases?per_page=20';
+const API='https://api.github.com/repos/PwndAtomic/anatavio/releases?per_page=20';
 const KINDS=['setup','portable','apk','ipa'];
 const tag='v1.8.6';
 const fallback=(name,size)=>({name,size,tag,url:REPO+'/releases/download/'+tag+'/'+name,release:REPO+'/releases/tag/'+tag});
@@ -19,7 +19,7 @@ function kind(name){
  return null;
 }
 function officialUrl(value, path){
- try {const u=new URL(value);return u.protocol==='https:'&&u.hostname==='github.com'&&u.pathname.startsWith('/PwndAtomic/Vesalio/releases/'+path+'/')&&!u.username&&!u.password?u.href:null;}catch{return null;}
+ try {const u=new URL(value);return u.protocol==='https:'&&u.hostname==='github.com'&&u.pathname.toLowerCase().startsWith('/pwndatomic/anatavio/releases/'+path+'/')&&!u.username&&!u.password?u.href:null;}catch{return null;}
 }
 export async function getLatestDownloads(){
  try{

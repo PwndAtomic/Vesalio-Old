@@ -12,7 +12,7 @@ import { enqueueNotice, quietForUpdate } from './extras/noticeQueue';
 declare const __OSTEO_BUILD__: string | undefined;
 declare const __OSTEO_APP__: string | undefined;
 
-const SITE = 'https://pwndatomic.github.io/Vesalio/';
+const SITE = 'https://pwndatomic.github.io/anatavio/';
 const RELEASES = 'https://github.com/PwndAtomic/Vesalio/releases/latest';
 const API = 'https://api.github.com/repos/PwndAtomic/Vesalio/releases/tags/';
 const K_DISMISSED = 'osteo.update.dismissed';

@@ -1,4 +1,4 @@
-// Makes the CLEAN source tree for the public repository PwndAtomic/Vesalio, in the folder export/.
+// Makes the CLEAN source tree for the public repository PwndAtomic/anatavio, in the folder export/.
 // Vesalio-Old is the workshop: its source is changed at build time by a long series of patch scripts (see vite.web.config.ts). This script runs exactly those patches (the same list, in the same order,
 // plus the phone patch and the global patches) and then copies the RESULT: ordinary, final source files, without patch scripts, workflows or build notes.
 // The exported tree builds on its own: `npm install`, then `npm run build` (website, in www-web/) or `npm run dist` (Windows app).

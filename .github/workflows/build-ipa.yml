@@ -2,9 +2,9 @@ name: Build iPhone IPA
 
 # Runs by hand (a TEST by default: the IPA is only kept as an artifact of the run), or together with the other apps through "Build the apps" (change .release/apps.txt: that is a RELEASE).
 # From "Build the apps" it is called with shared=true: the web folder was built once there (artifact www-mobile) and is only downloaded here. Run by hand it builds the web folder itself.
-# Result of a release: Vesalio-<version>.ipa (unsigned) in THE release of this version in PwndAtomic/Vesalio (tag v<version>), together with the APK and the Windows files of the same version.
+# Result of a release: Anatavio-<version>.ipa (unsigned) in THE release of this version in PwndAtomic/anatavio (tag v<version>), together with the APK and the Windows files of the same version.
 # Test builds and release builds have their own concurrency group, so a test never cancels a release.
-# Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases) when it publishes.
+# Needs the secret ANATAVIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases) when it publishes.
 on:
   workflow_dispatch:
     inputs:
@@ -32,13 +32,13 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     env:
-      GH_TOKEN: ${{ secrets.VESALIO_TOKEN }}
+      GH_TOKEN: ${{ secrets.ANATAVIO_TOKEN }}
     steps:
       - name: Check the secret
         if: ${{ inputs.publish }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error title=Secret missing::Add the secret VESALIO_TOKEN (fine-grained token for PwndAtomic/Vesalio with Contents read and write) under Settings > Secrets and variables > Actions, then run this workflow again."
+            echo "::error title=Secret missing::Add the secret ANATAVIO_TOKEN (fine-grained token for PwndAtomic/anatavio with Contents read and write) under Settings > Secrets and variables > Actions, then run this workflow again."
             exit 1
           fi
 
@@ -110,13 +110,13 @@ jobs:
           mkdir -p out/Payload
           cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
           cd out
-          zip -qry Vesalio.ipa Payload
-          ls -lh Vesalio.ipa
+          zip -qry Anatavio.ipa Payload
+          ls -lh Anatavio.ipa
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Vesalio-ipa
-          path: out/Vesalio.ipa
+          name: Anatavio-ipa
+          path: out/Anatavio.ipa
           if-no-files-found: error
 
       - name: Put in the release of this version (v<version>)
@@ -124,7 +124,7 @@ jobs:
         run: |
           VER=$(node -p "require('./app.config.json').version")
           TAG="v$VER"
-          gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null 2>&1 || gh release create "$TAG" --repo PwndAtomic/Vesalio --title "Vesalio $VER" --notes "Vesalio $VER, free 3D human anatomy atlas for study (education only). Windows: Setup and Portable. Android: the .apk. iPhone: the .ipa (unsigned, see the README). Website: https://pwndatomic.github.io/Vesalio/" || gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null
-          cp out/Vesalio.ipa "out/Vesalio-$VER.ipa"
-          gh release upload "$TAG" "out/Vesalio-$VER.ipa" --repo PwndAtomic/Vesalio --clobber
-          echo "Added Vesalio-$VER.ipa to https://github.com/PwndAtomic/Vesalio/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+          gh release view "$TAG" --repo PwndAtomic/anatavio > /dev/null 2>&1 || gh release create "$TAG" --repo PwndAtomic/anatavio --title "Anatavio $VER" --notes "Anatavio $VER, free 3D human anatomy atlas for study (education only). Windows: Setup and Portable. Android: the .apk. iPhone: the .ipa (unsigned, see the README). Website: https://pwndatomic.github.io/anatavio/" || gh release view "$TAG" --repo PwndAtomic/anatavio > /dev/null
+          cp out/Anatavio.ipa "out/Anatavio-$VER.ipa"
+          gh release upload "$TAG" "out/Anatavio-$VER.ipa" --repo PwndAtomic/anatavio --clobber
+          echo "Added Anatavio-$VER.ipa to https://github.com/PwndAtomic/anatavio/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

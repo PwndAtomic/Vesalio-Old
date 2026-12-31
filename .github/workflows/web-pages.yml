@@ -1,4 +1,4 @@
-name: Browser version (Vesalio site)
+name: Browser version (Anatavio site)
 
 # Builds the browser version and publishes it as the site of the public repository: https://pwndatomic.github.io/Vesalio/
 # (the branch gh-pages of PwndAtomic/Vesalio, which GitHub Pages serves). The public repository itself holds only the files; this workshop drives everything.
@@ -139,33 +139,7 @@ jobs:
           if [ "$CODE" != "201" ] && [ "$CODE" != "409" ]; then echo "::warning title=GitHub Pages::Could not switch Pages on by itself (HTTP $CODE). In PwndAtomic/Vesalio: Settings > Pages > Source: Deploy from a branch > gh-pages > / (root)."; fi
       - name: Page for the old address
         run: |
-          mkdir redirect
-          cp www-web/version.json redirect/version.json
-          touch redirect/.nojekyll
-          cat > redirect/index.html <<'HTML'
-          <!doctype html>
-          <html lang="en"><head><meta charset="utf-8"><title>Vesalio has moved</title>
-          <meta name="viewport" content="width=device-width, initial-scale=1">
-          <meta http-equiv="refresh" content="3; url=https://pwndatomic.github.io/Vesalio/">
-          <style>body{font:16px/1.5 system-ui,sans-serif;background:#131822;color:#e8edf5;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center}a{color:#59d2e0}</style></head>
-          <body><p>Vesalio has moved to <a href="https://pwndatomic.github.io/Vesalio/">pwndatomic.github.io/Vesalio</a>.<br>You are being sent there.</p>
-          <script>
-          (function () {
-            var NEW = 'https://pwndatomic.github.io/Vesalio/';
-            var go = function () { var target = new URL(NEW); target.pathname += location.pathname.replace(/^\/Vesalio-Old\/?/i, '').replace(/^\/+/, ''); target.search = location.search; target.hash = location.hash; location.replace(target.href); };
-            try {
-              if (navigator.serviceWorker) {
-                navigator.serviceWorker.getRegistrations().then(function (rs) {
-                  return Promise.all(rs.filter(function (r) { return r.scope.indexOf('/Vesalio-Old/') >= 0; }).map(function (r) { return r.unregister(); }));
-                }).then(go, go);
-                return;
-              }
-            } catch (e) { /* go on */ }
-            go();
-          })();
-          </script></body></html>
-          HTML
-          cp redirect/index.html redirect/404.html
+          cp -a anatavio-redirect redirect
       - uses: actions/upload-artifact@v4
         with:
           name: redirect

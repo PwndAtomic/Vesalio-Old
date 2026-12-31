@@ -22,7 +22,7 @@ function Workspace({engine,lang,boot,onClose}:Props){
   const [snapshot]=useState(()=>engine.exportSession());
   const id=snapshot.focus.kind==='structure'?snapshot.focus.id:null;
   const selected=boot.layers.flatMap(l=>l.structures).find(s=>s.id===id);
-  const link='https://pwndatomic.github.io/Vesalio/app/?structure='+encodeURIComponent(id||'')+'&q='+encodeURIComponent(selected?.latin||'');
+  const link='https://pwndatomic.github.io/anatavio/app/?structure='+encodeURIComponent(id||'')+'&q='+encodeURIComponent(selected?.latin||'');
   function save(list:View[]){
     try{localStorage.setItem(key,JSON.stringify(list));setViews(list);setName('');setMsg(T('Lijst opgeslagen.','List saved.'));}
     catch{setMsg(T('Opslaan mislukt.','Unable to save.'));}

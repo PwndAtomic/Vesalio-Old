@@ -1,10 +1,10 @@
 name: Release Windows
 
-# Builds the Windows app (installer and portable EXE) from the same build as the website and puts both files in THE release of this version in PwndAtomic/Vesalio (tag v<version>).
+# Builds the Windows app (installer and portable EXE) from the same build as the website and puts both files in THE release of this version in PwndAtomic/anatavio (tag v<version>).
 # The installer's update files (latest.yml and the .blockmap) go into the same release: the app uses them when the user clicks "Update now".
 # The APK and the IPA of the same version go into the same release, always.
 # Runs by hand, or together with the other apps through "Build the apps" (change .release/apps.txt).
-# Needs the secret VESALIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases).
+# Needs the secret ANATAVIO_TOKEN (see sync-to-vesalio.yml; Contents read and write is enough for releases).
 on:
   workflow_dispatch:
 
@@ -19,10 +19,10 @@ jobs:
     steps:
       - name: Check the secret
         env:
-          GH_TOKEN: ${{ secrets.VESALIO_TOKEN }}
+          GH_TOKEN: ${{ secrets.ANATAVIO_TOKEN }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error title=Secret missing::Add the secret VESALIO_TOKEN (fine-grained token for PwndAtomic/Vesalio with Contents read and write) under Settings > Secrets and variables > Actions, then run this workflow again."
+            echo "::error title=Secret missing::Add the secret ANATAVIO_TOKEN (fine-grained token for PwndAtomic/anatavio with Contents read and write) under Settings > Secrets and variables > Actions, then run this workflow again."
             exit 1
           fi
       - uses: actions/checkout@v5
@@ -47,7 +47,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
-      GH_TOKEN: ${{ secrets.VESALIO_TOKEN }}
+      GH_TOKEN: ${{ secrets.ANATAVIO_TOKEN }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -71,7 +71,7 @@ jobs:
         run: dir release
       - uses: actions/upload-artifact@v4
         with:
-          name: Vesalio-windows
+          name: Anatavio-windows
           path: |
             release/*.exe
             release/latest.yml
@@ -82,9 +82,9 @@ jobs:
         run: |
           VER=$(node -p "require('./app.config.json').version")
           TAG="v$VER"
-          gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null 2>&1 || gh release create "$TAG" --repo PwndAtomic/Vesalio --title "Vesalio $VER" --notes "Vesalio $VER, free 3D human anatomy atlas for study (education only). Windows: Setup and Portable. Android: the .apk. iPhone: the .ipa (unsigned, see the README). Windows may warn about an unknown publisher (the app is not code-signed): More info > Run anyway. Website: https://pwndatomic.github.io/Vesalio/" || gh release view "$TAG" --repo PwndAtomic/Vesalio > /dev/null
+          gh release view "$TAG" --repo PwndAtomic/anatavio > /dev/null 2>&1 || gh release create "$TAG" --repo PwndAtomic/anatavio --title "Anatavio $VER" --notes "Anatavio $VER, free 3D human anatomy atlas for study (education only). Windows: Setup and Portable. Android: the .apk. iPhone: the .ipa (unsigned, see the README). Windows may warn about an unknown publisher (the app is not code-signed): More info > Run anyway. Website: https://pwndatomic.github.io/anatavio/" || gh release view "$TAG" --repo PwndAtomic/anatavio > /dev/null
           shopt -s nullglob
           FILES=(release/*.exe release/latest.yml release/*.blockmap)
           if [ ! -f release/latest.yml ]; then echo "::warning title=No latest.yml::The installer build did not write latest.yml, so the app cannot update itself from this release."; fi
-          gh release upload "$TAG" "${FILES[@]}" --repo PwndAtomic/Vesalio --clobber
-          echo "Added ${#FILES[@]} Windows files (EXE, latest.yml, blockmap) to https://github.com/PwndAtomic/Vesalio/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
+          gh release upload "$TAG" "${FILES[@]}" --repo PwndAtomic/anatavio --clobber
+          echo "Added ${#FILES[@]} Windows files (EXE, latest.yml, blockmap) to https://github.com/PwndAtomic/anatavio/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"

@@ -6,8 +6,8 @@ import {fileURLToPath} from 'node:url';
 import {prepareSeo} from './seo-build.mjs';
 // A prepared landing site keeps its application below /app/.
 const root = path.dirname(fileURLToPath(import.meta.url));
-const canonical = process.env.SITE_CANONICAL || 'https://pwndatomic.github.io/Vesalio/';
-if (!['https://pwndatomic.github.io/Vesalio/', 'https://vesalio.pages.dev/'].includes(canonical)) throw Error('Invalid SITE_CANONICAL');
+const canonical = process.env.SITE_CANONICAL || 'https://pwndatomic.github.io/anatavio/';
+if (!['https://pwndatomic.github.io/anatavio/', 'https://vesalio.pages.dev/', 'https://pwndatomic.github.io/Vesalio/'].includes(canonical)) throw Error('Invalid SITE_CANONICAL');
 const file = name => path.join(root,name);
 const required = ['index.html','sw.js','manifest.webmanifest','version.json','models/manifest.json','data/skeleton.json','data-bp/skeleton.json','migration.html','migration.js','icon-192.png','icon-512.png'];
 for (const name of required) if (!fs.statSync(file(name)).isFile()) throw Error('Missing '+name);

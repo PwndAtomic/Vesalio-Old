@@ -5,7 +5,7 @@ import path from 'node:path';
 import { prepareStructureSeo } from './seo-structures.mjs';
 
 const BRAND = 'Anatavio';
-const DEFAULT_CANONICAL = 'https://pwndatomic.github.io/Vesalio/';
+const DEFAULT_CANONICAL = 'https://pwndatomic.github.io/anatavio/';
 const escape = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const json = x => JSON.stringify(x).replace(/</g,'\\u003c');
 
