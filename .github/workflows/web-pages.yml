@@ -34,8 +34,12 @@ jobs:
       VESALIO_TOKEN: ${{ secrets.VESALIO_TOKEN }}
       ANATAVIO_TOKEN: ${{ secrets.ANATAVIO_TOKEN }}
     steps:
-      - name: Check the secret
+      - name: Check publication credentials
         run: |
+          if [ -z "$ANATAVIO_TOKEN" ]; then
+            echo "::error::ANATAVIO_TOKEN is unavailable. Add it as an Actions repository secret on PwndAtomic/Vesalio-Old."
+            exit 1
+          fi
           if [ -z "$VESALIO_TOKEN" ]; then
             echo "::error title=Secret missing::Add the secret VESALIO_TOKEN (fine-grained token for PwndAtomic/Vesalio: Contents read and write, Pages read and write) under Settings > Secrets and variables > Actions, then run this workflow again."
             exit 1
