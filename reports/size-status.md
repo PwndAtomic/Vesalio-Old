@@ -1,6 +1,6 @@
 # Size report status
 
-Run 52846966492 on commit ab2854c74dd7e59fdfc47ed4f4b89edc56308237, 2026-12-30T21:50:16Z, started by push.
+Run 52924074159 on commit 790e6b13bd855a1073d1543219d3e2b22f944317, 2026-12-31T07:32:39Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -71,8 +71,8 @@ prune: Removed types... Accessor (1007)
 | skeleton | compressed | 12.3 MB | 2.6 MB | nodes 203 -> 203 (0 wrapper nodes merged back), meshes 203 -> 203, 505,532 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | skin | compressed | 4.7 MB | 0.8 MB | nodes 1 -> 1 (0 wrapper nodes merged back), meshes 1 -> 1, 203,382 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | vessels | compressed | 42.3 MB | 8.8 MB | nodes 1007 -> 1007 (0 wrapper nodes merged back), meshes 1007 -> 1007, 1,735,712 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
-Structure SEO: 110 matched model structures, 230 URLs
-SEO: generated 247 canonical URLs for https://pwndatomic.github.io/Vesalio/ in sitemap.xml and sitemap-pages.xml
+Structure SEO: 110 matched model structures, 244 URLs
+SEO: generated 261 canonical URLs for https://pwndatomic.github.io/Vesalio/ in sitemap.xml and sitemap-pages.xml
 Site chrome: landing.css is not in the build, pages left as they are
 Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standard file, 18 models (7 BodyParts3D, 2 source files), 81 MB of models, 4 home-screen icons, model fingerprint 5a18db1c3a81 (18 separate fingerprints).
 ```
@@ -80,32 +80,32 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 ## report (last lines)
 
 ```
-| new | www-web/seo-structures.mjs | +50.7 KiB |
-| new | www-web/assets/AnatomyLab-DWg6cwKB.js | +44.8 KiB |
+| new | www-web/seo-structures.mjs | +52.2 KiB |
 | removed | www-web/assets/v18-D08NcGPu.js | -35.3 KiB |
 | removed | www-web/assets/QuizPanel-SsvvZ6L8.js | -30.6 KiB |
-| new | www-web/assets/tour3d-CohXYBSF.js | +29.1 KiB |
-| new | www-web/assets/v18-Bqs0iXs8.js | +25.2 KiB |
+| new | www-web/assets/tour3d-Bmj1Enu8.js | +29.1 KiB |
+| new | www-web/assets/v18-DUY0Kd8W.js | +25.2 KiB |
+| new | www-web/sitemap-pages.xml | +23.7 KiB |
+| new | www-web/sitemap.xml | +23.7 KiB |
+| new | www-web/nl/anatomie/structuren/index.html | +23.7 KiB |
 | new | www-web/seo-build.mjs | +23.6 KiB |
-| new | www-web/nl/anatomie/structuren/index.html | +23.2 KiB |
+| new | www-web/anatomy/structures/index.html | +22.9 KiB |
 | removed | www-web/assets/tour3d-BGerIoc_.js | -22.6 KiB |
-| new | www-web/sitemap-pages.xml | +22.5 KiB |
-| new | www-web/sitemap.xml | +22.5 KiB |
-| new | www-web/anatomy/structures/index.html | +22.4 KiB |
-| new | www-web/assets/StudyHub-C31QT1gi.js | +18.6 KiB |
+| new | www-web/assets/StudyHub-UYRootZc.js | +18.6 KiB |
 | removed | www-web/assets/StudyHub-cvPmGma3.js | -17.9 KiB |
+| new | www-web/nl/anatomie/regios/lower-limb/index.html | +13.5 KiB |
 
-And 283 more.
+And 295 more.
 
 ## Identical files
 
 | Copies | Each | Wasted | Files |
 |---:|---:|---:|---|
-| 2 | 22.5 KiB | 22.5 KiB | www-web/sitemap-pages.xml, www-web/sitemap.xml |
+| 2 | 23.7 KiB | 23.7 KiB | www-web/sitemap-pages.xml, www-web/sitemap.xml |
 | 2 | 6.4 KiB | 6.4 KiB | www-web/ct/LICENSE-3D-Slicer-Part-B.txt, www-web/legal/3D-Slicer-Part-B.txt |
 | 2 | 1.5 KiB | 1.5 KiB | www-web/data-course/LICENSE-Anatomy-Studio.txt, www-web/legal/Anatomy-Studio-MIT.txt |
 
-3 groups, 30.5 KiB in total.
+3 groups, 31.7 KiB in total.
 
 ## Budget
 
