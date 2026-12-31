@@ -31,14 +31,12 @@ const SKIP_WORDS = /^(Overslaan|Skip|Sluiten|Close|Later|Niet nu|Not now|Begin|S
 async function dismissIntro(page) {
   for (let round = 0; round < 6; round++) {
     const open = (await page.locator('.modal-backdrop').count()) + (await page.locator('.tr3-dim').count()) + (await page.locator('.ex18-back').count());
-    const skip = page.getByRole('button',{name:/^(Skip tour|Rondleiding overslaan)$/i});
-    if (await skip.isVisible()) { await skip.click(); continue; }
     if (!open) return;
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
     const still = (await page.locator('.modal-backdrop').count()) + (await page.locator('.ex18-back').count());
     if (!still) continue;
-    const buttons = page.locator('.modal-backdrop button, .ex18-back button');
+    const buttons = page.locator('.modal-backdrop button');
     const n = await buttons.count();
     let clicked = false;
     for (let i = 0; i < n && !clicked; i++) {
@@ -56,6 +54,13 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--use
 for (const s of SIZES) {
   const ctx = await browser.newContext({ viewport: { width: s.w, height: s.h }, hasTouch: s.touch, isMobile: s.touch, deviceScaleFactor: 2, ...(s.phone ? { userAgent: PHONE_UA } : {}) });
   const page = await ctx.newPage();
+  // Delayed release/help notices may open after the initial welcome or after reload.
+  await page.addLocatorHandler(page.locator('.ex18-back:visible').last(), async overlay => {
+    await overlay.locator('.ex18-x').click({timeout:5000});
+  });
+  await page.addLocatorHandler(page.getByRole('button',{name:/^(Skip tour|Rondleiding overslaan)$/i}), async skip=>{
+    await skip.click({timeout:5000});
+  });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message || e)));
   try {
@@ -126,6 +131,7 @@ for (const s of SIZES) {
       const before = await page.evaluate(() => document.querySelector('.sidebar')?.getBoundingClientRect().width ?? 0);
       const box = await handle.boundingBox();
       if (box && before) {
+        await handle.hover();
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.down();
         await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 6 });
@@ -135,7 +141,7 @@ for (const s of SIZES) {
         rec(s.name, 'panel drag changes the width', after > before + 20 ? 'pass' : 'fail', `${Math.round(before)} -> ${Math.round(after)} px`);
         rec(s.name, 'panel width is saved', saved && saved.includes('sidebarW') ? 'pass' : 'fail', String(saved));
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await dismissIntro(page); await openRegions();
+        await page.waitForSelector('.web-rail'); await dismissIntro(page); await openRegions();
         await page.waitForTimeout(2000);
         const again = await page.evaluate(() => document.querySelector('.sidebar')?.getBoundingClientRect().width ?? 0);
         rec(s.name, 'panel width kept after reload', Math.abs(again - after) < 3 ? 'pass' : 'fail', `${Math.round(after)} -> ${Math.round(again)} px`);
@@ -158,6 +164,7 @@ for (const s of SIZES) {
 
   await page.screenshot({ path: `test-results/${s.name}.png` });
   await ctx.close();
+  console.log(s.name,results.filter(r=>r.size===s.name).map(r=>r.status+' '+r.check+' '+r.detail).join('; '));
 }
 await browser.close();
 
