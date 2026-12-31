@@ -101,7 +101,7 @@ export class LabelSystem {
       });
     }
 
-    const outs: LabelOutput[] = placeLabels(inputs, mask, { ...DEFAULT_LAYOUT, viewW, viewH, maxLabels: budget.maxLabels });
+    const outs: LabelOutput[] = placeLabels(inputs, mask, { ...DEFAULT_LAYOUT, viewW, viewH, maxLabels: Math.min(budget.maxLabels, viewW < 380 ? 3 : viewW < 600 || viewH < 500 ? 5 : 8) });
     const byId = new Map(candidates.map((c) => [c.id, c]));
     const keep = new Set<string>();
     for (const o of outs) {

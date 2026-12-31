@@ -169,6 +169,16 @@ await test('a better list replaces the stored one', async () => {
   assert.deepEqual((await (await off.get('models/manifest.json')).json()).revs, { 'models/a.glb': 'r2' });
 });
 
+await test('invalid model lists cannot replace the last usable offline list', async () => {
+  const store = new Map();
+  const valid = mf({ 'models/a.glb':'a', 'models/b.glb':'b' });
+  await browser(store,valid).get('models/manifest.json');
+  for (const bad of [{}, { ...valid, revs: {'models/a.glb':'c'} }, { ...valid, files: [] }, null]) {
+    const result = await browser(store,bad).get('models/manifest.json');
+    assert.deepEqual((await result.json()).revs,valid.revs);
+  }
+});
+
 // ---- only real models are stored
 const GLB = [0x67, 0x6c, 0x54, 0x46, 2, 0, 0, 0];
 await test('a web page that comes back instead of a model (a captive portal) is served but not stored', async () => {
