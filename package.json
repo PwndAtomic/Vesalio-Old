@@ -46,6 +46,7 @@
     "fetch-anatomy-standard": "node scripts/fetch-anatomy-standard.mjs"
   },
   "dependencies": {
+    "qrcode-generator": "1.4.4",
     "@fontsource-variable/inter": "5.1.0",
     "electron-updater": "6.3.9",
     "react": "18.3.1",
