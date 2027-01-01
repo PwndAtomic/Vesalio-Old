@@ -20,7 +20,8 @@ const STATS_URL = 'https://osteoatlas-stats.pwndatomic.workers.dev';
 // the version comes from app.config.json (set at build time), so a new version number never has to be typed here
 const VERSION = typeof __OSTEO_APP__ === 'string' && /^[0-9][0-9.]{0,9}$/.test(__OSTEO_APP__) ? __OSTEO_APP__ : '1.8.1';
 const K_STATS = 'osteo.profile.stats'; // '1' = on, '0' = switched off (notice or Settings); empty = first visit (on by default)
-const K_NOTICE = 'osteo.profile.notice'; // '1' = the information notice has been shown
+const K_NOTICE = 'osteo.profile.notice.1.9.1';
+const K_STATS_RESET = 'osteo.profile.stats-reset.1.9.1';
 const NOTICE_MS = 15000; // the notice closes by itself after this time
 const K_GOAL = 'osteo.profile.goal';
 const K_FIRST = 'osteo.profile.first'; // time of the first visit (stays on this device, only a class is sent)
@@ -177,7 +178,7 @@ export interface StatsStatus { ok: boolean; code: number; at: number }
 let status: StatsStatus = { ok: false, code: -1, at: 0 };
 export function getStatus(): StatsStatus { return status; }
 
-export function statsEnabled(): boolean { return read(K_STATS) !== '0' && read('osteo.owner') !== '1'; }
+export function statsEnabled(): boolean { return read(K_STATS) !== '0'; }
 
 function send(first: boolean): Promise<void> {
   if (!sid) sid = randomCode();
@@ -266,7 +267,7 @@ export function readOverview(): Overview {
 
 /** Says that anonymous statistics are shared and where to turn that off. "Do not share" switches them off at once, OK closes the notice, and it closes by itself after 15 seconds (the statistics then stay on). */
 function showNotice(): void {
-  if (read('osteo.owner') === '1' || read(K_NOTICE) === '1' || document.querySelector('.osp-note')) return;
+  if (read(K_NOTICE) === '1' || document.querySelector('.osp-note')) return;
   write(K_NOTICE, '1');
   if (!document.getElementById('osp-css')) {
     const s = document.createElement('style');
@@ -281,7 +282,7 @@ function showNotice(): void {
   box.className = 'osp-note';
   box.setAttribute('role', 'status');
   const msg = document.createElement('span');
-  msg.textContent = T('Anatavio deelt anonieme gebruiksstatistieken om de app te verbeteren. Je kunt dit altijd uitzetten in Instellingen, Gegevens.', 'Anatavio shares anonymous usage statistics to improve the app. You can turn this off at any time in Settings, Data.');
+  msg.textContent = T('Gebruiksstatistieken staan aan in Anatavio 1.9.1. Kies ‘Niet delen’ om ze uit te zetten. Je kunt dit ook wijzigen in Instellingen, Gegevens.', 'Usage statistics are on in Anatavio 1.9.1. Choose ‘Do not share’ to turn them off. You can also change this in Settings, Data.');
   const no = document.createElement('button');
   no.type = 'button';
   no.textContent = T('Niet delen', 'Do not share');
@@ -290,7 +291,7 @@ function showNotice(): void {
   ok.textContent = 'OK';
   const close = (): void => { window.clearTimeout(gone); box.remove(); };
   const gone = window.setTimeout(() => box.remove(), NOTICE_MS);
-  no.addEventListener('click', () => { window.clearTimeout(gone); setStatsEnabled(false); });
+  no.addEventListener('click', () => { setStatsEnabled(false); close(); });
   ok.addEventListener('click', close);
   box.append(msg, no, ok);
   document.body.appendChild(box);
@@ -309,6 +310,10 @@ export function startProfile(): void {
   // what is new, the keyboard overview, notes and pins (works with the statistics off as well)
   void import('./extras/v18').then((m) => m.startV18()).catch(() => undefined);
   const go = (): void => {
+    if (read(K_STATS_RESET) !== '1') {
+      write(K_STATS, '1');
+      write(K_STATS_RESET, '1');
+    }
     if (!statsEnabled()) return;
     startStats();
     if (read(K_NOTICE) !== '1') whenCalm(showNotice);
