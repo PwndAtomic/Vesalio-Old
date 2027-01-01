@@ -1,4 +1,4 @@
-const ROOT='https://pwndatomic.github.io/lumora-flash-7k2q/';
+const ROOT='https://pwndatomic.github.io/lumora/';
 export function lumoraUrl(mode:'quiz'|'flip',params?:URLSearchParams,selection?:{id:string;latin:string;dutch?:string}){
  const query=new URLSearchParams();
  for(const key of ['fc-hc','fc-level','fc-detail']){const value=params?.get(key);if(value)query.set(key,value);}
