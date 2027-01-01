@@ -3,11 +3,11 @@
 | Kind | Now | Baseline | Change |
 |---|---:|---:|---:|
 | models | 81.31 MiB | 81.30 MiB | +516 B |
-| images | 1.42 MiB | 1.58 MiB | -164.7 KiB |
+| images | 1.43 MiB | 1.58 MiB | -153.7 KiB |
 | code | 33.94 MiB | 1.74 MiB | +32.19 MiB |
-| data | 10.14 MiB | 9.92 MiB | +225.4 KiB |
-| other | 1.16 MiB | 904.6 KiB | +279.8 KiB |
-| **total** (3007 files) | **127.96 MiB** | 95.43 MiB | +32.53 MiB |
+| data | 10.15 MiB | 9.92 MiB | +226.1 KiB |
+| other | 1.36 MiB | 904.6 KiB | +485.0 KiB |
+| **total** (3010 files) | **128.17 MiB** | 95.43 MiB | +32.74 MiB |
 
 Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
@@ -43,7 +43,7 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
 | new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-CRBcmxSC.js | +531.7 KiB |
+| new | www-web/assets/App-CmYbOqO3.js | +531.3 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
 | new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
 | new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
@@ -57,11 +57,11 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | new | www-web/anatomy/structures/index.html | +228.1 KiB |
 | new | www-web/sitemap.txt | +224.9 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
-| new | www-web/assets/index-DWtSSluX.js | +191.6 KiB |
+| new | www-web/preview/lumora-skeleton.mp4 | +205.2 KiB |
+| new | www-web/assets/index-BO5KE-1F.js | +191.6 KiB |
 | new | www-web/assets/App-C5VDsljz.css | +148.1 KiB |
-| new | www-web/assets/react-Z-BhPVP8.js | +139.1 KiB |
 
-And 2628 more.
+And 2631 more.
 
 ## Identical files
 
@@ -69,4 +69,4 @@ None found.
 
 ## Budget
 
-- **ERROR**: The payload grew by 32.5 MiB since the baseline (limit 5 MiB).
+- **ERROR**: The payload grew by 32.7 MiB since the baseline (limit 5 MiB).

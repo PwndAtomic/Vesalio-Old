@@ -1,6 +1,6 @@
 # Size report status
 
-Run 53165069277 on commit d8aa9cb984064be7a47118112f076e66775f5e11, 2027-01-01T16:21:09Z, started by push.
+Run 53180602207 on commit 350eef1bb9df4df970cc49ea9380cccd018154a8, 2027-01-01T18:28:54Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -17,15 +17,15 @@ npm warn deprecated npmlog@6.0.2: This package is no longer supported.
 npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
 npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
-npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
-npm warn deprecated gauge@4.0.4: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
-npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated gauge@4.0.4: This package is no longer supported.
 npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 511 packages in 4s
+added 511 packages in 7s
 ```
 
 ## test (last lines)
@@ -82,7 +82,7 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 ```
 | new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-CRBcmxSC.js | +531.7 KiB |
+| new | www-web/assets/App-CmYbOqO3.js | +531.3 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
 | new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
 | new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
@@ -96,11 +96,11 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 | new | www-web/anatomy/structures/index.html | +228.1 KiB |
 | new | www-web/sitemap.txt | +224.9 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
-| new | www-web/assets/index-DWtSSluX.js | +191.6 KiB |
+| new | www-web/preview/lumora-skeleton.mp4 | +205.2 KiB |
+| new | www-web/assets/index-BO5KE-1F.js | +191.6 KiB |
 | new | www-web/assets/App-C5VDsljz.css | +148.1 KiB |
-| new | www-web/assets/react-Z-BhPVP8.js | +139.1 KiB |
 
-And 2628 more.
+And 2631 more.
 
 ## Identical files
 
@@ -108,6 +108,6 @@ None found.
 
 ## Budget
 
-- **ERROR**: The payload grew by 32.5 MiB since the baseline (limit 5 MiB).
-::error title=Size budget::The payload grew by 32.5 MiB since the baseline (limit 5 MiB).
+- **ERROR**: The payload grew by 32.7 MiB since the baseline (limit 5 MiB).
+::error title=Size budget::The payload grew by 32.7 MiB since the baseline (limit 5 MiB).
 ```
