@@ -4,7 +4,7 @@
 |---|---:|---:|---:|
 | models | 81.31 MiB | 81.30 MiB | +516 B |
 | images | 1.42 MiB | 1.58 MiB | -164.7 KiB |
-| code | 33.90 MiB | 1.74 MiB | +32.15 MiB |
+| code | 33.90 MiB | 1.74 MiB | +32.16 MiB |
 | data | 10.14 MiB | 9.92 MiB | +225.4 KiB |
 | other | 1.16 MiB | 904.6 KiB | +279.8 KiB |
 | **total** (2988 files) | **127.92 MiB** | 95.43 MiB | +32.49 MiB |
@@ -37,7 +37,7 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 |---|---|---:|
 | new | www-web/models/bodyparts3d-set/skin.glb | +780.7 KiB |
 | smaller | www-web/models/bodyparts3d-set/organs.glb | -780.2 KiB |
-| new | www-web/assets/index-r9BE3Isx.js | +779.4 KiB |
+| new | www-web/assets/index-CS687I4q.js | +778.1 KiB |
 | new | www-web/assets/three-E-Sn_rJk.js | +771.1 KiB |
 | new | www-web/nl/anatomie/woordenboek/index.html | +749.6 KiB |
 | new | www-web/anatomy/glossary/index.html | +745.1 KiB |
