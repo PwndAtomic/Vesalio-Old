@@ -70,8 +70,9 @@ export function AtlasQuizBridge({boot,engine,lang}:{boot:Bootstrap;engine:Viewer
    if(f.status==='retry'){play('bad');state();return;}
    resolveVisuals(f,clickedId);updateSnapshot();state();
   };
+  let lastTyped='',lastTypedAt=0;
   const showQuestion=()=>{
-   clearReveal();feedback=null;hint=null;const cur=session?.current;if(!session||!cur)return;
+   lastTyped='';lastTypedAt=0;clearReveal();feedback=null;hint=null;const cur=session?.current;if(!session||!cur)return;
    deadline=Date.now()+session.settings.seconds*1000;
    if(cur.kind==='click'){
     engine.quizShow({region:session.settings.region});
@@ -86,7 +87,7 @@ export function AtlasQuizBridge({boot,engine,lang}:{boot:Bootstrap;engine:Viewer
    const next=addSession(progress,result);save({...next,active:null,...(feedsSrs()?{srs:applyRecords(next.srs,result.records,now)}:{})});
    session=null;phase='review';engine.quizShow({});config();state();
   };
-  const loadLayers=async(selected:LayerId[])=>{for(const id of selected){engine.setLayerVisible(id,true);await engine.ensureLayer(id);}};
+  const loadLayers=async(selected:LayerId[])=>{for(const layer of boot.layers)if(layer.id!=='skeleton'&&!selected.includes(layer.id))engine.setLayerVisible(layer.id,false);engine.setLayerVisible('skeleton',true);for(const id of selected){engine.setLayerVisible(id,true);await engine.ensureLayer(id);}};
   const normalize=(raw:unknown):QuizSettings=>{
    const s=sanitizeSettings(raw);
    const selected=s.layers.filter(l=>available.has(l));
@@ -104,7 +105,8 @@ export function AtlasQuizBridge({boot,engine,lang}:{boot:Bootstrap;engine:Viewer
     await loadLayers(settings.layers);if(!alive||request!==id)return;
     const questions=active?.questions??generateQuiz(settings,structures,engine.availableIds(),structureResults(progress.sessions,settings.lang),mulberry32((Date.now()^(Math.random()*1e9))>>>0));
     if(!questions.length)throw Error(t(lang,'noPoolText'));
-    if(active&&questions.some(q=>!byId.has(q.structureId)||!engine.availableIds().has(q.structureId)))throw Error(lang==='nl'?'De opgeslagen quiz gebruikt een ander anatomiemodel. Start een nieuwe quiz.':'The saved quiz uses a different anatomy model. Start a new quiz.');
+    const modelIds=engine.availableIds();
+    if(active&&questions.some(q=>!byId.has(q.structureId)||(q.kind!=='choice'&&!modelIds.has(q.structureId))))throw Error(lang==='nl'?'De opgeslagen quiz gebruikt een ander anatomiemodel. Start een nieuwe quiz.':'The saved quiz uses a different anatomy model. Start a new quiz.');
     session=new QuizSession(settings,[...questions],lookup,Date.now(),active??undefined);phase='run';
     if(session.finished){finish();return;}
     save({...progress,lastSettings:settings,active:session.snapshot()});showQuestion();
@@ -136,14 +138,15 @@ export function AtlasQuizBridge({boot,engine,lang}:{boot:Bootstrap;engine:Viewer
    if(m.type==='quit'||m.type==='restart'){quit();return;}
    if(m.type==='exit'){exit();return;}
    if(m.type==='xray'||(m.type==='tool'&&m.name==='xray')){xray=typeof m.enabled==='boolean'?m.enabled:!xray;engine.setTools({xray});send('tools',{xray});return;}
-   if(m.type==='frame'||(m.type==='tool'&&(m.name==='full-body'||m.name==='frame'))){engine.frameStructures([],true);return;}
+   if(m.type==='frame'||(m.type==='tool'&&m.name==='frame')){engine.quizFrame();return;}
+   if(m.type==='tool'&&m.name==='full-body'){engine.frameStructures([],true);return;}
    if(phase!=='run'||!session||!session.current)return;
    if(m.type==='next'&&session.resolved){clearReveal();if(session.next(Date.now())){updateSnapshot();showQuestion();}else finish();return;}
    if(session.resolved)return;
    if(m.type==='hint'){const h=session.hint();if(h){hint=h.text;state();}return;}
    if(m.type==='skip'){handle(session.skip(Date.now()));return;}
    const q=session.current;
-   if((m.type==='type'||m.type==='answer')&&q.kind==='type'&&typeof m.text==='string'&&m.text.trim())handle(session.submitType(m.text.trim().slice(0,200),Date.now()));
+   if((m.type==='type'||m.type==='answer')&&q.kind==='type'&&typeof m.text==='string'&&m.text.trim()){const answer=m.text.trim().slice(0,200),now=Date.now();if(answer===lastTyped&&now-lastTypedAt<300)return;lastTyped=answer;lastTypedAt=now;handle(session.submitType(answer,now));}
    else if((m.type==='choice'||m.type==='answer')&&q.kind==='choice'&&Number.isInteger(m.index)&&m.index>=0&&m.index<(q.options?.length??0))handle(session.submitChoice(m.index,Date.now()));
   };
   engine.setQuizMode(true);engine.setTools({detailMode:'full',xray});engine.setQuality('high');

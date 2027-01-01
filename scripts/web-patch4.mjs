@@ -10,7 +10,7 @@ const KEYLINE = "const KEY = { settings: 'osteo.settings', progress: 'osteo.prog
 const PATCHES = [
   { file: SHIM, marker: "theme: 'light', nameDisplay", find: "theme: 'dark', nameDisplay", replace: "theme: 'light', nameDisplay" },
   { file: SHIM, marker: 'osteo.webLight', find: KEYLINE, replace: L(KEYLINE,
-    "try { if (localStorage.getItem('osteo.webLight') !== '1') { const s = JSON.parse(localStorage.getItem(KEY.settings) ?? '{}') as { theme?: string }; if (s && s.theme === 'dark') { s.theme = 'light'; localStorage.setItem(KEY.settings, JSON.stringify(s)); } localStorage.setItem('osteo.webLight', '1'); } } catch { /* storage not available */ }") },
+    "try { if (!studyEmbed() && localStorage.getItem('osteo.webLight') !== '1') { const s = JSON.parse(localStorage.getItem(KEY.settings) ?? '{}') as { theme?: string }; if (s && s.theme === 'dark') { s.theme = 'light'; localStorage.setItem(KEY.settings, JSON.stringify(s)); } localStorage.setItem('osteo.webLight', '1'); } } catch { /* storage not available */ }") },
   { file: 'src/renderer/viewer/engine.ts', marker: 'light: 0xfbfbfa', find: 'light: 0xeeede9', replace: 'light: 0xfbfbfa' },
   { file: 'src/renderer/index.html', marker: 'connect-src \'self\' https://cdn.jsdelivr.net', find: "img-src 'self' data: blob:; connect-src 'self';", replace: "img-src 'self' data: blob: https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net;" },
 ];

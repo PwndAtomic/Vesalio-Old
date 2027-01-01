@@ -138,6 +138,12 @@ try {
       if (url.origin !== home.origin || !url.pathname.startsWith(home.pathname)) fail('Sitemap scope',url.href);
       const target = path.join(OUT,url.pathname.slice(home.pathname.length),'index.html');
       if (!fs.existsSync(target)) fail('Sitemap destination missing',url.href);
+      const html=fs.readFileSync(target,'utf8');
+      const links=Array.from(html.matchAll(/<link\b[^>]*>/gi),m=>m[0]).filter(tag=>/\brel\s*=\s*["']canonical["']/i.test(tag));
+      const canonical=links.length===1?links[0].match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]:null;
+      if(!canonical||new URL(canonical,url).href!==url.href)fail('Sitemap canonical mismatch',url.href);
+      const robots=Array.from(html.matchAll(/<meta\b[^>]*>/gi),m=>m[0]).filter(tag=>/\bname\s*=\s*["']robots["']/i.test(tag));
+      if(robots.some(tag=>/\bnoindex\b/i.test(tag)))fail('Sitemap includes a noindex page',url.href);
     }
     console.log('Verified '+urls.length+' sitemap destinations.');
   }

@@ -27,17 +27,19 @@ async function json<T>(url: string): Promise<T> {
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return (await r.json()) as T;
 }
-interface ModelList { present: Set<string>; base: string }
+interface ModelList { present: Set<string>; base: string; revs:Record<string,string>;rev:string;valid:boolean }
+function studyEmbed():boolean{return window.parent!==window&&['lumora','atlas-quiz','atlas-flash','card','deck'].includes(new URLSearchParams(location.search).get('fc-view')||'');}
+const deckEmbed=()=>studyEmbed()&&new URLSearchParams(location.search).get('fc-view')==='deck';
 let modelList: Promise<ModelList> | null = null;
 /** The bundle lists its model files in models/manifest.json (made by scripts/ios-prepare.mjs and scripts/web-prepare.mjs): no download is needed to find out what is there.
  * base is the address the models are served from (empty = next to index.html), with a closing slash. */
 function models(): Promise<ModelList> {
   if (!modelList) {
-    modelList = json<{ files: string[]; base?: unknown }>('models/manifest.json').then((m) => {
+    modelList = json<{ files: string[]; base?: unknown;revs?:Record<string,string>;rev?:string }>('models/manifest.json').then((m) => {
       if (!Array.isArray(m.files) || !m.files.every((f) => typeof f === 'string')) throw new Error('Invalid model manifest');
       const b = typeof m.base === 'string' && /^https:\/\//.test(m.base) ? m.base : '';
-      return { present: new Set(m.files), base: b && !b.endsWith('/') ? b + '/' : b };
-    }).catch(() => { window.setTimeout(() => { modelList = null; }, 5000); return { present: new Set<string>(), base: '' }; });
+      return {present:new Set(m.files),base:b&&!b.endsWith('/')?b+'/':b,revs:m.revs??{},rev:m.rev??'',valid:true};
+    }).catch(() => { window.setTimeout(() => { modelList = null; }, 5000); return {present:new Set<string>(),base:'',revs:{},rev:'',valid:false}; });
   }
   return modelList;
 }
@@ -167,7 +169,7 @@ async function loadLayers(): Promise<LayerInfo[]> {
 export function installWebShim(): void {
   const api: OsteoApi = {
     async bootstrap(): Promise<Bootstrap> {
-      performanceDefaults();
+      if(!studyEmbed())performanceDefaults();
       const [config, layers, regions, landmarks, defaults] = await Promise.all([
         json<Bootstrap['config']>('app.config.json'),
         loadLayers(),
@@ -176,15 +178,19 @@ export function installWebShim(): void {
         json<Record<string, LandmarkAnchor>>('data/landmark-anchors.default.json').catch(() => ({})),
       ]);
       const anchors = { ...(defaults as Record<string, LandmarkAnchor>), ...read<Record<string, LandmarkAnchor>>(KEY.anchors, {}) };
-      const anatomyStandard = await json<NonNullable<Bootstrap['anatomyStandard']>>('data/anatomy-standard.json').then((d) => (d.pages.length > 0 ? d : null)).catch(() => null);
+      const manifest=await models();
+      if(deckEmbed()&&!manifest.valid)throw new Error('The model manifest is temporarily unavailable. Please retry the import.');
+      const modelSignatures:Record<string,string>={};
+      for(const layer of layers){const paths=[layer.modelUrl,...layer.extraModelUrls].filter((v):v is string=>!!v);for(const value of paths){const rel=value.includes('/models/')?value.slice(value.lastIndexOf('/models/')+1):value;modelSignatures[rel]=manifest.revs[rel]??manifest.rev;}}
+      const anatomyStandard = studyEmbed()?null:await json<NonNullable<Bootstrap['anatomyStandard']>>('data/anatomy-standard.json').then((d) => (d.pages.length > 0 ? d : null)).catch(() => null);
       const none = 'none' as const;
       return {
         config, settings: { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>(KEY.settings, {}) }, layers, regions,
         micaActive: false, windowsBuild: 0, presentationMode: false, smokeTest: false, userModelsDir: '', dataRoot: '',
-        landmarks, landmarkAnchors: anchors, progress: sanitizeProgress(read<unknown>(KEY.progress, null)) ?? defaultProgress(),
-        session: sanitizeSession(read<unknown>(KEY.session, null)), modelSignatures: {},
+        landmarks, landmarkAnchors: anchors, progress: studyEmbed()?defaultProgress():sanitizeProgress(read<unknown>(KEY.progress, null)) ?? defaultProgress(),
+        session: studyEmbed()?null:sanitizeSession(read<unknown>(KEY.session, null)),modelSignatures,
         recovered: { settings: none, progress: none, session: none, quiz: none },
-        quiz: sanitizeQuizData(read<unknown>(KEY.quiz, null)) ?? defaultQuizData(), anatomyStandard,
+        quiz: studyEmbed()?defaultQuizData():sanitizeQuizData(read<unknown>(KEY.quiz, null)) ?? defaultQuizData(), anatomyStandard,
       };
     },
     async setSettings(patch) {
@@ -279,6 +285,7 @@ export type { Progress };
 // ---- version 1.7.2: the app starts in medium quality with Latin names only. This is set ONCE per device, the first time this version starts
 // (new and existing users alike); after that Settings decides. qualityDefaultV2 is set so that the older "move to High once" step does not undo it.
 (function startSettings172(): void {
+  if(studyEmbed())return;
   try {
     if (localStorage.getItem('osteo.start172')) return;
     localStorage.setItem('osteo.start172', '1');

@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter'; // bundled font (no CDN): the app works fully offline
-import { App } from './App';
+// The deck-export bridge intentionally avoids loading the React viewer module.
 import {atlasQuizLumoraUrl} from './lab/lumoraLink';
 import { installWebShim } from './ios/osteoShim';
 import { startProfile } from './profile';
@@ -45,22 +45,14 @@ if(window.parent===window&&location.protocol==='https:'&&location.hostname==='pw
 const atlasEmbedded=window.parent!==window&&['lumora','atlas-quiz','atlas-flash','card','deck'].includes(studyParams.get('fc-view')||'');
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
 const deckEmbedded=window.parent!==window&&studyParams.get('fc-view')==='deck';
-if(deckEmbedded){void import('./lab/DeckExportEmbed').then(m=>m.startDeckExport(studyParams));}else{
-startNetAware(); // slow or metered connection: do not load every layer in the background
+if(deckEmbedded){void import('./lab/DeckExportEmbed').then(m=>m.startDeckExport(studyParams)).catch(()=>{const root=document.getElementById('root');if(root)root.textContent='Unable to load the deck. Please reload Anatavio.';});}else{
+if(!atlasEmbedded)startNetAware(); // study embeds already force on-demand loading without writing native preferences
 startDataSaver(); // model files that have not started downloading wait while the tab is hidden
 if(atlasEmbedded){document.documentElement.classList.add('lumora-embedded');const theme=studyParams.get('theme');if(theme==='dark'||theme==='light')document.documentElement.dataset.theme=theme;}else{startThemeBoot();startAppearance();}
-startModelSwitch(); // Settings: switch between Z-Anatomy and BodyParts3D
-startGhost(); // selecting a structure: the rest of its region is a clear ghost, softer glow
-startCrumbs(); // location bar: earlier levels behind an arrow
-startMinimalMode(); // minimal workspace (Ctrl+Shift+M or the last button of the floating toolbar)
-installGuards(); // a pinch zooms the 3D window, not the page
+if(!atlasEmbedded){startModelSwitch();startGhost();startCrumbs();startMinimalMode();installGuards();}
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element not found');
-createRoot(container).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+void import('./App').then(({App})=>createRoot(container).render(<StrictMode><App/></StrictMode>)).catch(()=>{container.textContent='Anatavio could not start. Reload the page to try again.';});
 if(!atlasEmbedded)mountExtras(); // Extra menu: share link, ruler, drawing, layer peeling, views (see extras/)
 
 // Everything that is not needed for the first picture waits until the browser is idle, so the 3D view appears sooner.
@@ -81,7 +73,7 @@ const loadStudy = (): void => {
   void import('./study/StudyHub').then((m) => {
     m.mountStudyHub();
     for (const ms of [150, 700]) window.setTimeout(() => window.dispatchEvent(new Event('vesalio:study')), ms);
-  });
+  }).catch(()=>{studyLoading=false;});
 };
 window.addEventListener('vesalio:study', loadStudy);
 window.addEventListener('keydown', (e) => {

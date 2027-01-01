@@ -93,10 +93,12 @@ function fieldScore(field: string, q: string, tokens: string[], fuzzy: boolean):
 
 export class SearchIndex {
   private readonly items: Prepared[];
+  private readonly byId:Map<string,SearchDoc>;
   private readonly cache = new Map<string, SearchHit[]>();
   readonly layers: { id: string; label: string }[];
 
   constructor(docs: SearchDoc[]) {
+    this.byId=new Map(docs.map(doc=>[doc.id,doc]));
     this.items = docs.map(doc => {
       const latinN = normalize(doc.latin), dutchN = normalize(doc.dutch), synN = doc.synonyms.map(normalize);
       const metadata = normalize([doc.region, doc.regionLabel, doc.category, doc.bodyPart, doc.layerLabel].filter(Boolean).join(' '));
@@ -106,7 +108,7 @@ export class SearchIndex {
   }
 
   get size(): number { return this.items.length; }
-  find(id: string): SearchDoc | undefined { return this.items.find(it => it.doc.id === id)?.doc; }
+  find(id: string): SearchDoc | undefined { return this.byId.get(id); }
 
   /** Filtered full anatomy catalog; never runs fuzzy matching for empty queries. */
   browse(filters: SearchFilters = {}, limit = 100): SearchHit[] {
@@ -178,9 +180,10 @@ export function buildSearchDocs(layers: LayerInfo[], landmarks: Landmark[], regi
       layer: s.layer, category: s.category, region: s.region, side: s.side, regionLabel: regionMap.get(s.region), layerLabel: layerMap.get(s.layer), bodyPart: s.bodyPart, unverified: s.verification === 'UNVERIFIED',
     });
   }
+  const byLatin=new Map<string,typeof all>();
+  for(const s of all){const list=byLatin.get(s.latin)??[];list.push(s);byLatin.set(s.latin,list);}
   for (const lm of landmarks) {
-    for (const s of all) {
-      if (s.latin !== lm.structureLatin) continue;
+    for (const s of byLatin.get(lm.structureLatin)??[]) {
       docs.push({
         id: `${lm.id}@${s.id}`, kind: 'landmark', structureId: s.id, latin: lm.latin + sideTag(s.side), dutch: lm.dutch, synonyms: [],
         layer: s.layer, category: 'Landmark', region: s.region, side: s.side, regionLabel: regionMap.get(s.region), layerLabel: layerMap.get(s.layer), bodyPart: s.bodyPart, unverified: lm.verification === 'UNVERIFIED',

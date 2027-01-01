@@ -100,7 +100,7 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
-const put = (cache, req, res) => { try { cache.put(req, res).catch(() => undefined); } catch { /* not cacheable */ } };
+const put = async (cache,req,res)=>{try{await cache.put(req,res);}catch{/* quota or not cacheable */}};
 
 /** Is this answer a model file? Not when it is a web page or JSON, and not when a binary glTF file does not start with the letters glTF. When it cannot be told, yes. */
 const looksLikeModel = async (res) => {
@@ -171,11 +171,11 @@ self.addEventListener('fetch', (event) => {
     }
     const cache = await caches.open(CACHE);
     if (fresh) {
-      const network = fetch(req, studyNavigation ? {cache:'no-store'} : undefined).then((res) => { if (res.ok && !never) put(cache, req, res.clone()); return res; });
+      const network = fetch(req, studyNavigation ? {cache:'no-store'} : undefined).then((res) => { if (res.ok && !never) event.waitUntil(put(cache,req,res.clone())); return res; });
       const cached = never ? null : (await cache.match(req, { ignoreSearch: true })) || (appNavigation ? (await cache.match(new URL(navBase, self.registration.scope).href)) || (await cache.match(new URL(navBase + 'index.html', self.registration.scope).href)) : null);
       if (cached) {
         if(studyNavigation)return network.then(res=>res.ok?res:cached).catch(()=>cached);
-        return Promise.race([network, new Promise((resolve) => setTimeout(() => resolve(cached), SLOW_MS))]).catch(() => cached);
+        return Promise.race([network.then(res=>res.ok?res:cached),new Promise((resolve)=>setTimeout(()=>resolve(cached),SLOW_MS))]).catch(()=>cached);
       }
       try { return await network; } catch {
         const offline = await cache.match(new URL(navBase, self.registration.scope).href) || await cache.match(new URL(navBase + 'index.html', self.registration.scope).href);
@@ -186,7 +186,7 @@ self.addEventListener('fetch', (event) => {
     const hit = await cache.match(req);
     if (hit) return hit;
     const res = await fetch(req);
-    if (res.ok && res.status === 200) put(cache, req, res.clone());
+    if (res.ok && res.status === 200) event.waitUntil(put(cache,req,res.clone()));
     return res;
   })());
 });

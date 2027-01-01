@@ -61,6 +61,8 @@ function restore(key:string,terms:string[]):Run|null{
 }
 export function chapterCardsForAtlas(boot:Bootstrap){
   const structures=boot.layers.filter(l=>l.status==='ready').flatMap(l=>l.structures)
+  const byLatin=new Map<string,Structure[]>();for(const item of structures){const k=norm(item.latin),list=byLatin.get(k)??[];list.push(item);byLatin.set(k,list);}
+  const marksByParent=new Map<string,Bootstrap['landmarks']>();for(const m of boot.landmarks){const k=norm(m.structureLatin),list=marksByParent.get(k)??[];list.push(m);marksByParent.set(k,list);}
   const rows: {hc:string;term:string;clue:string;parent?:string}[]=chapters.flatMap(c=>c.terms.map(([term,clue])=>({term,clue,hc:c.id})))
   let section='3'
   for(const line of extraRows.trim().split('\n')){
@@ -88,11 +90,11 @@ export function chapterCardsForAtlas(boot:Bootstrap){
   return rows.filter(r=>{const key=r.hc+'|'+r.term;if(seen.has(key))return false;seen.add(key);return true}).map(r=>{
    const terms=[r.term,...(r.term.endsWith('(manus)')||r.term.endsWith('(pedis)')||r.parent?[baseTerm(r.term)]:[]),...(aliases[r.term]||[])].map(norm)
    // A real geometry match is preferred; landmarks may use only a stored anchor on their parent.
-   const direct=structures.find(s=>terms.includes(norm(s.latin))&&(!r.parent||norm(s.latin)===norm(r.term))&&regionMatch(s,r.term,r.hc))
-   const matches=boot.landmarks.filter(l=>(!r.parent||norm(l.structureLatin)===norm(r.parent)) &&
+   const direct=terms.flatMap(term=>byLatin.get(term)??[]).find(s=>(!r.parent||norm(s.latin)===norm(r.term))&&regionMatch(s,r.term,r.hc))
+   const matches=(r.parent?marksByParent.get(norm(r.parent))??[]:boot.landmarks).filter(l=>
     (terms.includes(norm(l.latin))||!!r.parent&&norm(l.latin).startsWith(norm(baseTerm(r.term)))))
    const m=matches.length===1?matches[0]:undefined
-   const anchored=m?structures.find(s=>norm(s.latin)===norm(m.structureLatin)&&boot.landmarkAnchors[m.id+'@'+s.id]):undefined
+   const anchored=m?(byLatin.get(norm(m.structureLatin))??[]).find(s=>boot.landmarkAnchors[m.id+'@'+s.id]):undefined
    const s=anchored??direct
    return {...r,s,marker:m&&anchored?m.id+'@'+anchored.id:undefined}
   })

@@ -75,6 +75,7 @@ export class ViewerEngine {
   private readonly keyLight = new THREE.DirectionalLight(0xfff1e0, 1.7);
   private readonly pmrem: THREE.PMREMGenerator;
   private readonly envTexture: THREE.Texture;
+  private readonly envTarget:THREE.WebGLRenderTarget;
   private readonly draco: DRACOLoader;
   private readonly ktx2: KTX2Loader;
   private readonly loader: GLTFLoader;
@@ -88,6 +89,7 @@ export class ViewerEngine {
   private readonly layers = new Map<LayerId, LayerRuntime>();
   private readonly entries = new Map<string, Entry>();
   private readonly markers: Marker[] = [];
+  private readonly landmarksByLatin=new Map<string,Bootstrap['landmarks']>();
   private readonly markerGeometry = new THREE.SphereGeometry(1, 14, 10);
   private readonly markerMaterial = new THREE.MeshBasicMaterial({ color: 0x59d2e0, toneMapped: false });
   private readonly studyLandmarkMaterial = new THREE.MeshBasicMaterial({color:0xe72720,toneMapped:false,depthTest:false});
@@ -140,6 +142,7 @@ export class ViewerEngine {
   private fpsCap = 0;
   private lastRenderTime = 0;
   private disposed = false;
+  private drawingPaused=false;
   private viewW = 1;
   private viewH = 1;
   private pointer: { x: number; y: number; inside: boolean } = { x: 0, y: 0, inside: false };
@@ -157,6 +160,7 @@ export class ViewerEngine {
     this.theme = opts.theme;
     this.index = new AnatomyIndex(opts.boot);
     this.anchors = { ...opts.boot.landmarkAnchors };
+    for(const def of opts.boot.landmarks){const list=this.landmarksByLatin.get(def.structureLatin)??[];list.push(def);this.landmarksByLatin.set(def.structureLatin,list);}
 
     // WebGL renderer: physically based, correct colour management (sRGB output, linear working space), MSAA.
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -172,7 +176,9 @@ export class ViewerEngine {
 
     // Studio lighting: procedural image-based lighting + soft key, fill and rim.
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.envTexture = this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const room=new RoomEnvironment();
+    const envTarget=this.pmrem.fromScene(room,0.04);room.dispose();
+    this.envTexture=envTarget.texture;this.envTarget=envTarget;
     this.scene.environment = this.envTexture;
     this.scene.environmentIntensity = 0.85;
     this.scene.background = new THREE.Color(THEME_BG(this.theme));
@@ -267,6 +273,7 @@ export class ViewerEngine {
       await this.ensureLayer('skeleton');
       if (skeleton.state.load === 'error') error = skeleton.state.error;
     }
+    if(this.disposed)throw new Error('Viewer closed');
     const fallback = !skeleton || skeleton.state.load !== 'loaded';
     if (fallback) {
       this.fallbackGroup = buildFallbackSkeleton();
@@ -283,6 +290,7 @@ export class ViewerEngine {
     await nextFrame(); await nextFrame();
     this.invalidate();
     await nextFrame();
+    if(this.disposed)throw new Error('Viewer closed');
     const rendered = this.checkRendered();
     { // one line that tells whether something is on screen: shows up in the log
       const visible = [...this.entries.values()].filter((e) => e.root.visible).length;
@@ -315,6 +323,7 @@ export class ViewerEngine {
       if (this.stopPreloading()) break;
       if (this.released.has(L.info.id)) continue;
       await this.ensureLayer(L.info.id, 'background');
+      if(this.disposed)return;
       if (L.state.load === 'loaded' && (navigator.hardwareConcurrency || 8)>4) {
         await this.whenIdle();
         if (!this.disposed && L.state.load==='loaded') this.warmUp(L);
@@ -362,6 +371,7 @@ export class ViewerEngine {
   }
 
   ensureLayer(id: LayerId, _intent: 'foreground' | 'background' = 'foreground'): Promise<void> {
+    if(this.disposed)return Promise.resolve();
     const rt = this.layers.get(id);
     if (!rt) return Promise.resolve();
     if (rt.state.load === 'loaded' || rt.state.load === 'unavailable') return Promise.resolve();
@@ -370,9 +380,9 @@ export class ViewerEngine {
     rt.state.error = null;
     this.emit();
     rt.promise = this.loadLayer(rt)
-      .then(() => { rt.state.load = 'loaded'; })
-      .catch((e: unknown) => { rt.state.load = 'error'; rt.state.error = String(e); window.osteo.log('error', `layer ${id}: ${String(e)}`); })
-      .finally(() => { rt.promise = null; this.recompute(); this.emit(); });
+      .then(() => { if(!this.disposed)rt.state.load = 'loaded'; })
+      .catch((e: unknown) => { if(!this.disposed){rt.state.load = 'error'; rt.state.error = String(e); window.osteo.log('error', `layer ${id}: ${String(e)}`);} })
+      .finally(() => { rt.promise = null;if(!this.disposed){this.recompute(); this.emit();} });
     return rt.promise;
   }
 
@@ -428,7 +438,10 @@ export class ViewerEngine {
     if (zana) {
       scene = new THREE.Group();
       scene.name = 'zanatomy:' + rt.info.id;
-      for (const u of [url, ...rt.info.extraModelUrls]) scene.add(await this.loadModelScene(u));
+      for (const u of [url, ...rt.info.extraModelUrls]) {
+        scene.add(await this.loadModelScene(u));
+        if(this.disposed){releaseTree(scene,[]);return;}
+      }
       if (!this.bodyTransform) this.bodyTransform = { rotation: new THREE.Euler(), scale: 1, position: new THREE.Vector3() };
       this.flattenStructures(rt, scene);
     } else {
@@ -441,6 +454,7 @@ export class ViewerEngine {
       // Draco / KTX2 decoding runs in web workers; image decoding uses ImageBitmap off the main thread.
       const gltf = await this.loader.loadAsync(url).catch((err: unknown) => { throw new Error(`cannot load ${url}: ${String(err)}`); });
       scene = gltf.scene;
+      if(this.disposed){releaseTree(scene,[]);return;}
       this.normalize(scene, tf, rt.info.id);
     }
     rt.group.add(scene);
@@ -451,6 +465,7 @@ export class ViewerEngine {
       window.osteo.log('info', `bounds ${rt.info.id}: size (${f(sz)}) m, center (${f(ce)}) m`);
     }
     await this.registerEntries(rt, scene, mapping ?? {});
+    if(this.disposed)return;
     if (zana) { // meshes that belong to no structure of this layer (the other layer of a shared file) are not shown
       for (const m of rt.unmapped) m.removeFromParent();
       rt.unmapped.length = 0; rt.unmappedMaterials.length = 0;
@@ -515,17 +530,20 @@ export class ViewerEngine {
     const byMesh = new Map(rt.info.structures.map((s) => [s.meshName, s]));
     const claimed = new WeakSet<THREE.Object3D>();
     const roots: { s: (typeof rt.info.structures)[number]; o: THREE.Object3D }[] = [];
+    const rootIds=new Set<string>();
     const visit = (o: THREE.Object3D): void => {
       const s = byMesh.get(mapping[o.name] ?? o.name);
-      if (s && !this.entries.has(s.id) && !roots.some((r) => r.s.id === s.id)) { roots.push({ s, o }); o.traverse((c) => claimed.add(c)); return; }
+      if (s && !this.entries.has(s.id) && !rootIds.has(s.id)) { rootIds.add(s.id);roots.push({ s, o }); o.traverse((c) => claimed.add(c)); return; }
       for (const c of [...o.children]) visit(c);
     };
     for (const c of [...scene.children]) visit(c);
     let n = 0;
     for (const r of roots) {
+      if(this.disposed)return;
       this.makeEntry(rt, r.s, r.o);
       if (++n % 10 === 0) await nextFrame(); // time-slice so the UI never blocks
     }
+    if(this.disposed)return;
     for (const s of rt.info.structures) if (s.members && s.members.length > 0 && !this.entries.has(s.id)) this.makeVirtualEntry(rt, s);
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
@@ -1259,8 +1277,10 @@ export class ViewerEngine {
 
   private invalidate(): void { this.needRender = Math.max(this.needRender, 3); }
 
+  /** The card embed uses an independent renderer; suspend the hidden backing canvas after startup. */
+  setDrawingPaused(paused:boolean):void{if(this.disposed||this.drawingPaused===paused)return;this.drawingPaused=paused;this.lastTime=0;this.renderer.setAnimationLoop(paused?null:t=>this.frame(t));if(!paused)this.invalidate();}
   private frame(time: number): void {
-    if (this.disposed) return;
+    if (this.disposed||this.drawingPaused) return;
     const dt = this.lastTime ? Math.min(0.05, (time - this.lastTime) / 1000) : 1 / 60;
     const interval = time - this.lastTime;
     this.lastTime = time;
@@ -1924,6 +1944,9 @@ export class ViewerEngine {
     else { this.setFocus(target, { record: false, forceCamera: true }); this.quizFramed = key; }
   }
 
+  /** Reset only the current quiz camera; do not clear feedback or reveal a hidden answer. */
+  quizFrame():void{const target=this.focus,box=this.boxOfTarget(target);this.fitCameraToBox(box,true,false,1.2,false,target.kind==='structure' ? .5 : 0);this.invalidate();}
+
   /** Smooth green (correct) or red (wrong) glow on one structure. */
   quizFeedback(id: string, kind: 'good' | 'bad'): void {
     const e = this.entries.get(id);
@@ -2053,7 +2076,7 @@ export class ViewerEngine {
     if (this.quizMode) { const h = this.pick(ev.clientX, ev.clientY); this.quizClick?.(h.entry ? h.entry.id : null); return; }
     if (this.landmarkEditKey && ev.shiftKey) { this.placeAnchor(ev.clientX, ev.clientY); return; }
     const hit = this.pick(ev.clientX, ev.clientY);
-    if (hit.marker) { this.setFocus({ kind: 'structure', id: hit.marker.entryId }, { detail: true }); return; }
+    if (hit.marker) {this.focusStudyTarget(hit.marker.entryId,hit.marker.key);return;}
     if (hit.entry) { this.clickEntry(hit.entry); return; }
     this.clearSelection();
   }
@@ -2063,9 +2086,8 @@ export class ViewerEngine {
   private rebuildMarkers(): void {
     for (const m of this.markers) m.mesh.removeFromParent();
     this.markers.length = 0;
-    for (const def of this.boot.landmarks) {
-      for (const e of this.entries.values()) {
-        if (e.structure.latin !== def.structureLatin) continue;
+    for(const e of this.entries.values()){
+      for(const def of this.landmarksByLatin.get(e.structure.latin)??[]){
         const key = `${def.id}@${e.id}`;
         const a = this.anchors[key];
         if (!a) continue;
@@ -2192,9 +2214,8 @@ export class ViewerEngine {
     if (this.disposed) return;
     const layers = [...this.layers.values()].map((l) => ({ ...l.state }));
     const landmarkList: LandmarkEntry[] = [];
-    for (const def of this.boot.landmarks) {
-      for (const e of this.entries.values()) {
-        if (e.structure.latin !== def.structureLatin) continue;
+    for(const e of this.entries.values()){
+      for(const def of this.landmarksByLatin.get(e.structure.latin)??[]){
         const key = `${def.id}@${e.id}`;
         landmarkList.push({ key, latin: def.latin + sideTag(e.structure.side), structureId: e.id, placed: !!this.anchors[key] });
       }
@@ -2212,6 +2233,7 @@ export class ViewerEngine {
   dismissNotice(): void { this.notice = null; this.emit(); }
 
   dispose(): void {
+    if(this.disposed)return;
     this.disposed = true;
     window.clearTimeout(this.historyTimer);
     this.clearFeedbackTimers();
@@ -2228,17 +2250,23 @@ export class ViewerEngine {
     this.ro.disconnect();
     this.labels.dispose();
     this.controls.dispose();
+    this.gtao.dispose();
     this.composer.dispose();
     this.maskTarget?.dispose();
     this.draco.dispose();
     this.ktx2.dispose();
-    this.envTexture.dispose();
+    for(const marker of this.markers)marker.mesh.removeFromParent();this.markers.length=0;
+    releaseTree(this.modelRoot,[]);this.entries.clear();this.layers.clear();
+    this.floor.geometry.dispose();(this.floor.material as THREE.Material).dispose();
+    this.keyLight.shadow.dispose();
+    this.envTarget.dispose();
     this.pmrem.dispose();
     this.markerGeometry.dispose();
     this.markerMaterial.dispose();
     this.studyLandmarkMaterial.dispose();
     this.depthMaterial.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
     el.remove();
   }
 }

@@ -47,10 +47,10 @@ function weightedSample<T>(items: T[], weight: (t: T) => number, n: number, rng:
   return out;
 }
 
-function choiceQuestion(s: Structure, field: AttrField, muscles: Structure[], rng: () => number): { options: string[]; correctIndex: number } | null {
+function choiceQuestion(s: Structure, field: AttrField, values:Map<AttrField,string[]>, rng: () => number): { options: string[]; correctIndex: number } | null {
   const correct = attrValue(s, field);
   if (!correct) return null;
-  const distractors = [...new Set(muscles.filter((m) => m.id !== s.id).map((m) => attrValue(m, field)).filter((v): v is string => !!v && v !== correct))];
+  const distractors = (values.get(field)??[]).filter(v=>v!==correct);
   if (distractors.length < 3) return null;
   const options = shuffle([correct, ...shuffle(distractors, rng).slice(0, 3)], rng);
   return { options, correctIndex: options.indexOf(correct) };
@@ -63,13 +63,14 @@ function choiceQuestion(s: Structure, field: AttrField, muscles: Structure[], rn
  */
 export function generateQuiz(settings: QuizSettings, structures: Structure[], available: Set<string>, weak: Map<string, { asked: number; correct: number }>, rng: () => number, only?: Set<string>): Question[] {
   const pool = poolFor(settings, structures).filter((s) => !only || only.has(s.id));
-  const withModel = pool.filter((s) => available.has(s.id));
   const muscles = structures.filter((s) => s.layer === 'muscles');
+  const values=new Map<AttrField,string[]>();
+  if(settings.types.attributes)for(const f of ATTR_FIELDS)values.set(f,[...new Set(muscles.map(s=>attrValue(s,f)).filter((v):v is string=>!!v))]);
   const wantAttr = settings.types.attributes;
   const wantVisual = settings.types.type || settings.types.click;
 
   // Candidates: every structure that can produce at least one enabled question kind.
-  const attrFields = (s: Structure) => (wantAttr && s.layer === 'muscles' ? ATTR_FIELDS.filter((f) => choiceQuestion(s, f, muscles, () => 0.5)) : []);
+  const attrFields = (s: Structure) => (wantAttr && s.layer === 'muscles' ? ATTR_FIELDS.filter(f=>!!attrValue(s,f)&&(values.get(f)?.length??0)>=4) : []);
   const candidates = pool.filter((s) => (wantVisual && available.has(s.id)) || attrFields(s).length > 0);
   if (candidates.length === 0) return [];
   const n = settings.count === 'all' ? candidates.length : Math.min(settings.count, candidates.length);
@@ -85,10 +86,10 @@ export function generateQuiz(settings: QuizSettings, structures: Structure[], av
     const visual = wantVisual && available.has(s.id);
     if (fields.length > 0 && (!visual || rng() < 0.4)) {
       const f = fields[Math.floor(rng() * fields.length)];
-      const c = choiceQuestion(s, f, muscles, rng);
+      const c = choiceQuestion(s, f, values, rng);
       if (c) return { n: i, kind: 'choice', structureId: s.id, attr: f, options: c.options, correctIndex: c.correctIndex };
     }
     const kinds = [settings.types.type ? 'type' : null, settings.types.click ? 'click' : null].filter((k): k is 'type' | 'click' => k !== null);
     return { n: i, kind: kinds[Math.floor(rng() * kinds.length)] ?? 'type', structureId: s.id };
-  }).filter((q) => q.kind === 'choice' || withModel.some((s) => s.id === q.structureId));
+  }).filter(q=>q.kind==='choice'||available.has(q.structureId));
 }

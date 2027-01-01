@@ -8,13 +8,16 @@ import { getCached, putCached } from '../ios/diskCache';
 interface Thumbable { renderThumbnail(target: { kind: 'structure'; id: string }, size?: number, layer?: string): string | null; ensureLayer(id: string): Promise<void> }
 const mem = new Map<string, string>();
 let chain: Promise<void> = Promise.resolve();
-const modelKey = (): string => { try { return localStorage.getItem('osteo.modelSet') === 'bodyparts3d' ? 'bp' : 'z'; } catch { return 'z'; } };
+const modelKey=():string=>{const selected=new URLSearchParams(location.search).get('model-set');if(selected==='z-anatomy'||selected==='bodyparts3d')return selected;try{return localStorage.getItem('osteo.modelSet')==='bodyparts3d'?'bodyparts3d':'z-anatomy';}catch{return'z-anatomy';}};
+const remember=(key:string,value:string)=>{mem.delete(key);mem.set(key,value);while(mem.size>120)mem.delete(mem.keys().next().value!);};
 const hex = (c: number | null): string => '#' + (c ?? 0xc97a70).toString(16).padStart(6, '0');
 
 export function Thumb3D({ engine, s }: { engine: ViewerEngine; s: Structure }) {
   const ref = useRef<HTMLElement>(null);
   const key = `th:${modelKey()}|${s.id}`;
-  const [src, setSrc] = useState<string | null>(mem.get(key) ?? null);
+  const [image,setImage]=useState<{key:string;src:string|null}>({key,src:mem.get(key)??null});
+  const src=image.key===key?image.src:mem.get(key)??null;
+  const setSrc=(value:string)=>setImage({key,src:value});
   useEffect(() => {
     if (src) return;
     const el = ref.current;
@@ -26,7 +29,7 @@ export function Thumb3D({ engine, s }: { engine: ViewerEngine; s: Structure }) {
       chain = chain.then(async () => {
         if (!alive) return;
         const hit = await getCached<string>(key);
-        if (hit) { mem.set(key, hit); if (alive) setSrc(hit); return; }
+        if (hit) { remember(key,hit); if (alive) setSrc(hit); return; }
         try {
           const ae = engine as unknown as Thumbable;
           await ae.ensureLayer(s.layer);
@@ -34,7 +37,7 @@ export function Thumb3D({ engine, s }: { engine: ViewerEngine; s: Structure }) {
           await new Promise((r) => window.setTimeout(r, 20));
           if (!alive) return;
           const url = ae.renderThumbnail({ kind: 'structure', id: s.id }, 96, s.layer);
-          if (url) { mem.set(key, url); void putCached(key, url); if (alive) setSrc(url); }
+          if (url) { remember(key,url); void putCached(key, url); if (alive) setSrc(url); }
         } catch { /* no picture for this structure */ }
       });
     }, { rootMargin: '160px' });

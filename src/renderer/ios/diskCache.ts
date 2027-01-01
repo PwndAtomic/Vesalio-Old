@@ -3,15 +3,19 @@
 const DB = 'osteo-cache';
 const STORE = 'atlas';
 
+let connection:Promise<IDBDatabase|null>|null=null;
 function open(): Promise<IDBDatabase | null> {
-  return new Promise((resolve) => {
+  if(connection)return connection;
+  connection=new Promise((resolve) => {
     try {
       const req = indexedDB.open(DB, 1);
-      req.onupgradeneeded = () => { req.result.createObjectStore(STORE); };
-      req.onsuccess = () => resolve(req.result);
+      req.onupgradeneeded = () => { if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE); };
+      req.onsuccess = () => {const db=req.result;db.onversionchange=()=>{db.close();connection=null;};resolve(db);};
       req.onerror = () => resolve(null);
+      req.onblocked=()=>resolve(null);
     } catch { resolve(null); }
   });
+  return connection;
 }
 
 export async function getCached<T>(key: string): Promise<T | null> {
@@ -29,7 +33,7 @@ export async function getCached<T>(key: string): Promise<T | null> {
 export async function putCached(key: string, value: unknown): Promise<void> {
   const db = await open();
   if (!db) return;
-  try { db.transaction(STORE, 'readwrite').objectStore(STORE).put({ v: value, n: JSON.stringify(value).length }, key); } catch { /* storage full: the picture is made again next time */ }
+  await new Promise<void>(resolve=>{try{const tx=db.transaction(STORE,'readwrite');tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>resolve();tx.objectStore(STORE).put({v:value,n:JSON.stringify(value).length},key);}catch{resolve();}});
 }
 
 export async function cacheBytes(): Promise<number> {
@@ -48,5 +52,5 @@ export async function cacheBytes(): Promise<number> {
 export async function clearAll(): Promise<void> {
   const db = await open();
   if (!db) return;
-  try { db.transaction(STORE, 'readwrite').objectStore(STORE).clear(); } catch { /* nothing to clear */ }
+  await new Promise<void>(resolve=>{try{const tx=db.transaction(STORE,'readwrite');tx.oncomplete=()=>resolve();tx.onerror=tx.onabort=()=>resolve();tx.objectStore(STORE).clear();}catch{resolve();}});
 }

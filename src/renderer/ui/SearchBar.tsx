@@ -60,7 +60,7 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
       const n = q.trim() ? hits.length : Math.min(6, history.length);
       setActive((a) => !n ? -1 : e.key === 'ArrowDown' ? (a + 1) % n : a <= 0 ? n - 1 : a - 1);
     } else if (e.key === 'Enter' && open) { e.preventDefault(); choose(Math.max(0, active)); }
-    else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); setActive(-1); }
+    else if (e.key === 'Escape') { e.preventDefault();e.stopPropagation();setOpen(false); setActive(-1); }
 
   };
 
@@ -73,7 +73,7 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
         role="combobox"
         aria-label={t(lang, 'searchLabel')}
         aria-expanded={open && (q.trim() !== '' || showHistory || !!onBrowse)}
-        aria-controls={listId}
+        aria-controls={open&&(q.trim()!==''||showHistory||!!onBrowse)?listId:undefined}
         aria-autocomplete="list"
         aria-activedescendant={open && active >= 0 && active < count ? listId + '-' + active : undefined}
         placeholder={t(lang, 'searchPlaceholder')}
@@ -91,7 +91,7 @@ export const SearchBar = forwardRef<HTMLInputElement, Props>(function SearchBar(
             <>
               <div className="pop-head">{t(lang, 'recentSearches')}</div>
               {history.slice(0, 6).map((h, i) => (
-                <button key={h} id={listId + '-' + i} className={'pop-row' + (i === active ? ' active' : '')} role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(i)}>{h}</button>
+                <button key={h} id={listId + '-' + i} className={'pop-row' + (i === active ? ' active' : '')} role="option" tabIndex={-1} aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(i)}>{h}</button>
               ))}
             </>
           )}

@@ -9,7 +9,7 @@ import type { ViewerEngine } from './engine';
 import { renderGroupThumb } from './regionThumb';
 
 const SIZE = 160;
-const CACHE_VERSION = 'v4'; // a new number throws away pictures that were stored by the earlier versions
+const CACHE_VERSION = 'v5'; // a new number throws away pictures that were stored by the earlier versions
 const LAYER_WAIT_MS = 8000;
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
@@ -61,6 +61,9 @@ export class ThumbService {
   private readonly pending = new Map<string, Promise<string | null>>();
   private chain: Promise<unknown> = Promise.resolve();
   private readonly signature: string;
+  private disposed=false;
+  private remember(key:string,value:string):void {this.mem.delete(key);this.mem.set(key,value);while(this.mem.size>120)this.mem.delete(this.mem.keys().next().value!);}
+  dispose():void {this.disposed=true;this.mem.clear();this.pending.clear();if(shared===this)shared=null;}
 
   constructor(private readonly engine: ViewerEngine, signatures: Record<string, string>) {
     this.signature = hash(JSON.stringify(Object.entries(signatures).sort())) + CACHE_VERSION;
@@ -106,9 +109,11 @@ export class ThumbService {
     const eng = this.engine as unknown as Renderable;
     const name = focusKey(target);
     for (const layer of this.candidates(target, wanted)) {
+      if(this.disposed)return null;
       await this.ready(layer);
       if (layer !== 'skeleton') await this.ready('skeleton' as LayerId);
       await wait(30);
+      if(this.disposed)return null;
       if (target.kind === 'region' || target.kind === 'division') {
         try {
           const ids = this.structuresOf(target).filter((s) => s.layer === layer).map((s) => s.id);
@@ -126,16 +131,20 @@ export class ThumbService {
   }
 
   get(target: FocusTarget, layer: LayerId = 'skeleton'): Promise<string | null> {
+    if(this.disposed)return Promise.resolve(null);
     const key = this.keyFor(target, layer);
     const hit = this.mem.get(key);
-    if (hit) return Promise.resolve(hit);
+    if (hit) {this.remember(key,hit);return Promise.resolve(hit);}
     const running = this.pending.get(key);
     if (running) return running;
     const job = this.chain.then(async () => {
+      if(this.disposed)return null;
       const disk = (await window.osteo.getThumbs([key]))[key];
-      if (disk) { this.mem.set(key, disk); return disk; }
+      if(this.disposed)return null;
+      if (disk) { this.remember(key,disk); return disk; }
       const url = await this.render(target, layer);
-      if (url) { this.mem.set(key, url); void window.osteo.putThumb(key, url); }
+      if(this.disposed)return null;
+      if (url) { this.remember(key,url); void window.osteo.putThumb(key, url); }
       return url;
     }).catch(() => null).finally(() => { this.pending.delete(key); });
     this.pending.set(key, job);

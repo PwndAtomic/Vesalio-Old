@@ -14,13 +14,14 @@ import './studyViewport.css';
 export type StudyStatus='loading'|'ready'|'text';
 type Model=NonNullable<ReturnType<ViewerEngine['createStudyModel']>>;
 type ViewScope='region'|'detail'|'isolated'|'body';
-type Driver={setModel:(m:Model|null)=>void; setTools:(xray:boolean,scope:ViewScope)=>void; reset:()=>void; direction:(back:boolean)=>void; dispose:()=>void};
+type Driver={setModel:(m:Model|null)=>void; setTools:(xray:boolean,scope:ViewScope)=>void; setVisible:(visible:boolean)=>void;setTheme:(theme:'light'|'dark')=>void;reset:()=>void; direction:(back:boolean)=>void; dispose:()=>void};
 function mount(host:HTMLDivElement):Driver{
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;
  renderer.domElement.className='study-live-canvas';
- renderer.domElement.setAttribute('aria-label','Interactief anatomisch 3D-model');
+ renderer.domElement.setAttribute('aria-label',document.documentElement.lang==='nl'?'Interactief anatomisch 3D-model. Gebruik pijltoetsen om te draaien, plus/min om te zoomen en Shift+pijl om te verplaatsen.':'Interactive 3D anatomy model. Arrow keys rotate, plus/minus zoom, Shift+arrow pans.');
+ renderer.domElement.tabIndex=0;
  host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();
  scene.background=new THREE.Color(studySceneColor(document.documentElement.dataset.theme==='dark'?'dark':'light'));
@@ -48,7 +49,8 @@ function mount(host:HTMLDivElement):Driver{
  const dotGeometry=new THREE.CircleGeometry(1,32),dotMaterial=new THREE.MeshBasicMaterial({color:0xe72720,transparent:true,opacity:1,depthTest:false,depthWrite:false,toneMapped:false});
  const dot=new THREE.Mesh(dotGeometry,dotMaterial);dot.visible=false;dot.renderOrder=1001;scene.add(dot);
  let model:Model|null=null,dirty=true,raf=0,dead=false,xray=true,scope:ViewScope='region';
- let width=0,height=0,initialFit=true,userMoved=false;
+ let width=0,height=0,initialFit=true,userMoved=false,visible=true;
+ function invalidate(){dirty=true;if(visible&&!dead&&!raf&&!document.hidden)raf=requestAnimationFrame(tick);}
  const radius=()=>Math.max(.0005,model?.box.getBoundingSphere(new THREE.Sphere()).radius??.1);
  const fit=()=>{
   if(!model||width<1||height<1)return;
@@ -72,7 +74,7 @@ function mount(host:HTMLDivElement):Driver{
   controls.target.copy(center);camera.position.copy(center).addScaledVector(dir,distance);
   camera.near=Math.max(.00001,targetRadius*.002);camera.far=Math.max(r*100,10);camera.updateProjectionMatrix();controls.update();
   gtao.updateGtaoMaterial({radius:Math.max(.001,r*.15),samples:16});
-  initialFit=false;dirty=true;
+  initialFit=false;invalidate();
  };
  const resize=()=>{
   const w=host.clientWidth,h=host.clientHeight;
@@ -81,7 +83,7 @@ function mount(host:HTMLDivElement):Driver{
   const pr=Math.max(.5,Math.min(Math.max(1.5,Math.min((devicePixelRatio||1)*1.25,2.5)),Math.sqrt(6e6/(w*h))));
   renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);
   camera.aspect=w/h;camera.updateProjectionMatrix();
-  if(initialFit||!userMoved)fit();dirty=true;
+  if(initialFit||!userMoved)fit();invalidate();
  };
  const ro=new ResizeObserver(resize);ro.observe(host);resize();
  const apply=()=>{
@@ -95,12 +97,11 @@ function mount(host:HTMLDivElement):Driver{
    // Skeleton stays readable in X-ray; softer tissues recede behind the highlighted target.
    m.opacity=xray?(o.userData.studyLayer==='skeleton' ? .76 : o.userData.studySupport ? .22 : .48):1;
    if(m.transparent!==xray){m.transparent=xray;m.needsUpdate=true;}m.depthWrite=!xray;
-  };model.context.traverse(style);if(scope==='body')model.body.traverse(style);dirty=true;
+  };model.context.traverse(style);if(scope==='body')model.body.traverse(style);invalidate();
  };
- const tick=()=>{
-  if(dead)return;raf=requestAnimationFrame(tick);
-  if(!model||!width||!height||document.hidden)return;
-  if(controls.update())dirty=true;
+ function tick(){
+  raf=0;if(dead||!visible||!model||!width||!height||document.hidden)return;
+  const moved=controls.update();if(moved)dirty=true;
   if(!dirty)return;dirty=false;
   // A small screen-space ring locates a tiny phalanx/landmark when the entire limb is framed.
   const p=model.markerPoint??model.box.getCenter(new THREE.Vector3());
@@ -113,37 +114,56 @@ function mount(host:HTMLDivElement):Driver{
   if(dot.visible){dot.position.copy(p);dot.quaternion.copy(camera.quaternion);dot.scale.setScalar(worldPerPixel*4.5);}
   // X-ray is rendered without opaque depth post-processing; full-quality AO when opaque.
   if(xray)renderer.render(scene,camera);else composer.render();
+  if(moved)invalidate();
+ }
+ controls.addEventListener('change',invalidate);
+ controls.addEventListener('start',()=>{userMoved=true;invalidate();});
+ const keys=(event:KeyboardEvent)=>{
+  if(!model||event.ctrlKey||event.metaKey||event.altKey)return;
+  const directions:Record<string,[number,number]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  const dir=directions[event.key],zoom=['+','=','-','_'].includes(event.key);
+  if(!dir&&!zoom&&event.key!=='Home')return;
+  event.preventDefault();event.stopPropagation();userMoved=true;
+  if(event.key==='Home'){userMoved=false;fit();return;}
+  const offset=camera.position.clone().sub(controls.target),dist=offset.length();
+  if(zoom)offset.setLength(THREE.MathUtils.clamp(dist*(event.key==='+'||event.key==='=' ? .85 : 1.18),controls.minDistance,controls.maxDistance));
+  else if(dir&&event.shiftKey){const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);const shift=right.multiplyScalar(dir[0]*dist*.065).addScaledVector(up,-dir[1]*dist*.065);controls.target.add(shift);}
+  else if(dir){const spherical=new THREE.Spherical().setFromVector3(offset);spherical.theta+=dir[0]*Math.PI/12;spherical.phi=THREE.MathUtils.clamp(spherical.phi+dir[1]*Math.PI/12,.05,Math.PI-.05);offset.setFromSpherical(spherical);}
+  camera.position.copy(controls.target).add(offset);controls.update();invalidate();
  };
- controls.addEventListener('change',()=>{dirty=true;});
- controls.addEventListener('start',()=>{userMoved=true;});
- tick();
+ renderer.domElement.addEventListener('keydown',keys);
+ document.addEventListener('visibilitychange',invalidate);
+ invalidate();
  return {
   setModel(next){
    if(model){scene.remove(model.group,model.context,model.body);model.dispose();}
    model=next;initialFit=true;userMoved=false;
    if(next){scene.add(next.group,next.context,next.body);apply();fit();}
-   else {hint.visible=false;dot.visible=false;renderer.clear();dirty=true;}
+   else {hint.visible=false;dot.visible=false;renderer.clear();invalidate();}
   },
+  setVisible(on){visible=on;if(!on&&raf){cancelAnimationFrame(raf);raf=0;}if(on)invalidate();},
+  setTheme(theme){scene.background=new THREE.Color(studySceneColor(theme));invalidate();},
   setTools(x,c){const changed=scope!==c;xray=x;scope=c;apply();if(changed){userMoved=false;fit();}},
   reset(){userMoved=false;fit();},
-  direction(back){if(!model)return;userMoved=true;const d=camera.position.distanceTo(controls.target);camera.position.copy(controls.target).add(new THREE.Vector3(0,.05,back?-1:1).normalize().multiplyScalar(d));controls.update();dirty=true;},
+  direction(back){if(!model)return;userMoved=true;const d=camera.position.distanceTo(controls.target);camera.position.copy(controls.target).add(new THREE.Vector3(0,.05,back?-1:1).normalize().multiplyScalar(d));controls.update();invalidate();},
   dispose(){
-   dead=true;cancelAnimationFrame(raf);ro.disconnect();controls.dispose();
+   dead=true;cancelAnimationFrame(raf);ro.disconnect();renderer.domElement.removeEventListener('keydown',keys);document.removeEventListener('visibilitychange',invalidate);controls.dispose();
    if(model){scene.remove(model.group,model.context,model.body);model.dispose();model=null;}
    hintGeometry.dispose();hintMaterial.dispose();dotGeometry.dispose();dotMaterial.dispose();gtao.dispose();composer.dispose();environment.dispose();pmrem.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
   }
  };
 }
 
-export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=true,controls=true}:{
+export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=true,controls=true,visible=true,theme}:{
  boot:Bootstrap;engine:ViewerEngine;structure?:Structure;marker?:string;cardKey:string;
- onStatus:(s:{key:string;status:StudyStatus})=>void;nl?:boolean;controls?:boolean;
+ onStatus:(s:{key:string;status:StudyStatus})=>void;nl?:boolean;controls?:boolean;visible?:boolean;theme?:'light'|'dark';
 }){
  const host=useRef<HTMLDivElement>(null),driver=useRef<Driver|null>(null);
  const [xray,setXray]=useState(true),[scope,setScope]=useState<ViewScope>('region'),[back,setBack]=useState(false);
  const [state,setState]=useState<{key:string;status:StudyStatus}>({key:'',status:'loading'});
  const status=state.key===cardKey?state.status:'loading';
  const callback=useRef(onStatus);callback.current=onStatus;
+ const presentation=useRef({visible,theme});presentation.current={visible,theme};
  useEffect(()=>()=>{driver.current?.dispose();driver.current=null;},[]);
  useEffect(()=>{
   let alive=true;
@@ -153,8 +173,8 @@ export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=
   publish('loading');
   const load=async()=>{
    try{
-    const structures=boot.layers.flatMap(l=>l.structures),ids=new Set<string>();
-    const visit=(id:string)=>{if(ids.has(id))return;ids.add(id);structures.find(s=>s.id===id)?.members?.forEach(visit);};
+    const structures=new Map(boot.layers.flatMap(l=>l.structures).map(s=>[s.id,s])),ids=new Set<string>();
+    const visit=(id:string)=>{if(ids.has(id))return;ids.add(id);structures.get(id)?.members?.forEach(visit);};
     visit(structure.id);
     const layers=boot.layers.filter(l=>l.status==='ready'&&(l.id==='skeleton'||l.structures.some(s=>ids.has(s.id))||((structure.layer==='nerves'||structure.layer==='vessels')&&l.id==='muscles')));
     // Missing supporting tissue must not turn a valid target into a text-only card.
@@ -162,7 +182,7 @@ export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=
     if(!alive||!host.current)return;
     const model=engine.createStudyModel(structure.id,marker);
     if(!model){publish('text');return;}
-    try {if(!driver.current)driver.current=mount(host.current);driver.current.setTools(true,'region');driver.current.setModel(model);}
+    try {if(!driver.current)driver.current=mount(host.current);driver.current.setVisible(presentation.current.visible);if(presentation.current.theme)driver.current.setTheme(presentation.current.theme);driver.current.setTools(true,'region');driver.current.setModel(model);}
     catch{model.dispose();throw Error('Study renderer unavailable');}
     publish('ready');
    }catch{if(alive){driver.current?.setModel(null);publish('text');}}
@@ -170,6 +190,7 @@ export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=
   void load();return()=>{alive=false;};
  },[boot,engine,structure,marker,cardKey]);
  useEffect(()=>driver.current?.setTools(xray,scope),[xray,scope]);
+ useEffect(()=>{driver.current?.setVisible(visible);if(theme)driver.current?.setTheme(theme);},[visible,theme]);
  const T=(a:string,b:string)=>nl?a:b;
  return <div className="study-live" data-state={status}>
   <div ref={host} className="study-live-host"/>

@@ -51,7 +51,7 @@ interface MarkApi {
 }
 
 export function App() {
-  const initialParams=new URLSearchParams(location.search);
+  const initialParams=useMemo(()=>new URLSearchParams(location.search),[]);
   const embeddedStudy=window.parent!==window&&initialParams.get('fc-view')==='lumora';
   const embeddedCard=window.parent!==window&&initialParams.get('fc-view')==='card';
   const embeddedAtlas=window.parent!==window&&['atlas-quiz','atlas-flash'].includes(initialParams.get('fc-view')||'');
@@ -88,30 +88,32 @@ export function App() {
   const reported = useRef(false);
   const restored = useRef(false);
   const bootRef = useRef<Bootstrap | null>(null);
+  const bootstrapRequest=useRef<Promise<Bootstrap>|null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   bootRef.current = boot;
 
   // ---- bootstrap, system preferences, voices
   useEffect(() => {
-    window.osteo.bootstrap()
+    let alive=true;
+    (bootstrapRequest.current??=window.osteo.bootstrap())
       .then((b) => {
-        setBoot(embeddedCard?{...b,settings:{...b.settings,preloadAll:false}}:b); setSettings(b.settings); setProgress(b.progress); setPresentation(b.presentationMode);
-        if(!embeddedAtlas){quizRef.current = b.quiz; setQuiz(b.quiz);}
+        if(!alive)return;
+        setBoot(embedded?{...b,settings:{...b.settings,preloadAll:false}}:b); setSettings(b.settings); setProgress(b.progress); setPresentation(b.presentationMode);
+        if(!embedded){quizRef.current = b.quiz; setQuiz(b.quiz);}
         if (b.session) setPanels(window.innerWidth > 760 ? b.session.panels : { ...b.session.panels, infoOpen: false });
         const rec = [b.recovered.settings, b.recovered.progress, b.recovered.session, b.recovered.quiz];
         if (rec.includes('defaults')) setToast(t(b.settings.language, 'recoveredDefaults'));
         else if (rec.includes('backup')) setToast(t(b.settings.language, 'recoveredBackup'));
       })
-      .catch((e) => { setFatal(String(e)); window.osteo.log('error', 'bootstrap failed: ' + String(e)); });
+      .catch((e) => { if(!alive)return;setFatal(String(e)); window.osteo.log('error', 'bootstrap failed: ' + String(e)); });
     const unsub = window.osteo.onPresentationChanged(setPresentation);
     const dm = window.matchMedia('(prefers-color-scheme: dark)'), rm = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onDm = (e: MediaQueryListEvent) => setSystemDark(e.matches), onRm = (e: MediaQueryListEvent) => setSystemReduce(e.matches);
     dm.addEventListener('change', onDm); rm.addEventListener('change', onRm);
-    if (speechAvailable()) {
-      const sync = () => setVoicesReady(window.speechSynthesis.getVoices().length > 0);
-      sync(); window.speechSynthesis.addEventListener('voiceschanged', sync);
-    }
-    return () => { unsub(); dm.removeEventListener('change', onDm); rm.removeEventListener('change', onRm); };
+    const sync = () => setVoicesReady(window.speechSynthesis.getVoices().length > 0);
+    const speech=speechAvailable()&&!embedded;
+    if(speech){sync();window.speechSynthesis.addEventListener('voiceschanged',sync);}
+    return () => { alive=false;unsub(); dm.removeEventListener('change', onDm); rm.removeEventListener('change', onRm);if(speech)window.speechSynthesis.removeEventListener('voiceschanged',sync); };
   }, []);
 
   // Lumora supplies and owns this embedded session's account-specific quiz data.
@@ -150,8 +152,8 @@ export function App() {
   // ---- text size of the side panels: applied as a CSS variable and kept on this device
   useEffect(() => {
     document.documentElement.style.setProperty('--ui-zoom', String(zoomFor(textStep)));
-    writeTextStep(textStep);
-  }, [textStep]);
+    if(!embedded)writeTextStep(textStep);
+  }, [textStep,embedded]);
 
   // ---- viewer
   const onReport = useCallback((r: ViewerReport) => {
@@ -189,6 +191,8 @@ export function App() {
   }, [engine,embeddedAtlas,embeddedCard]);
   useEffect(()=>{if((embeddedAtlas||embeddedCard)&&engine&&state?.ready){engine.setTools({detailMode:'full'});engine.setQuality('high');engine.setQuizMode(true);}},[embeddedAtlas,embeddedCard,engine,state?.ready]);
 
+  useEffect(()=>{if(embeddedCard&&engine&&report?.webgl)engine.setDrawingPaused(true);},[embeddedCard,engine,report]);
+
   // restore the saved session once the viewer is ready
   useEffect(() => {
     if (!engine || !report || !report.webgl || restored.current) return;
@@ -202,6 +206,7 @@ export function App() {
   const latest = useRef({ engine, panels });
   latest.current = { engine, panels };
   useEffect(() => {
+    if(embedded)return;
     const save = () => {
       const { engine: e, panels: p } = latest.current;
       if (embedded || !e || modeRef.current !== 'explore' || (!restored.current && bootRef.current?.session)) return;
@@ -223,14 +228,16 @@ export function App() {
     setQuiz(next);
     window.clearTimeout(quizTimer.current);
     if(embeddedAtlas){window.parent.postMessage({channel:'anatavio-atlas-v1',type:'progress',progress:next},atlasOrigin);return;}
+    if(embedded)return;
     if (immediate) void window.osteo.saveQuiz(next).catch((e: unknown) => window.osteo.log('error', String(e)));
     else quizTimer.current = window.setTimeout(() => { if (quizRef.current) void window.osteo.saveQuiz(quizRef.current); }, 900);
-  }, [embeddedAtlas]);
+  }, [embedded,embeddedAtlas,atlasOrigin]);
   useEffect(() => {
-    const flush = () => { if(embeddedAtlas)return; if (quizRef.current) void window.osteo.saveQuiz(quizRef.current); };
+    const flush = () => { if(embedded)return; if (quizRef.current) void window.osteo.saveQuiz(quizRef.current); };
     window.addEventListener('beforeunload', flush);
-    return () => window.removeEventListener('beforeunload', flush);
-  }, [embeddedAtlas]);
+    const hide=()=>{if(document.hidden)flush();};document.addEventListener('visibilitychange',hide);
+    return () => {window.removeEventListener('beforeunload', flush);document.removeEventListener('visibilitychange',hide);window.clearTimeout(quizTimer.current);};
+  }, [embedded]);
   const enterAtlasQuiz = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('quiz'); setSidebarOpen(true); setDialog(null); }, [engine]);
   const enterQuiz = useCallback(()=>{const model=bootRef.current?.layers.find(l=>l.id==='skeleton')?.modelFolder.includes('bodyparts')?'bodyparts3d':'z-anatomy';openAtlasQuizLumora(model);},[]);
   const enterAtlasFlash = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('flash'); setSidebarOpen(true); setDialog(null); }, [engine]);
@@ -261,14 +268,14 @@ export function App() {
   const exitQuiz = useCallback(() => { if(embeddedAtlas){window.parent.postMessage({channel:'anatavio-atlas-v1',type:'exit'},atlasOrigin);return;}engine?.setQuizMode(false); setMode('explore'); }, [engine,embeddedAtlas]);
 
   // ---- progress
-  const op = useCallback((o: ProgressOp) => { window.osteo.progressOp(o).then(setProgress).catch((e) => window.osteo.log('error', String(e))); }, []);
+  const op = useCallback((o: ProgressOp) => {if(!embedded)window.osteo.progressOp(o).then(setProgress).catch((e) => window.osteo.log('error', String(e)));},[embedded]);
   const selectionId = state?.selectionId ?? null;
-  useEffect(() => { if (selectionId && mode === 'explore') { play('select'); op({ type: 'addRecent', id: selectionId }); setPanels((p) => (p.infoOpen ? p : { ...p, infoOpen: true })); } }, [selectionId, op, mode]);
+  useEffect(() => { if (!embedded && selectionId && mode === 'explore') { play('select'); op({ type: 'addRecent', id: selectionId }); setPanels((p) => (p.infoOpen ? p : { ...p, infoOpen: true })); } }, [selectionId, op, mode,embedded]);
 
   const update = useCallback((patch: Partial<Settings>) => {
     setSettings((s) => (s ? { ...s, ...patch } : s));
-    window.osteo.setSettings(patch).then(setSettings).catch((e) => window.osteo.log('error', String(e)));
-  }, []);
+    if(!embedded)window.osteo.setSettings(patch).then(setSettings).catch((e) => window.osteo.log('error', String(e)));
+  }, [embedded]);
 
   // First start on a new installation only: the graphics quality is set to what this device reports (cores, memory, graphics card). The choice stays changeable in the settings and is never repeated.
   useEffect(() => {
@@ -285,7 +292,8 @@ export function App() {
 
   // ---- search and navigation
   const searchIndex = useMemo(() => (boot ? new SearchIndex(buildSearchDocs(boot.layers, boot.landmarks, boot.regions)) : null), [boot]);
-  const thumbs = useMemo(() => (engine && boot && report?.webgl ? new ThumbService(engine, boot.modelSignatures) : null), [engine, boot, report]);
+  const thumbs = useMemo(() => (!embedded&&engine && boot && report?.webgl ? new ThumbService(engine, boot.modelSignatures) : null), [engine, boot, report,embedded]);
+  useEffect(()=>()=>thumbs?.dispose(),[thumbs]);
 
   const navigationRequest = useRef(0);
   const goToStructure = useCallback(async (id: string, detail: boolean, study?: {marker?: string}) => {
@@ -326,8 +334,12 @@ export function App() {
 
   const pickHit = useCallback((hit: SearchHit, query: string) => {
     if (query.trim()) op({ type: 'addSearch', query });
-    void goToStructure(hit.doc.structureId, hit.doc.kind === 'landmark');
-  }, [goToStructure, op]);
+    if(hit.doc.kind==='landmark'){
+      const marker=boot?.landmarkAnchors[hit.doc.id]?hit.doc.id:undefined;
+      if(!marker)setToast(lang==='nl'?'Geen 3D-markering voor dit oriëntatiepunt; het bijbehorende bot wordt getoond.':'No 3D marker for this landmark; showing its parent structure.');
+      void goToStructure(hit.doc.structureId,true,marker?{marker}:undefined);
+    }else void goToStructure(hit.doc.structureId,false);
+  }, [goToStructure, op,boot,lang]);
 
   const directLinkOpened = useRef(false);
   useEffect(() => {
@@ -413,6 +425,7 @@ export function App() {
 
   // ---- keyboard shortcuts
   useEffect(() => {
+    if(embedded)return;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
@@ -439,7 +452,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [engine, state, selectionId, progress, dialog, op]);
+  }, [engine, state, selectionId, progress, dialog, op,embedded]);
 
   if (fatal) return <div className="fatal">Startup error: {fatal}</div>;
   if (!boot || !settings || !progress || !searchIndex) return <div className="app"><div className="stage-skeleton" aria-busy="true" /></div>;
