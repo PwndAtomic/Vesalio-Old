@@ -23,6 +23,8 @@ import { ResizeHandle } from './ui/ResizeHandle';
 import { EmptyState, Icon, Skeleton } from './ui/States';
 import { TourOverlay } from './lab/TourOverlay';
 import { play, setSoundsEnabled } from './sound';
+import {openLumora,lumoraUrl} from './lab/lumoraLink';
+import {readStructureFlash,clearStructureFlash} from './lab/flashRequest';
 import { useCursorGlow } from './ui/useCursorGlow';
 import { FloatingToolbar } from './ui/FloatingToolbar';
 import { DEFAULT_STEP, TEXT_STEPS, readTextStep, stepDown, stepUp, writeTextStep, zoomFor } from './textSize';
@@ -30,6 +32,7 @@ import { readDevice, startMemoryGuard, suggestQuality } from './perf';
 
 // Rarely used screens are loaded on demand so the first paint stays fast.
 const QuizPanel = lazy(() => import('./quiz/QuizPanel').then((m) => ({ default: m.QuizPanel })));
+const StudyEmbed = lazy(() => import('./lab/StudyEmbed').then(m=>({default:m.StudyEmbed})));
 const Flashcards = lazy(() => import('./lab/Flashcards').then((m) => ({ default: m.Flashcards })));
 const About = lazy(() => import('./ui/About'));
 const AnatomyReference = lazy(() => import('./ui/AnatomyReference'));
@@ -44,6 +47,7 @@ interface MarkApi {
 }
 
 export function App() {
+  const embeddedStudy=window.parent!==window&&new URLSearchParams(location.search).get('fc-view')==='lumora';
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -195,8 +199,10 @@ export function App() {
     window.addEventListener('beforeunload', flush);
     return () => window.removeEventListener('beforeunload', flush);
   }, []);
-  const enterQuiz = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('quiz'); setSidebarOpen(true); setDialog(null); }, [engine]);
-  const enterFlash = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('flash'); setSidebarOpen(true); setDialog(null); }, [engine]);
+  const enterAtlasQuiz = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('quiz'); setSidebarOpen(true); setDialog(null); }, [engine]);
+  const enterQuiz = useCallback(() => openLumora('quiz'), []);
+  const enterAtlasFlash = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('flash'); setSidebarOpen(true); setDialog(null); }, [engine]);
+  const enterFlash = useCallback(() => {const id=readStructureFlash();clearStructureFlash();const structure=id?bootRef.current?.layers.flatMap(l=>l.structures).find(s=>s.id===id):undefined;openLumora('flip',undefined,structure);}, []);
   useEffect(() => {
     const flash = () => enterFlash();
     const reference = () => setDialog('reference');
@@ -300,7 +306,10 @@ export function App() {
       const start = params.get('start'), system = params.get('system') as LayerId | null;
       if (start === 'quiz' || start === 'flash') {
         setTour(false);
-        if (start === 'quiz') enterQuiz(); else enterFlash();
+        const url=lumoraUrl(start==='quiz'?'quiz':params.get('fc-mode')==='quiz'?'quiz':'flip',params);
+        if(location.protocol==='https:'&&location.hostname==='pwndatomic.github.io'){location.replace(url);return;}else window.open(url,'_blank','noopener,noreferrer');
+      } else if (start === 'atlas-quiz'||start === 'atlas-flash') {
+        if(start==='atlas-quiz')enterAtlasQuiz();else enterAtlasFlash();
       } else if (system && ['skeleton','muscles','nerves','vessels','organs','joints','ligaments'].includes(system) && state.layers.some(l=>l.id===system && l.load!=='unavailable')) {
         setTour(false);
         engine.showAll();
@@ -319,9 +328,10 @@ export function App() {
     setTour(false);
     const doc = id ? searchIndex.find(id) : undefined;
     const hit = doc ?? (q ? searchIndex.search(q, 1)[0]?.doc : undefined);
+    if (params.get('xray')==='1') engine.setTools({xray:true});
     if (hit) void goToStructure(hit.structureId, hit.kind === 'landmark');
     else { setPaletteQuery(q ?? ''); setDialog('palette'); }
-  }, [engine, state?.ready, state?.layers, searchIndex, goToStructure, enterQuiz, enterFlash]);
+  }, [engine, state?.ready, state?.layers, searchIndex, goToStructure, enterAtlasQuiz, enterAtlasFlash]);
 
   // ---- toasts
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(null), 5000); return () => window.clearTimeout(id); }, [toast]);
@@ -349,7 +359,8 @@ export function App() {
       { id: 'scan', title: t(L, 'labScan'), keywords: ['lab', 'scan', 'xray'], run: () => runScan() },
       { id: 'reference', title: L === 'nl' ? 'Anatomische begrippenbank' : 'Anatomy reference library', keywords: ['uberon', 'terminology', 'anatomie', 'reference', 'ontology'], run: () => setDialog('reference') },
       { id: 'flash', title: t(L, 'labFlash'), keywords: ['lab', 'flashcards', 'srs'], run: () => enterFlash() },
-      { id: 'quiz', title: t(L, 'quizStartBtn'), keywords: ['quiz', 'test', 'oefenen'], run: () => enterQuiz() },
+      { id: 'quiz', title: t(L, 'quizStartBtn'), keywords: ['quiz', 'test', 'oefenen','lumora'], run: () => enterQuiz() },
+      { id: 'atlasquiz', title: L==='nl'?'Atlasquiz (lokaal)':'Atlas quiz (local)',keywords:['atlas','quiz'],run:enterAtlasQuiz },
       { id: 'info', title: t(L, 'cmdInfo'), hint: 'I', keywords: ['panel'], run: () => setPanels((p) => ({ ...p, infoOpen: !p.infoOpen })) },
       { id: 'mylist', title: t(L, 'cmdFavorites'), keywords: ['favorites', 'favorieten', 'learned', 'geleerd'], run: () => { setSidebarOpen(true); setPanels((p) => ({ ...p, leftTab: 'mylist' })); } },
       { id: 'p1', title: t(L, 'presetSkeleton'), keywords: ['preset'], run: () => engine.applyPreset('skeleton') },
@@ -357,7 +368,7 @@ export function App() {
       { id: 'p3', title: t(L, 'presetNeuro'), keywords: ['preset'], run: () => engine.applyPreset('neurovascular') },
       { id: 'p4', title: t(L, 'presetFull'), keywords: ['preset'], run: () => engine.applyPreset('full') },
     ];
-  }, [engine, state, lang, dark, update, shot, enterQuiz, enterFlash, runScan]);
+  }, [engine, state, lang, dark, update, shot, enterQuiz, enterFlash, enterAtlasQuiz, runScan]);
 
   // ---- keyboard shortcuts
   useEffect(() => {
@@ -395,7 +406,7 @@ export function App() {
   const skeleton = boot.layers.find((l) => l.id === 'skeleton');
   const skeletonMissing = !skeleton || skeleton.status !== 'ready';
   const ui = engine && state;
-  const showOnboarding = !settings.onboardingDone && !obDone && !boot.smokeTest;
+  const showOnboarding = !embeddedStudy && !settings.onboardingDone && !obDone && !boot.smokeTest;
   const leftTab = panels.leftTab as LeftTab;
   const diag = () => { void navigator.clipboard.writeText(JSON.stringify({ app: boot.config.fullName, version: boot.config.version, windowsBuild: boot.windowsBuild, userAgent: navigator.userAgent, report }, null, 2)).then(() => setToast(t(lang, 'copied'))); };
 
@@ -495,6 +506,7 @@ export function App() {
       {dialog === 'settings' && <SettingsDialog lang={lang} settings={settings} dark={dark} update={update} onClose={() => setDialog(null)} onToast={setToast} onProgress={setProgress} />}
       {dialog === 'shortcuts' && <ShortcutsDialog lang={lang} onClose={() => setDialog(null)} />}
       {dialog === 'about' && <Suspense fallback={null}><About lang={lang} boot={boot} onClose={() => setDialog(null)} /></Suspense>}
+      {embeddedStudy&&engine&&state?.ready&&<Suspense fallback={null}><StudyEmbed {...{boot,engine}}/></Suspense>}
       {showOnboarding && <Onboarding lang={lang} fullName={boot.config.fullName} settings={settings} dark={dark} update={update} onDone={() => { setObDone(true); update({ onboardingDone: true }); }} />}
     </div>
   );

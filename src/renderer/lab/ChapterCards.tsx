@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom'
 import type {Props} from './Flashcards'
 import {chapters,recap} from './chapters'
 import {extraRows} from './extraChapterCards'
-import type {Structure} from '../../shared/types'
+import type {Bootstrap,Structure} from '../../shared/types'
 import {review} from './srs'
 import {StudyViewport,type StudyStatus} from './StudyViewport'
 import './chapterCards.css'
@@ -58,20 +58,7 @@ function restore(key:string,terms:string[]):Run|null{
  }catch{/* Storage may be disabled */}
  return null
 }
-export function ChapterCards(props:Config){
- const params=new URLSearchParams(location.search)
- const [hc,select]=useState(decks.find(d=>d.id===params.get('fc-hc'))?.id||'all')
- const [quiz,mode]=useState(params.get('fc-mode')==='quiz')
- const [hard,difficulty]=useState(params.get('fc-level')==='hard')
- return createPortal(<dialog className="ac-study" ref={activate} onCancel={e=>{e.preventDefault();props.onExit()}} aria-label="Anatavio studie">
- <Session key={hc+quiz+hard} {...props} {...{hc,select,quizMode:quiz,mode,hard,difficulty}}/>
- </dialog>,document.body)
-}
-function activate(el:HTMLDialogElement|null){if(el&&!el.open)el.showModal()}
-function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode,hard,difficulty}:Config & {
- hc:string;select:(s:string)=>void;quizMode:boolean;mode:(b:boolean)=>void;hard:boolean;difficulty:(b:boolean)=>void
-}){
- const all=useMemo(()=>{
+export function chapterCardsForAtlas(boot:Bootstrap){
   const structures=boot.layers.flatMap(l=>l.structures)
   const rows: {hc:string;term:string;clue:string;parent?:string}[]=chapters.flatMap(c=>c.terms.map(([term,clue])=>({term,clue,hc:c.id})))
   let section='3'
@@ -108,7 +95,21 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
    const s=anchored??direct
    return {...r,s,marker:m&&anchored?m.id+'@'+anchored.id:undefined}
   })
- },[boot])
+}
+export function ChapterCards(props:Config){
+ const params=new URLSearchParams(location.search)
+ const [hc,select]=useState(decks.find(d=>d.id===params.get('fc-hc'))?.id||'all')
+ const [quiz,mode]=useState(params.get('fc-mode')==='quiz')
+ const [hard,difficulty]=useState(params.get('fc-level')==='hard')
+ return createPortal(<dialog className="ac-study" ref={activate} onCancel={e=>{e.preventDefault();props.onExit()}} aria-label="Anatavio studie">
+ <Session key={hc+quiz+hard} {...props} {...{hc,select,quizMode:quiz,mode,hard,difficulty}}/>
+ </dialog>,document.body)
+}
+function activate(el:HTMLDialogElement|null){if(el&&!el.open)el.showModal()}
+function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode,hard,difficulty}:Config & {
+ hc:string;select:(s:string)=>void;quizMode:boolean;mode:(b:boolean)=>void;hard:boolean;difficulty:(b:boolean)=>void
+}){
+ const all=useMemo(()=>chapterCardsForAtlas(boot),[boot])
  const deck=useMemo(()=>{
   const selected=all.filter(c=>hc==='all'||(hc==='14'?(c.hc==='14'||recap.includes(c.term)||['Musculus pectoralis major','Nervus gluteus inferior','Arteria tibialis anterior','Radix posterior nervi spinalis','Ligamentum coracoacromiale','Plexus lumbalis','Nervus spinalis','Sinus transversus','Sinus sigmoideus','Extremitas sternalis'].includes(c.term)):hc===c.hc))
   return [...new Map(selected.slice().reverse().map(c=>[c.term,c])).values()].reverse()
@@ -168,7 +169,7 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
   reset()
   commit({...run,miss:ok?run.miss:[...run.miss,current.term],index:run.index+(quizMode?0:1),picked:quizMode?term:''})
  }
- const link='https://pwndatomic.github.io/anatavio/app/?start=flash&fc-hc='+hc+'&fc-mode='+(quizMode?'quiz':'flip')+'&fc-level='+(hard?'hard':'easy')
+ const link='https://pwndatomic.github.io/lumora-flash-7k2q/#/anatomy?fc-hc='+hc+'&fc-mode='+(quizMode?'quiz':'flip')+'&fc-level='+(hard?'hard':'easy')
  async function share(){
   try{
    if(navigator.share)await navigator.share({title:title(hc),url:link})
