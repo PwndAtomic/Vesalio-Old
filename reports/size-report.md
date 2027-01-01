@@ -3,11 +3,11 @@
 | Kind | Now | Baseline | Change |
 |---|---:|---:|---:|
 | models | 81.31 MiB | 81.30 MiB | +516 B |
-| images | 1.43 MiB | 1.58 MiB | -153.7 KiB |
+| images | 1.46 MiB | 1.58 MiB | -122.1 KiB |
 | code | 33.94 MiB | 1.74 MiB | +32.19 MiB |
-| data | 10.15 MiB | 9.92 MiB | +226.1 KiB |
-| other | 1.36 MiB | 904.6 KiB | +485.0 KiB |
-| **total** (3010 files) | **128.17 MiB** | 95.43 MiB | +32.74 MiB |
+| data | 10.15 MiB | 9.92 MiB | +226.6 KiB |
+| other | 2.69 MiB | 904.6 KiB | +1.81 MiB |
+| **total** (3012 files) | **129.54 MiB** | 95.43 MiB | +34.10 MiB |
 
 Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
@@ -27,14 +27,15 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | www-web/models/bodyparts3d-set/nerves.glb | 2.59 MiB |
 | www-web/models/bodyparts3d-set/skeleton.glb | 2.58 MiB |
 | www-web/models/z-anatomy/joints.glb | 1.53 MiB |
+| www-web/preview/lumora-head-hd.mp4 | 1.33 MiB |
 | www-web/data/muscles.json | 1022.2 KiB |
 | www-web/models/bodyparts3d-set/joints.glb | 1003.7 KiB |
-| www-web/models/z-anatomy/regions.glb | 973.5 KiB |
 
 ## Changed since the baseline
 
 | | File | Change |
 |---|---|---:|
+| new | www-web/preview/lumora-head-hd.mp4 | +1.33 MiB |
 | new | www-web/models/bodyparts3d-set/skin.glb | +780.7 KiB |
 | smaller | www-web/models/bodyparts3d-set/organs.glb | -780.2 KiB |
 | new | www-web/assets/three-BVMtLcXH.js | +771.1 KiB |
@@ -43,7 +44,7 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
 | new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-CmYbOqO3.js | +531.3 KiB |
+| new | www-web/assets/App-BMDvok3C.js | +531.3 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
 | new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
 | new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
@@ -58,10 +59,9 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | new | www-web/sitemap.txt | +224.9 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
 | new | www-web/preview/lumora-skeleton.mp4 | +205.2 KiB |
-| new | www-web/assets/index-BO5KE-1F.js | +191.6 KiB |
-| new | www-web/assets/App-C5VDsljz.css | +148.1 KiB |
+| new | www-web/assets/index-B0SnwQy2.js | +191.6 KiB |
 
-And 2631 more.
+And 2633 more.
 
 ## Identical files
 
@@ -69,4 +69,4 @@ None found.
 
 ## Budget
 
-- **ERROR**: The payload grew by 32.7 MiB since the baseline (limit 5 MiB).
+- **ERROR**: The payload grew by 34.1 MiB since the baseline (limit 5 MiB).

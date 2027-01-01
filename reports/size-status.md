@@ -1,6 +1,6 @@
 # Size report status
 
-Run 53180602207 on commit 350eef1bb9df4df970cc49ea9380cccd018154a8, 2027-01-01T18:28:54Z, started by push.
+Run 53182181153 on commit f4228a435307432c87e143a26de1e5bb1b149136, 2027-01-01T18:41:35Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -25,7 +25,7 @@ npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support 
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 511 packages in 7s
+added 511 packages in 6s
 ```
 
 ## test (last lines)
@@ -80,9 +80,10 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 ## report (last lines)
 
 ```
+| removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
 | new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-CmYbOqO3.js | +531.3 KiB |
+| new | www-web/assets/App-BMDvok3C.js | +531.3 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
 | new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
 | new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
@@ -97,10 +98,9 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 | new | www-web/sitemap.txt | +224.9 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
 | new | www-web/preview/lumora-skeleton.mp4 | +205.2 KiB |
-| new | www-web/assets/index-BO5KE-1F.js | +191.6 KiB |
-| new | www-web/assets/App-C5VDsljz.css | +148.1 KiB |
+| new | www-web/assets/index-B0SnwQy2.js | +191.6 KiB |
 
-And 2631 more.
+And 2633 more.
 
 ## Identical files
 
@@ -108,6 +108,6 @@ None found.
 
 ## Budget
 
-- **ERROR**: The payload grew by 32.7 MiB since the baseline (limit 5 MiB).
-::error title=Size budget::The payload grew by 32.7 MiB since the baseline (limit 5 MiB).
+- **ERROR**: The payload grew by 34.1 MiB since the baseline (limit 5 MiB).
+::error title=Size budget::The payload grew by 34.1 MiB since the baseline (limit 5 MiB).
 ```
