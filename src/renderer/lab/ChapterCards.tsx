@@ -60,7 +60,7 @@ function restore(key:string,terms:string[]):Run|null{
  return null
 }
 export function chapterCardsForAtlas(boot:Bootstrap){
-  const structures=boot.layers.flatMap(l=>l.structures)
+  const structures=boot.layers.filter(l=>l.status==='ready').flatMap(l=>l.structures)
   const rows: {hc:string;term:string;clue:string;parent?:string}[]=chapters.flatMap(c=>c.terms.map(([term,clue])=>({term,clue,hc:c.id})))
   let section='3'
   for(const line of extraRows.trim().split('\n')){
@@ -103,6 +103,18 @@ export function selectChapterCards(all:ReturnType<typeof chapterCardsForAtlas>,r
  const selected=all.filter(c=>hc==='all'||(hc==='14'?(c.hc==='14'||recap.includes(c.term)||['Musculus pectoralis major','Nervus gluteus inferior','Arteria tibialis anterior','Radix posterior nervi spinalis','Ligamentum coracoacromiale','Plexus lumbalis','Nervus spinalis','Sinus transversus','Sinus sigmoideus','Extremitas sternalis'].includes(c.term)):hc===c.hc));
  return [...new Map(selected.slice().reverse().map(c=>[c.term,c])).values()].reverse();
 }
+/** Everyday study focuses on recognising visible structures by Latin name.
+ * Keep a small number of unmodelled core terms per chapter, and preserve the
+ * entire course in advanced mode. A chapter without geometry remains usable. */
+function easyChapterTerms(boot:Bootstrap,deck:ReturnType<typeof chapterCardsForAtlas>):Set<string>{
+ const visual=deck.filter(c=>atlasCardReference(boot,c.s,c.marker,'identify'));
+ if(!visual.length)return new Set(deck.map(c=>c.term));
+ const visualTerms=new Set(visual.map(c=>c.term));
+ const coreTerms=new Set(chapters.flatMap(c=>c.terms.map(([term])=>term)));
+ const priority=(c:typeof deck[number])=>coreTerms.has(c.term)?0:c.parent?1:2;
+ const text=deck.filter(c=>!visualTerms.has(c.term)).sort((a,b)=>priority(a)-priority(b));
+ return new Set([...visualTerms,...text.slice(0,Math.max(1,Math.floor(visual.length/4))).map(c=>c.term)]);
+}
 export function chapterDeckDescriptor(boot:Bootstrap,rawHc:string,hard:boolean){
  const hc=decks.some(d=>d.id===rawHc)?rawHc:'all';
  return new URLSearchParams({deck:'course','fc-hc':hc,'model-set':atlasModelSet(boot),'fc-level':hard?'hard':'easy'});
@@ -112,11 +124,15 @@ export function exportedChapterDeck(boot:Bootstrap,rawHc:string,hard:boolean,all
  const link=new URLSearchParams({start:'flash','fc-hc':hc,'fc-level':hard?'hard':'easy','model-set':modelSet});
  // Keep the combined deck deduplicated by term, while retaining every chapter membership.
  // HC14 recap draws from earlier chapters and must not disappear when filtered in Lumora.
- const memberships=new Map<string,Set<string>>();
- for(const section of decks.filter(d=>d.id!=='all'))for(const card of selectChapterCards(all,section.id)){
+ const memberships=new Map<string,Set<string>>(),easy=new Set<string>();
+ for(const section of decks.filter(d=>d.id!=='all')){
+  const selected=selectChapterCards(all,section.id);
+  if(hc==='all'||hc===section.id)for(const term of easyChapterTerms(boot,selected))easy.add(term);
+  for(const card of selected){
   const ids=memberships.get(card.term)??new Set<string>();ids.add(section.id);memberships.set(card.term,ids);
+  }
  }
- return {version:1,source:'anatavio',sourceId:'anatavio:'+modelSet+':course:'+hc,modelSet,title:'Anatavio · '+(hc==='all'?'HC3–14 · Alle hoofdstukken':title(hc)),desc:'https://pwndatomic.github.io/anatavio/app/?'+link.toString(),cards:selectChapterCards(all,hc).map(c=>({t:c.term,d:c.clue,hc:c.hc,chapters:[...(memberships.get(c.term)??new Set([c.hc]))].sort((a,b)=>Number(a)-Number(b)),atlas:atlasCardReference(boot,c.s,c.marker,'identify')}))};
+ return {version:1,source:'anatavio',sourceId:'anatavio:'+modelSet+':course:'+hc,modelSet,defaultLevel:'easy',title:'Anatavio · '+(hc==='all'?'HC3–14 · Alle hoofdstukken':title(hc)),desc:'https://pwndatomic.github.io/anatavio/app/?'+link.toString(),cards:selectChapterCards(all,hc).map(c=>({t:c.term,d:c.clue,hc:c.hc,studyLevel:easy.has(c.term)?'easy':'hard',chapters:[...(memberships.get(c.term)??new Set([c.hc]))].sort((a,b)=>Number(a)-Number(b)),atlas:atlasCardReference(boot,c.s,c.marker,'identify')}))};
 }
 export function ChapterCards(props:Config){
  const params=new URLSearchParams(location.search)
@@ -135,6 +151,7 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
  const deck=useMemo(()=>selectChapterCards(all,hc),[all,hc])
  const modelCards=useMemo(()=>deck.filter(c=>c.s&&boot.layers.some(l=>l.id===c.s?.layer&&l.status==='ready')),[deck,boot])
  const modelTerms=useMemo(()=>new Set(modelCards.map(c=>c.term)),[modelCards])
+ const easyTerms=useMemo(()=>easyChapterTerms(boot,deck),[boot,deck])
  const terms=deck.map(c=>c.term)
  const key='anatavio.study.v1.'+hc+(quizMode?'.quiz':'.flip')+(hard?'':'.easy')
  const [run,save]=useState(()=>restore(key,terms))
@@ -167,7 +184,7 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
   let order=shuffle(list)
   if(fresh&&!hard){
    const models=shuffle(list.filter(t=>modelTerms.has(t)))
-   const texts=shuffle(list.filter(t=>!modelTerms.has(t))).slice(0,Math.max(1,Math.floor(models.length/4)))
+   const texts=shuffle(list.filter(t=>!modelTerms.has(t)&&easyTerms.has(t)))
    if(models.length){order=[];for(let i=0;i<models.length;i++){order.push(models[i]);if(i%4===3&&texts.length)order.push(texts.pop()!)}order.push(...texts)}
    // If a chapter has no model coverage, retain all of its text cards.
   }
@@ -217,7 +234,7 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
  <select aria-label="Hoofdstuk" value={hc} onChange={e=>select(e.target.value)}>{decks.map(d=><option key={d.id} value={d.id}>{title(d.id)}</option>)}</select>
  <div className="ac-row">{['Flashcards','Quiz'].map((l,i)=><button key={l} aria-pressed={quizMode===!!i} onClick={()=>mode(!!i)}>{l}</button>)}</div>
  <div className="ac-row" role="group" aria-label="Moeilijkheid"><button aria-pressed={!hard} onClick={()=>difficulty(false)}>Makkelijk<br/><small>Vooral 3D-herkenning</small></button><button aria-pressed={hard} onClick={()=>difficulty(true)}>Moeilijk<br/><small>3D én alle tekstvragen</small></button></div>
- <p>{hard?deck.length:modelCards.length?Math.min(deck.length,modelCards.length+Math.max(1,Math.floor(modelCards.length/4))):deck.length} kaarten in deze ronde · {modelCards.length} gekoppeld aan atlas · {quizMode?'Kies de juiste Latijnse term uit vier opties.':'Zeg de naam hardop en draai de kaart om. Beoordeel daarna jezelf.'}</p>
+ <p>{hard?deck.length:easyTerms.size} kaarten in deze ronde · {modelCards.length} gekoppeld aan atlas · {quizMode?'Kies de juiste Latijnse term uit vier opties.':'Zeg de naam hardop en draai de kaart om. Beoordeel daarna jezelf.'}</p>
  {run&&!finished&&<button className="ac-main" onClick={()=>start(true)}>Hervat bij kaart {run.index+1} van {run.order.length}</button>}
  {finished&&run&&run.miss.length>0&&<button className="ac-main" onClick={()=>begin(run.miss)}>Herhaal fouten ({run.miss.length})</button>}
  <button className={run?'':'ac-main'} onClick={()=>{if(!run||finished||confirm('Huidige ronde vervangen?'))begin(terms,true)}}>{run?'Nieuwe ronde':'Start'}</button>

@@ -32,7 +32,7 @@ export function AtlasQuizBridge({boot,engine,lang}:{boot:Bootstrap;engine:Viewer
   const hasMuscleData=structures.some(s=>s.layer==='muscles'&&(attrValue(s,'origin')||attrValue(s,'innervation')));
   const send=(type:string,payload:Record<string,unknown>={})=>window.parent.postMessage({channel:'anatavio-atlas-v1',type,...payload},origin);
   let progress:QuizData=defaultQuizData(),session:QuizSession|null=null,feedback:Feedback|null=null,result:SessionResult|null=null;
-  let phase:Phase='setup',hint:string|null=null,initialized=false,alive=true,request=0,deadline=0,revealTimer=0,xray=false,error:string|undefined;
+  let phase:Phase='setup',hint:string|null=null,initialized=false,alive=true,request=0,deadline=0,revealTimer=0,xray=true,error:string|undefined;
   const ready=()=>{const payload={protocol:2,language:lang,layers,regions,regionGroups,defaultSettings:defaultQuizSettings(),hasMuscleData};send('ready',payload);if(!document.referrer&&!initialized&&origin!=='https://uselumora.pages.dev')window.parent.postMessage({channel:'anatavio-atlas-v1',type:'ready',...payload},'https://uselumora.pages.dev');};
   const config=()=>send('config',{settings:progress.lastSettings??defaultQuizSettings(),active:progress.active?{index:progress.active.index,total:progress.active.questions.length}:null,stats:overall(progress.sessions)});
   const save=(next:QuizData)=>{progress=next;send('progress',{progress});};

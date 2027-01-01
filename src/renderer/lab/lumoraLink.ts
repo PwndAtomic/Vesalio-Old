@@ -17,7 +17,7 @@ export function openLumora(mode:'quiz'|'flip',params?:URLSearchParams,selection?
 
 export type AtlasModelSet='z-anatomy'|'bodyparts3d';
 export interface AtlasCardReference {structureId:string;landmarkId?:string;modelSet:AtlasModelSet;region?:string;kind:'identify'|'fact'}
-export interface LumoraDeck {title:string;desc:string;cards:{t:string;d:string;hc?:string;chapters?:string[];atlas?:AtlasCardReference}[]}
+export interface LumoraDeck {title:string;desc:string;defaultLevel?:'easy'|'hard';cards:{t:string;d:string;hc?:string;chapters?:string[];studyLevel?:'easy'|'hard';atlas?:AtlasCardReference}[]}
 export interface AnatavioDeck extends LumoraDeck {version:1;source:'anatavio';sourceId:string;modelSet:AtlasModelSet}
 export const atlasModelSet=(boot:Bootstrap):AtlasModelSet=>boot.layers.find(l=>l.id==='skeleton')?.modelFolder.includes('bodyparts')?'bodyparts3d':'z-anatomy';
 export function atlasCardReference(boot:Bootstrap,s:Structure|undefined,marker:string|undefined,kind:AtlasCardReference['kind']):AtlasCardReference|undefined{
