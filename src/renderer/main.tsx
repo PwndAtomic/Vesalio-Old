@@ -38,7 +38,7 @@ import './standalone.css'; // home-screen web app: no rubber-band scrolling (las
 declare const __OSTEO_BUILD__: string | undefined;
 
 const studyParams=new URLSearchParams(location.search),studyStart=studyParams.get('start');
-const atlasEmbedded=window.parent!==window&&['atlas-quiz','atlas-flash'].includes(studyParams.get('fc-view')||'');
+const atlasEmbedded=window.parent!==window&&['lumora','atlas-quiz','atlas-flash'].includes(studyParams.get('fc-view')||'');
 if(window.parent===window&&location.protocol==='https:'&&location.hostname==='pwndatomic.github.io'&&!studyParams.has('structure')&&!studyParams.has('q')&&(studyStart==='flash'||studyStart==='quiz')) location.replace(lumoraUrl(studyStart==='quiz'||studyParams.get('fc-mode')==='quiz'?'quiz':'flip',studyParams));
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
 startNetAware(); // slow or metered connection: do not load every layer in the background
