@@ -11,10 +11,10 @@ function check(): Promise<boolean> {
   return fetch('data-bp/layers.json', { method: 'HEAD' }).then((r) => r.ok).catch(() => false).then((v) => { available = v; return v; });
 }
 
-const current = (): 'z-anatomy' | 'bodyparts3d' => { try { return localStorage.getItem(KEY) === 'bodyparts3d' ? 'bodyparts3d' : 'z-anatomy'; } catch { return 'z-anatomy'; } };
+const current = (): 'z-anatomy' | 'bodyparts3d' => { try { const selected=new URLSearchParams(location.search).get('model-set'); return (selected==='bodyparts3d'||(selected!=='z-anatomy'&&localStorage.getItem(KEY)==='bodyparts3d'))?'bodyparts3d':'z-anatomy'; } catch { return 'z-anatomy'; } };
 const choose = (v: 'z-anatomy' | 'bodyparts3d'): void => {
   if (v === current()) return;
-  try { localStorage.setItem(KEY, v); } catch { /* storage not available */ }
+  try { localStorage.setItem(KEY, v); const url=new URL(location.href);url.searchParams.delete('model-set');history.replaceState(null,'',url.href); } catch { /* storage not available */ }
   window.location.reload();
 };
 

@@ -89,6 +89,7 @@ export class ViewerEngine {
   private readonly markers: Marker[] = [];
   private readonly markerGeometry = new THREE.SphereGeometry(1, 14, 10);
   private readonly markerMaterial = new THREE.MeshBasicMaterial({ color: 0x59d2e0, toneMapped: false });
+  private readonly studyLandmarkMaterial = new THREE.MeshBasicMaterial({color:0xe72720,toneMapped:false,depthTest:false});
   private anchors: Record<string, LandmarkAnchor>;
   private bodyTransform: ModelTransform | null = null;
   private fallbackGroup: THREE.Group | null = null;
@@ -102,6 +103,7 @@ export class ViewerEngine {
   private isolatedIds: Set<string> | null = null;
   private zoom: ZoomLevel = 'body';
   private landmarkEditKey: string | null = null;
+  private studyLandmarkKey: string | null = null;
   private notice: string | null = null;
   private ready = false;
   private quality: Quality = 'balanced';
@@ -825,6 +827,7 @@ export class ViewerEngine {
   private setFocus(t: FocusTarget, o: { record?: boolean; detail?: boolean; keepCamera?: boolean; forceCamera?: boolean; minDist?: number; camera?: { pos: [number, number, number]; target: [number, number, number] } } = {}): void {
     if (focusKey(t) !== focusKey(this.focus)) { this.traceIds = null; this.traceRequest++; }
     this.focus = t;
+    this.studyLandmarkKey = null;
     const joint = t.kind === 'structure' ? this.index.structures.get(t.id) : undefined;
     if (joint && this.tools.bodyPart && joint.bodyPart !== this.tools.bodyPart) this.tools = { ...this.tools, bodyPart: null };
     this.selectionMembers = new Set(joint?.members ?? []);
@@ -894,6 +897,25 @@ export class ViewerEngine {
   focusTarget(t: FocusTarget): void { this.setFocus(t, { forceCamera: true }); }
   backToBody(): void { this.setFocus({ kind: 'body' }, { forceCamera: true }); }
   focusDetail(id: string): void { this.setFocus({ kind: 'structure', id }, { detail: true, forceCamera: true }); }
+
+  /** Open the exact selected structure or stored landmark from a Lumora card. */
+  focusStudyTarget(id: string, markerKey?: string): void {
+    this.setFocus({kind:'structure',id},{detail:true,forceCamera:true});
+    const entry=this.entries.get(id), anchor=markerKey?this.anchors[markerKey]:undefined;
+    if (!entry || !anchor || !markerKey || !markerKey.endsWith('@'+id)) return;
+    this.studyLandmarkKey=markerKey;
+    this.tools={...this.tools,landmarks:true};
+    const point=entry.root.localToWorld(new THREE.Vector3(...anchor.local));
+    const anatomyBox=new THREE.Box3().setFromObject(entry.root);
+    const r=Math.max(.005,anatomyBox.getBoundingSphere(new THREE.Sphere()).radius);
+    const direction=point.clone().sub(anatomyBox.getCenter(new THREE.Vector3()));
+    if(direction.lengthSq()<r*r*.0001)direction.set(0,.1,1);
+    direction.normalize();if(Math.abs(direction.y)>.92){direction.z+=.35;direction.normalize();}
+    const distance=Math.max(this.controls.minDistance,r*2.7,.02);
+    const pos=point.clone().addScaledVector(direction,distance);
+    this.snapCamera([pos.x,pos.y,pos.z],[point.x,point.y,point.z]);
+    this.focusRadius=r;this.zoom=this.computeZoom();this.labelsDirty=true;this.invalidate();this.emit();
+  }
 
   goBack(): void { const s = this.history.back(); if (s) this.restore(s); }
   goForward(): void { const s = this.history.forward(); if (s) this.restore(s); }
@@ -1540,7 +1562,7 @@ export class ViewerEngine {
 
   /** Real, high-detail atlas geometry for an independent interactive study camera.
    * Share immutable source buffers, never the main scene's visibility, materials or camera. */
-  createStudyModel(id: string, markerKey?: string): { group: THREE.Group; context: THREE.Group; box: THREE.Box3; markerPoint: THREE.Vector3 | null; dispose: () => void } | null {
+  createStudyModel(id: string, markerKey?: string): { group: THREE.Group; context: THREE.Group; box: THREE.Box3; regionBox: THREE.Box3; markerPoint: THREE.Vector3 | null; dispose: () => void } | null {
     if (this.disposed) return null;
     const ids = new Set<string>();
     const visit = (key: string) => {
@@ -1599,6 +1621,8 @@ export class ViewerEngine {
       const copy = new THREE.Mesh(geometry, material);
       copy.matrixAutoUpdate = false; copy.matrix.copy(mesh.matrixWorld);
       const pos = new THREE.Vector3().setFromMatrixPosition(copy.matrix).add(rootOffset(entry)); copy.matrix.setPosition(pos);
+      copy.userData.studyLayer = entry.layer;
+      copy.userData.studySupport = (this.index.structures.get(id)?.layer==='nerves'||this.index.structures.get(id)?.layer==='vessels')&&entry.layer==='muscles';
       host.add(copy);
     };
     for (const key of ids) {
@@ -1611,16 +1635,42 @@ export class ViewerEngine {
     const dispose = () => { materials.forEach(m => m.dispose()); ownGeometry.forEach(g => g.dispose()); group.clear(); context.clear(); };
     if (box.isEmpty()) { dispose(); return null; }
     const sphere = box.getBoundingSphere(new THREE.Sphere()), r = Math.max(sphere.radius,.0005);
-    const region = this.index.structures.get(id)?.region;
-    const margin = box.clone().expandByScalar(r*.65);
-    const candidates = [...this.entries.values()].filter(e => !ids.has(e.id) && e.layer !== 'skin' &&
-      (e.layer === 'skeleton' || e.structure.region === region) && e.radius <= r*3 &&
-      e.baseCenter.distanceTo(sphere.center) < r*3+e.radius)
-      .sort((a,b) => a.baseCenter.distanceToSquared(sphere.center)-b.baseCenter.distanceToSquared(sphere.center)).slice(0,24);
-    let count = 0;
-    for (const entry of candidates) for (const mesh of entry.meshes) {
-      if (count >= 120 || !isFull(mesh,entry.root) || !margin.intersectsBox(worldBox(mesh,entry))) continue;
-      add(mesh,entry,context,false); count++;
+    const target = this.index.structures.get(id);
+    const selected = [...ids].flatMap(key => {
+      const entry = this.entries.get(key);
+      return entry && entry.meshes.length ? [entry.structure] : [];
+    });
+    const targetParts = new Set([target?.bodyPart,...selected.map(s=>s.bodyPart)].filter((x):x is string=>!!x));
+    const targetRegions = new Set([target?.region,...selected.map(s=>s.region)].filter((x):x is string=>!!x));
+    const sides = new Set(selected.filter(s=>s.side!=='midline').map(s=>s.side));
+    if (target && target.side!=='midline') sides.add(target.side);
+    const limb = targetParts.has('membrum-superius') || targetParts.has('membrum-inferius');
+    const chosenLayers = new Set<LayerId>(['skeleton',...(target?[target.layer]:[]),...selected.map(s=>s.layer)]);
+    if(target?.layer==='nerves'||target?.layer==='vessels')chosenLayers.add('muscles');
+    const regionBox = box.clone();
+    const eligible = (e: Entry) => {
+      if (ids.has(e.id) || !chosenLayers.has(e.layer) || ['skin','bodyregions','reference','insertions'].includes(e.layer)) return false;
+      const p=e.structure.bodyPart;
+      // The entire relevant limb is the default context, not a few nearest meshes.
+      // Keep the correct side so the opposite limb never obscures it.
+      if (limb && sides.size && e.structure.side!=='midline' && !sides.has(e.structure.side)) return false;
+      if (p && targetParts.has(p)) return true;
+      // Include the girdle and adjacent bony supports where anatomically useful.
+      if (e.layer==='skeleton' && p) {
+        if (targetParts.has('membrum-inferius') && p==='pelvis') return true;
+        if (targetParts.has('collum') && p==='caput') return true;
+        if (targetParts.has('caput') && p==='collum') return true;
+        if (targetParts.has('abdomen') && (p==='pelvis'||p==='thorax') && /vertebra|sacrum|os coxae|costa/i.test(e.structure.latin)) return e.baseCenter.distanceTo(sphere.center)<r*2+.18;
+      }
+      // Some legacy entries have no body-part tag; use their actual region and spatial adjacency.
+      return (!p||targetParts.size===0) && targetRegions.has(e.structure.region) && e.baseCenter.distanceTo(sphere.center)<Math.max(.18,r*4)+e.radius;
+    };
+    for (const entry of this.entries.values()) if (eligible(entry)) for (const mesh of entry.meshes) {
+      if (!isFull(mesh,entry.root)) continue;
+      const b=worldBox(mesh,entry);
+      if (b.isEmpty()) continue;
+      regionBox.union(b);
+      add(mesh,entry,context,false);
     }
     if (markerPoint) {
       const geometry = new THREE.SphereGeometry(Math.max(r*.022,.00025),24,16);
@@ -1629,7 +1679,7 @@ export class ViewerEngine {
       const marker = new THREE.Mesh(geometry,material);
       marker.position.copy(markerPoint); group.add(marker);
     }
-    return {group,context,box,markerPoint,dispose};
+    return {group,context,box,regionBox,markerPoint,dispose};
   }
 
   /** High-detail study illustration, framed independently from the atlas camera.
@@ -1985,12 +2035,14 @@ export class ViewerEngine {
       const e = this.entries.get(m.entryId);
       // markers only for the selected structure (or for everything in focus at the closest zoom): otherwise they crowd the view
       const vis = this.tools.landmarks && !this.quizMode && this.zoom !== 'body' && !!e && e.effective > 0.5 && (mobile ? (this.mobileLandmarks && m.entryId === this.selectionId) || m.key === this.landmarkEditKey : m.entryId === this.selectionId || this.zoom === 'detail') && difficultyAllowed(m.difficulty, this.tools.difficulty);
-      m.mesh.visible = vis;
-      if (!vis) continue;
+      const study = m.key===this.studyLandmarkKey && m.entryId===this.selectionId && !this.quizMode;
+      m.mesh.material = study ? this.studyLandmarkMaterial : this.markerMaterial;
+      m.mesh.visible = study || vis;
+      if (!m.mesh.visible) continue;
       m.mesh.getWorldPosition(this.tmpV);
       const dist = this.camera.position.distanceTo(this.tmpV);
       const unit = Number(m.mesh.userData.unit) || 1;
-      m.mesh.scale.setScalar(((dist * 0.0042) / unit) * (m.key === this.hoverMarkerKey ? 1.6 : 1));
+      m.mesh.scale.setScalar(((dist * 0.0042) / unit) * (study ? 2 : m.key === this.hoverMarkerKey ? 1.6 : 1));
     }
   }
 
@@ -2132,6 +2184,7 @@ export class ViewerEngine {
     this.pmrem.dispose();
     this.markerGeometry.dispose();
     this.markerMaterial.dispose();
+    this.studyLandmarkMaterial.dispose();
     this.depthMaterial.dispose();
     this.renderer.dispose();
     el.remove();

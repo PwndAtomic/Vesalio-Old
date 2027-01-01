@@ -12,7 +12,8 @@ import './studyViewport.css';
 
 export type StudyStatus='loading'|'ready'|'text';
 type Model=NonNullable<ReturnType<ViewerEngine['createStudyModel']>>;
-type Driver={setModel:(m:Model|null)=>void; setTools:(xray:boolean,context:boolean)=>void; reset:()=>void; dispose:()=>void};
+type ViewScope='region'|'detail'|'isolated';
+type Driver={setModel:(m:Model|null)=>void; setTools:(xray:boolean,scope:ViewScope)=>void; reset:()=>void; direction:(back:boolean)=>void; dispose:()=>void};
 function mount(host:HTMLDivElement):Driver{
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
  renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -41,26 +42,30 @@ function mount(host:HTMLDivElement):Driver{
  composer.addPass(new RenderPass(scene,camera));
  const gtao=new GTAOPass(scene,camera,2,2);gtao.blendIntensity=.85;
  composer.addPass(gtao);composer.addPass(new OutputPass());
- let model:Model|null=null,dirty=true,raf=0,dead=false,xray=true,context=true;
- let width=0,height=0,initialFit=true;
+ const hintGeometry=new THREE.RingGeometry(1,1.14,40),hintMaterial=new THREE.MeshBasicMaterial({color:0xc52e24,transparent:true,opacity:.9,depthTest:false,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+ const hint=new THREE.Mesh(hintGeometry,hintMaterial);hint.visible=false;hint.renderOrder=1000;scene.add(hint);
+ let model:Model|null=null,dirty=true,raf=0,dead=false,xray=true,scope:ViewScope='region';
+ let width=0,height=0,initialFit=true,userMoved=false;
  const radius=()=>Math.max(.0005,model?.box.getBoundingSphere(new THREE.Sphere()).radius??.1);
  const fit=()=>{
   if(!model||width<1||height<1)return;
-  const center=model.box.getCenter(new THREE.Vector3()),r=radius();
-  const dir=model.markerPoint?model.markerPoint.clone().sub(center):new THREE.Vector3(0,.12,1);
-  if(dir.lengthSq()<r*r*.0001)dir.set(0,.12,1);
+  const targetRadius=radius(),targetCenter=model.box.getCenter(new THREE.Vector3());
+  const fitBox=scope==='region'?model.regionBox:scope==='detail'?model.box.clone().expandByScalar(targetRadius*.48):model.box;
+  const center=fitBox.getCenter(new THREE.Vector3()),r=Math.max(targetRadius,fitBox.getBoundingSphere(new THREE.Sphere()).radius);
+  const dir=model.markerPoint&&scope!=='region'?model.markerPoint.clone().sub(targetCenter):new THREE.Vector3(0,.12,1);
+  if(dir.lengthSq()<targetRadius*targetRadius*.0001)dir.set(0,.12,1);
   dir.normalize();if(Math.abs(dir.y)>.92){dir.z+=.35;dir.normalize();}
   const right=new THREE.Vector3().crossVectors(camera.up,dir).normalize();
   const up=new THREE.Vector3().crossVectors(dir,right).normalize();
   const v=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),h=v*camera.aspect;
   let distance=r*.2;
   for(let i=0;i<8;i++){
-   const p=new THREE.Vector3(i&1?model.box.max.x:model.box.min.x,i&2?model.box.max.y:model.box.min.y,i&4?model.box.max.z:model.box.min.z).sub(center);
+   const p=new THREE.Vector3(i&1?fitBox.max.x:fitBox.min.x,i&2?fitBox.max.y:fitBox.min.y,i&4?fitBox.max.z:fitBox.min.z).sub(center);
    distance=Math.max(distance,p.dot(dir)+Math.max(Math.abs(p.dot(right))/(h*.85),Math.abs(p.dot(up))/(v*.85),r*.025));
   }
-  controls.minDistance=r*.045;controls.maxDistance=Math.max(r*20,distance*3);
+  controls.minDistance=targetRadius*.035;controls.maxDistance=Math.max(model.regionBox.getBoundingSphere(new THREE.Sphere()).radius*20,distance*3);
   controls.target.copy(center);camera.position.copy(center).addScaledVector(dir,distance);
-  camera.near=Math.max(.00001,r*.003);camera.far=Math.max(r*100,10);camera.updateProjectionMatrix();controls.update();
+  camera.near=Math.max(.00001,targetRadius*.002);camera.far=Math.max(r*100,10);camera.updateProjectionMatrix();controls.update();
   gtao.updateGtaoMaterial({radius:Math.max(.001,r*.15),samples:16});
   initialFit=false;dirty=true;
  };
@@ -71,16 +76,18 @@ function mount(host:HTMLDivElement):Driver{
   const pr=Math.max(.5,Math.min(Math.max(1.5,Math.min((devicePixelRatio||1)*1.25,2.5)),Math.sqrt(6e6/(w*h))));
   renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);
   camera.aspect=w/h;camera.updateProjectionMatrix();
-  if(initialFit)fit();dirty=true;
+  if(initialFit||!userMoved)fit();dirty=true;
  };
  const ro=new ResizeObserver(resize);ro.observe(host);resize();
  const apply=()=>{
   if(!model)return;
-  model.context.visible=context;
+  model.context.visible=scope!=='isolated';
   model.context.traverse(o=>{
    if(!(o instanceof THREE.Mesh))return;
    const m=o.material as THREE.MeshStandardMaterial;
-   m.opacity=xray ? .26 : 1;m.transparent=xray;m.depthWrite=!xray;m.needsUpdate=true;
+   // Skeleton stays readable in X-ray; softer tissues recede behind the highlighted target.
+   m.opacity=xray?(o.userData.studyLayer==='skeleton' ? .57 : o.userData.studySupport ? .18 : .36):1;
+   m.transparent=xray;m.depthWrite=!xray;m.needsUpdate=true;
   });dirty=true;
  };
  const tick=()=>{
@@ -88,24 +95,33 @@ function mount(host:HTMLDivElement):Driver{
   if(!model||!width||!height||document.hidden)return;
   if(controls.update())dirty=true;
   if(!dirty)return;dirty=false;
+  // A small screen-space ring locates a tiny phalanx/landmark when the entire limb is framed.
+  const p=model.markerPoint??model.box.getCenter(new THREE.Vector3());
+  const d=Math.max(.0001,camera.position.distanceTo(p));
+  const worldPerPixel=2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/Math.max(1,height);
+  const targetRadius=model.markerPoint?radius()*.022:radius();
+  hint.visible=scope!=='isolated'&&targetRadius/worldPerPixel<15;
+  if(hint.visible){hint.position.copy(p);hint.quaternion.copy(camera.quaternion);hint.scale.setScalar(Math.max(targetRadius*1.35,worldPerPixel*11));}
   // X-ray is rendered without opaque depth post-processing; full-quality AO when opaque.
   if(xray)renderer.render(scene,camera);else composer.render();
  };
  controls.addEventListener('change',()=>{dirty=true;});
+ controls.addEventListener('start',()=>{userMoved=true;});
  tick();
  return {
   setModel(next){
    if(model){scene.remove(model.group,model.context);model.dispose();}
-   model=next;initialFit=true;
+   model=next;initialFit=true;userMoved=false;
    if(next){scene.add(next.group,next.context);apply();fit();}
-   else {renderer.clear();dirty=true;}
+   else {hint.visible=false;renderer.clear();dirty=true;}
   },
-  setTools(x,c){xray=x;context=c;apply();},
-  reset:fit,
+  setTools(x,c){const changed=scope!==c;xray=x;scope=c;apply();if(changed){userMoved=false;fit();}},
+  reset(){userMoved=false;fit();},
+  direction(back){if(!model)return;userMoved=true;const d=camera.position.distanceTo(controls.target);camera.position.copy(controls.target).add(new THREE.Vector3(0,.05,back?-1:1).normalize().multiplyScalar(d));controls.update();dirty=true;},
   dispose(){
    dead=true;cancelAnimationFrame(raf);ro.disconnect();controls.dispose();
    if(model){scene.remove(model.group,model.context);model.dispose();model=null;}
-   gtao.dispose();composer.dispose();environment.dispose();pmrem.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
+   hintGeometry.dispose();hintMaterial.dispose();gtao.dispose();composer.dispose();environment.dispose();pmrem.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
   }
  };
 }
@@ -115,7 +131,7 @@ export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=
  onStatus:(s:{key:string;status:StudyStatus})=>void;nl?:boolean;
 }){
  const host=useRef<HTMLDivElement>(null),driver=useRef<Driver|null>(null);
- const [xray,setXray]=useState(true),[context,setContext]=useState(true);
+ const [xray,setXray]=useState(true),[scope,setScope]=useState<ViewScope>('region');
  const [state,setState]=useState<{key:string;status:StudyStatus}>({key:'',status:'loading'});
  const status=state.key===cardKey?state.status:'loading';
  const callback=useRef(onStatus);callback.current=onStatus;
@@ -123,7 +139,7 @@ export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=
  useEffect(()=>{
   let alive=true;
   const publish=(s:StudyStatus)=>{if(alive){setState({key:cardKey,status:s});callback.current({key:cardKey,status:s});}};
-  driver.current?.setModel(null);setXray(true);setContext(true);
+  driver.current?.setModel(null);setXray(true);setScope('region');
   if(!structure){publish('text');return;}
   publish('loading');
   const load=async()=>{
@@ -131,27 +147,32 @@ export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=
     const structures=boot.layers.flatMap(l=>l.structures),ids=new Set<string>();
     const visit=(id:string)=>{if(ids.has(id))return;ids.add(id);structures.find(s=>s.id===id)?.members?.forEach(visit);};
     visit(structure.id);
-    const layers=boot.layers.filter(l=>l.status==='ready'&&(l.id==='skeleton'||l.structures.some(s=>ids.has(s.id))));
-    await Promise.all(layers.map(l=>engine.ensureLayer(l.id)));
+    const layers=boot.layers.filter(l=>l.status==='ready'&&(l.id==='skeleton'||l.structures.some(s=>ids.has(s.id))||((structure.layer==='nerves'||structure.layer==='vessels')&&l.id==='muscles')));
+    // Missing supporting tissue must not turn a valid target into a text-only card.
+    await Promise.allSettled(layers.map(l=>engine.ensureLayer(l.id)));
     if(!alive||!host.current)return;
     const model=engine.createStudyModel(structure.id,marker);
     if(!model){publish('text');return;}
-    try {if(!driver.current)driver.current=mount(host.current);driver.current.setTools(true,true);driver.current.setModel(model);}
+    try {if(!driver.current)driver.current=mount(host.current);driver.current.setTools(true,'region');driver.current.setModel(model);}
     catch{model.dispose();throw Error('Study renderer unavailable');}
     publish('ready');
    }catch{if(alive){driver.current?.setModel(null);publish('text');}}
   };
   void load();return()=>{alive=false;};
  },[boot,engine,structure,marker,cardKey]);
- useEffect(()=>driver.current?.setTools(xray,context),[xray,context]);
+ useEffect(()=>driver.current?.setTools(xray,scope),[xray,scope]);
  const T=(a:string,b:string)=>nl?a:b;
  return <div className="study-live" data-state={status}>
   <div ref={host} className="study-live-host"/>
   {status==='ready'&&<div className="study-live-tools">
    <div role="group" aria-label={T('3D-bediening','3D controls')}>
+    <button type="button" aria-pressed={scope==='region'} onClick={()=>setScope('region')}>{T('Lichaamsdeel','Body part')}</button>
+    <button type="button" aria-pressed={scope==='detail'} onClick={()=>setScope('detail')}>{T('Detail','Detail')}</button>
+    <button type="button" aria-pressed={scope==='isolated'} onClick={()=>setScope('isolated')}>{T('Apart','Isolate')}</button>
     <button type="button" aria-pressed={xray} onClick={()=>setXray(v=>!v)}>X-ray</button>
-    <button type="button" aria-pressed={context} onClick={()=>setContext(v=>!v)}>{T('Context','Context')}</button>
-    <button type="button" onClick={()=>driver.current?.reset()}>{T('Centreer','Reset view')}</button>
+    <button type="button" aria-label={T('Voorzijde','Front view')} onClick={()=>driver.current?.direction(false)}>{T('Voor','Front')}</button>
+    <button type="button" aria-label={T('Achterzijde','Back view')} onClick={()=>driver.current?.direction(true)}>{T('Achter','Back')}</button>
+    <button type="button" onClick={()=>driver.current?.reset()}>{T('Centreer','Reset')}</button>
    </div>
    <small>{T('Sleep om te draaien · knijp/scroll om te zoomen · twee vingers/rechtermuisknop om te verplaatsen','Drag to rotate · pinch/scroll to zoom · two fingers/right mouse to pan')}</small>
   </div>}

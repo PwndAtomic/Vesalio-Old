@@ -47,7 +47,10 @@ interface MarkApi {
 }
 
 export function App() {
-  const embeddedStudy=window.parent!==window&&new URLSearchParams(location.search).get('fc-view')==='lumora';
+  const initialParams=new URLSearchParams(location.search);
+  const embeddedStudy=window.parent!==window&&initialParams.get('fc-view')==='lumora';
+  const explicitStructure=initialParams.has('structure')||initialParams.has('q');
+  const explicitView=embeddedStudy||explicitStructure||initialParams.has('system')||initialParams.has('start');
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -162,10 +165,12 @@ export function App() {
 
   // restore the saved session once the viewer is ready
   useEffect(() => {
-    if (!engine || !report || !report.webgl || restored.current || !bootRef.current?.session) return;
+    if (!engine || !report || !report.webgl || restored.current) return;
     restored.current = true;
+    // A deep link (including Lumora's exact selection) must win over the stored camera/layers.
+    if (explicitView || !bootRef.current?.session) return;
     void engine.applySession(bootRef.current.session);
-  }, [engine, report]);
+  }, [engine, report, explicitView]);
 
   // save the session every 5 s, when hidden and when closing
   const latest = useRef({ engine, panels });
@@ -173,7 +178,7 @@ export function App() {
   useEffect(() => {
     const save = () => {
       const { engine: e, panels: p } = latest.current;
-      if (!e || modeRef.current !== 'explore' || (!restored.current && bootRef.current?.session)) return;
+      if (embeddedStudy || !e || modeRef.current !== 'explore' || (!restored.current && bootRef.current?.session)) return;
       window.osteo.saveSession({ version: 1, ...e.exportSession(), panels: p });
     };
     const id = window.setInterval(save, 5000);
@@ -240,7 +245,7 @@ export function App() {
 
   // First start on a new installation only: the graphics quality is set to what this device reports (cores, memory, graphics card). The choice stays changeable in the settings and is never repeated.
   useEffect(() => {
-    if (!engine || !settings || settings.onboardingDone || bootRef.current?.smokeTest) return;
+    if (embeddedStudy || !engine || !settings || settings.onboardingDone || bootRef.current?.smokeTest) return;
     try {
       if (localStorage.getItem('vesalio.autoQuality') === '1') return;
       localStorage.setItem('vesalio.autoQuality', '1');
@@ -256,7 +261,7 @@ export function App() {
   const thumbs = useMemo(() => (engine && boot && report?.webgl ? new ThumbService(engine, boot.modelSignatures) : null), [engine, boot, report]);
 
   const navigationRequest = useRef(0);
-  const goToStructure = useCallback(async (id: string, detail: boolean) => {
+  const goToStructure = useCallback(async (id: string, detail: boolean, study?: {marker?: string}) => {
     if (!engine || !boot) return;
     const token = ++navigationRequest.current;
     const byId = new Map(boot.layers.flatMap(l=>l.structures).map(s=>[s.id,s]));
@@ -269,7 +274,8 @@ export function App() {
     if (![...ids].some(key=>engine.hasEntry(key))) { setToast(`${t(lang, 'layerUnavailableTitle')}: ${s.layer}`); return; }
     for(const layer of layers)engine.setLayerVisible(layer,true);
     engine.revealStructures([...ids]);
-    if (detail) engine.focusDetail(id); else engine.focusTarget({ kind: 'structure', id });
+    if (study) engine.focusStudyTarget(id,study.marker);
+    else if (detail) engine.focusDetail(id); else engine.focusTarget({ kind: 'structure', id });
 
   }, [engine, boot, lang]);
 
@@ -300,7 +306,7 @@ export function App() {
   useEffect(() => {
     if (!engine || !state?.ready || !searchIndex || directLinkOpened.current) return;
     const params = new URLSearchParams(location.search);
-    const id = params.get('structure'), q = params.get('q');
+    const id = params.get('structure'), q = params.get('q'), landmark=params.get('landmark');
     if (!id && !q) {
       directLinkOpened.current = true;
       const start = params.get('start'), system = params.get('system') as LayerId | null;
@@ -326,12 +332,19 @@ export function App() {
     }
     directLinkOpened.current = true;
     setTour(false);
+    const exact = id ? boot?.layers.flatMap(l=>l.structures).find(s=>s.id===id) : undefined;
     const doc = id ? searchIndex.find(id) : undefined;
     const hit = doc ?? (q ? searchIndex.search(q, 1)[0]?.doc : undefined);
+    const study = params.get('study')==='1';
     if (params.get('xray')==='1') engine.setTools({xray:true});
-    if (hit) void goToStructure(hit.structureId, hit.kind === 'landmark');
-    else { setPaletteQuery(q ?? ''); setDialog('palette'); }
-  }, [engine, state?.ready, state?.layers, searchIndex, goToStructure, enterAtlasQuiz, enterAtlasFlash]);
+    if (study){engine.setTools({detailMode:'full'});engine.setQuality('high');}
+    const selectedId=exact?.id??hit?.structureId;
+    if (selectedId) {
+      const marker=landmark&&landmark.endsWith('@'+selectedId)?landmark:hit?.kind==='landmark'?hit.id:undefined;
+      if(study||marker)void goToStructure(selectedId,true,{marker});
+      else void goToStructure(selectedId,params.get('detail')==='1');
+    } else { setPaletteQuery(q ?? id ?? ''); setDialog('palette'); }
+  }, [engine, state?.ready, state?.layers, searchIndex, boot, goToStructure, enterAtlasQuiz, enterAtlasFlash]);
 
   // ---- toasts
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(null), 5000); return () => window.clearTimeout(id); }, [toast]);
@@ -406,7 +419,7 @@ export function App() {
   const skeleton = boot.layers.find((l) => l.id === 'skeleton');
   const skeletonMissing = !skeleton || skeleton.status !== 'ready';
   const ui = engine && state;
-  const showOnboarding = !embeddedStudy && !settings.onboardingDone && !obDone && !boot.smokeTest;
+  const showOnboarding = !explicitView && !settings.onboardingDone && !obDone && !boot.smokeTest;
   const leftTab = panels.leftTab as LeftTab;
   const diag = () => { void navigator.clipboard.writeText(JSON.stringify({ app: boot.config.fullName, version: boot.config.version, windowsBuild: boot.windowsBuild, userAgent: navigator.userAgent, report }, null, 2)).then(() => setToast(t(lang, 'copied'))); };
 

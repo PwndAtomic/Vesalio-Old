@@ -9,3 +9,14 @@
 .study-live-tools small{color:#354b47;font:500 11px/1.2 system-ui;text-align:center;padding:1px 5px}
 .study-live-loading{position:absolute;inset:0;display:grid;place-items:center;background:#e8eaed;font-size:15px;color:#405b53}
 @media(max-height:500px){.study-live-tools small{display:none}.study-live-tools button{min-height:42px}}
+
+.study-live-tools>div{max-width:100%;gap:4px;padding-inline:2px}
+.study-live .study-live-tools button{min-height:42px;padding:6px 9px;font-size:12px}
+@media(max-width:480px){.study-live .study-live-tools button{min-height:38px;padding:5px 7px;font-size:11px}.study-live-tools{padding:4px;gap:2px}.study-live-tools small{font-size:10px}}
+
+/* Controls are below the canvas rather than covering hand/foot bones at the edges. */
+.study-live{display:flex;flex-direction:column}
+.study-live-host{position:relative;inset:auto;flex:1 1 0;min-height:0;width:100%}
+.study-live-tools{position:relative;inset:auto;flex:0 0 auto;background:#e8eaed;border-top:1px solid #d5dadb}
+.study-live .study-live-tools button{min-height:44px}
+@media(max-width:480px){.study-live-tools>div{gap:3px}.study-live .study-live-tools button{min-height:44px;padding:4px 7px;font-size:11px}}

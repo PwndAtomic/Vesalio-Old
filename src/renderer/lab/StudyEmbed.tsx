@@ -15,7 +15,7 @@ export function StudyEmbed({boot,engine}:{boot:Bootstrap;engine:ViewerEngine}){
  useEffect(()=>{
   if(window.parent===window)return;
   engine.setQuizMode(true);
-  const ready=()=>send({type:'ready',cards:cards.map(c=>({id:c.hc+'|'+c.term,hc:c.hc,term:c.term,clue:c.clue,parent:c.parent})),models:cards.filter(c=>c.s&&boot.layers.some(l=>l.id===c.s?.layer&&l.status==='ready')).map(c=>({key:c.hc+'|'+c.term,structure:c.s!.id,marker:c.marker}))});
+  const ready=()=>send({type:'ready',modelSet:boot.layers.find(l=>l.id==='skeleton')?.modelFolder.includes('bodyparts')?'bodyparts3d':'z-anatomy',cards:cards.map(c=>({id:c.hc+'|'+c.term,hc:c.hc,term:c.term,clue:c.clue,parent:c.parent})),models:cards.filter(c=>c.s&&boot.layers.some(l=>l.id===c.s?.layer&&l.status==='ready')).map(c=>({key:c.hc+'|'+c.term,structure:c.s!.id,marker:c.marker}))});
   const message=(e:MessageEvent)=>{
    if(e.origin!==ORIGIN||e.source!==window.parent||e.data?.channel!=='lumora-study-v1')return;
    if(e.data.type==='hello'){ready();return;}
