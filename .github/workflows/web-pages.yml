@@ -104,14 +104,16 @@ jobs:
             LIVE=0
             for attempt in $(seq 1 36); do
               if curl --fail --silent --max-time 10 -H 'Cache-Control: no-cache' "https://pwndatomic.github.io/anatavio/version.json?attempt=$attempt&build=$GITHUB_SHA" > deployed.json &&
-                node -e "const fs=require('fs'); const a=JSON.parse(fs.readFileSync('deployed.json')); const b=JSON.parse(fs.readFileSync('www-web/version.json')); if(a.build!==b.build) process.exit(1);"; then
+                node -e "const fs=require('fs'); const a=JSON.parse(fs.readFileSync('deployed.json')); const b=JSON.parse(fs.readFileSync('www-web/version.json')); if(a.build!==b.build) process.exit(1);" &&
+                curl --fail --silent --max-time 10 -H 'Cache-Control: no-cache' "https://pwndatomic.github.io/anatavio/sitemap.xml?build=$GITHUB_SHA&attempt=$attempt" > deployed-sitemap.xml &&
+                cmp -s www-web/sitemap.xml deployed-sitemap.xml; then
                 LIVE=1
                 break
               fi
               sleep 10
             done
             if [ "$LIVE" != 1 ]; then
-              echo "::error::Anatavio Pages did not serve the new build. The old site was kept available."
+              echo "::error::Anatavio Pages did not serve the new build and matching sitemap. The old site was kept available."
               exit 1
             fi
             node scripts/anatavio-redirect.mjs
