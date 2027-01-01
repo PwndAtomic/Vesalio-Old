@@ -1538,9 +1538,9 @@ export class ViewerEngine {
     return canvas.toDataURL('image/png');
   }
 
-  /** Study illustration using the existing anatomical geometry, independent of
-   * the user's camera, layer opacity, clipping, labels and selection. */
-  renderStudyCard(id: string, angle = 0, context = true, size = 320): string | null {
+  /** High-detail study illustration, framed independently from the atlas camera.
+   * For a real landmark, use its stored anchor and mark that point on the neutral bone. */
+  renderStudyCard(id: string, angle = 0, context = true, size = 768, markerKey?: string, aspect = 1): string | null {
     if (!this.ready || this.disposed || this.renderer.getContext().isContextLost()) return null;
     const ids = new Set<string>();
     const visit = (key: string) => {
@@ -1550,9 +1550,18 @@ export class ViewerEngine {
     };
     visit(id);
     const chosen = [...ids].flatMap(key => { const e = this.entries.get(key); return e ? [e] : []; });
+    const anchor = markerKey ? this.anchors[markerKey] : undefined;
+    const landmarkEntry = markerKey ? this.entries.get(markerKey.split('@')[1]) : undefined;
+    if (markerKey && (!anchor || !landmarkEntry || !ids.has(landmarkEntry.id))) return null;
+    const markPoint = anchor && landmarkEntry
+      ? landmarkEntry.root.localToWorld(new THREE.Vector3(...anchor.local)) : null;
     const scene = new THREE.Scene();
-    const selected = new THREE.MeshStandardMaterial({ color: 0xc8443b, roughness: 0.7, metalness: 0, side: THREE.DoubleSide });
-    const nearby = new THREE.MeshStandardMaterial({ color: 0xaaa39a, roughness: 0.85, transparent: true, opacity: 0.24, depthWrite: false });
+    const selected = new THREE.MeshStandardMaterial({
+      color: markPoint ? 0xe2d6c3 : 0xc52e24, roughness: 0.58, metalness: 0, side: THREE.DoubleSide,
+    });
+    const nearby = new THREE.MeshStandardMaterial({
+      color: 0xa39b91, roughness: 0.86, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide,
+    });
     const box = new THREE.Box3();
     const meshBox = new THREE.Box3();
     const bounds = (m: THREE.Mesh) => {
@@ -1566,16 +1575,16 @@ export class ViewerEngine {
       o.matrix.copy(m.matrixWorld);
       scene.add(o);
     };
-    // Only the currently active level of detail should be copied.
-    const active = (m: THREE.Mesh, root: THREE.Object3D) => {
+    // Always use level zero for a study illustration, regardless of the live camera's LOD or Eco mode.
+    const fullDetail = (m: THREE.Mesh, root: THREE.Object3D) => {
       let obj: THREE.Object3D | null = m;
       while (obj && obj !== root) {
-        if (obj.parent instanceof THREE.LOD && !obj.visible) return false;
+        if (obj.parent instanceof THREE.LOD && obj.parent.levels[0]?.object !== obj) return false;
         obj = obj.parent;
       }
       return true;
     };
-    for (const e of chosen) for (const m of e.meshes) if (active(m,e.root)) {
+    for (const e of chosen) for (const m of e.meshes) if (fullDetail(m,e.root)) {
       box.union(bounds(m));
       copy(m,selected);
     }
@@ -1583,44 +1592,87 @@ export class ViewerEngine {
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const r = Math.max(sphere.radius, 0.0005);
     const region = this.index.structures.get(id)?.region;
-    if (context) {
+    if (context && !markPoint) {
       const candidates = [...this.entries.values()].filter(e=>!ids.has(e.id) && e.layer!=='skin' && (e.layer==='skeleton' || e.structure.region===region) && e.radius <= r*3 && e.baseCenter.distanceTo(sphere.center)<r*3+e.radius)
-        .sort((a,b)=>a.baseCenter.distanceToSquared(sphere.center)-b.baseCenter.distanceToSquared(sphere.center)).slice(0,24);
-      const margin = box.clone().expandByScalar(r*0.8);
+        .sort((a,b)=>a.baseCenter.distanceToSquared(sphere.center)-b.baseCenter.distanceToSquared(sphere.center)).slice(0,20);
+      const margin = box.clone().expandByScalar(r*0.52);
       let count=0;
       for (const e of candidates) for(const m of e.meshes) {
-        if(count>=120 || !active(m,e.root) || !margin.intersectsBox(bounds(m))) continue;
+        if(count>=100 || !fullDetail(m,e.root) || !margin.intersectsBox(bounds(m))) continue;
         copy(m,nearby); count++;
       }
     }
-    const h = r * 1.24;
-    const cam = new THREE.OrthographicCamera(-h,h,h,-h,Math.max(0.00001,r*0.02),r*30);
     const a=angle*Math.PI/180;
-    cam.position.copy(sphere.center).addScaledVector(new THREE.Vector3(Math.sin(a),0.14,Math.cos(a)).normalize(),r*6);
+    const direction = new THREE.Vector3(0,0.12,1).normalize();
+    if (markPoint) {
+      const outward = markPoint.clone().sub(sphere.center);
+      if (outward.lengthSq() > r*r*0.0001) {
+        direction.copy(outward.normalize());
+        // Avoid a camera direction exactly parallel to its up vector.
+        if (Math.abs(direction.y)>0.92) direction.z += 0.35;
+        direction.normalize();
+      }
+    }
+    direction.applyAxisAngle(new THREE.Vector3(0,1,0),a);
+    const ratio = THREE.MathUtils.clamp(Number.isFinite(aspect) ? aspect : 1, 0.55, 2.8);
+    const cam = new THREE.OrthographicCamera(-r,r,r,-r,Math.max(0.00001,r*0.02),r*30);
+    cam.position.copy(sphere.center).addScaledVector(direction,r*6);
     cam.lookAt(sphere.center);
-    scene.add(new THREE.HemisphereLight(0xffffff,0x646270,2));
-    const key = new THREE.DirectionalLight(0xffffff,2.1);
+    cam.updateMatrixWorld(true);
+    // Fit the projected geometry bounds to the rectangular card, not to the full-body camera.
+    let xExtent=0,yExtent=0;
+    const corner=new THREE.Vector3();
+    for (const x of [box.min.x,box.max.x]) for (const y of [box.min.y,box.max.y]) for (const z of [box.min.z,box.max.z]) {
+      corner.set(x,y,z).applyMatrix4(cam.matrixWorldInverse);
+      xExtent=Math.max(xExtent,Math.abs(corner.x)); yExtent=Math.max(yExtent,Math.abs(corner.y));
+    }
+    const halfHeight=Math.max(yExtent,xExtent/ratio,r*0.12)*1.12;
+    cam.left=-halfHeight*ratio;cam.right=halfHeight*ratio;cam.top=halfHeight;cam.bottom=-halfHeight;
+    cam.updateProjectionMatrix();
+    let marker: THREE.Mesh | null = null;
+    let markerOutline: THREE.Mesh | null = null;
+    if (markPoint) {
+      // The marker is attached to a real stored anchor, never to an estimated point.
+      const radius=Math.min(r*0.075, Math.max(r*0.018,halfHeight*0.032));
+      const mat = new THREE.MeshStandardMaterial({color:0xc41f19,emissive:0x6d0905,emissiveIntensity:0.35,roughness:0.48});
+      marker = new THREE.Mesh(new THREE.SphereGeometry(radius,24,16),mat);
+      marker.position.copy(markPoint);
+      scene.add(marker);
+      // A contrasting white ring on the visible surface makes the exact point readable.
+      markerOutline = new THREE.Mesh(new THREE.RingGeometry(radius*1.12,radius*1.31,32),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+      markerOutline.position.copy(markPoint).addScaledVector(direction,radius*0.18);
+      markerOutline.quaternion.copy(cam.quaternion);
+      scene.add(markerOutline);
+    }
+    scene.add(new THREE.HemisphereLight(0xffffff,0x6c7279,1.9));
+    const key = new THREE.DirectionalLight(0xffffff,2.25);
     key.position.copy(cam.position).add(new THREE.Vector3(-r,r,r));
     scene.add(key);
-    const fill=new THREE.DirectionalLight(0xffffff,0.65);
+    const fill=new THREE.DirectionalLight(0xffffff,0.8);
     fill.position.copy(sphere.center).add(new THREE.Vector3(r,r,-r));
     scene.add(fill);
-    const rt=new THREE.WebGLRenderTarget(size,size);
+    const edge=new THREE.DirectionalLight(0xffffff,0.6);
+    edge.position.copy(sphere.center).addScaledVector(direction,-r*4).add(new THREE.Vector3(0,r*2,0));
+    scene.add(edge);
+    const maxSide = Math.round(THREE.MathUtils.clamp(Number.isFinite(size) ? size : 768,320,1280));
+    const width = Math.max(1,Math.round(ratio>=1?maxSide:maxSide*ratio));
+    const height = Math.max(1,Math.round(ratio>=1?maxSide/ratio:maxSide));
+    const rt=new THREE.WebGLRenderTarget(width,height,{samples:4});
     rt.texture.colorSpace=THREE.SRGBColorSpace;
     const prevTarget=this.renderer.getRenderTarget(), prevClip=this.renderer.clippingPlanes;
     const prevClear=this.renderer.getClearColor(new THREE.Color()), prevAlpha=this.renderer.getClearAlpha();
-    const buf=new Uint8Array(size*size*4);
+    const buf=new Uint8Array(width*height*4);
     try {
       this.renderer.clippingPlanes=[];
       this.renderer.setRenderTarget(rt);
       this.renderer.setClearColor(0x000000,0);
       this.renderer.clear();
       this.renderer.render(scene,cam);
-      this.renderer.readRenderTargetPixels(rt,0,0,size,size,buf);
-      const canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
+      this.renderer.readRenderTargetPixels(rt,0,0,width,height,buf);
+      const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
       const ctx=canvas.getContext('2d');if(!ctx)return null;
-      const pixels=ctx.createImageData(size,size);
-      for(let y=0;y<size;y++)pixels.data.set(buf.subarray((size-y-1)*size*4,(size-y)*size*4),y*size*4);
+      const pixels=ctx.createImageData(width,height);
+      for(let y=0;y<height;y++)pixels.data.set(buf.subarray((height-y-1)*width*4,(height-y)*width*4),y*width*4);
       ctx.putImageData(pixels,0,0);
       return canvas.toDataURL('image/png');
     } catch { return null; }
@@ -1629,6 +1681,8 @@ export class ViewerEngine {
       this.renderer.clippingPlanes=prevClip;
       this.renderer.setClearColor(prevClear,prevAlpha);
       rt.dispose(); selected.dispose(); nearby.dispose();
+      if(marker){marker.geometry.dispose();(marker.material as THREE.Material).dispose();}
+      if(markerOutline){markerOutline.geometry.dispose();(markerOutline.material as THREE.Material).dispose();}
       this.invalidate();
     }
   }

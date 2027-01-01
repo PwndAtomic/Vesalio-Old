@@ -39,3 +39,16 @@
 
 .vs-card-gesture-hint{display:none}
 @media(pointer:coarse){.vs-card-gesture-hint{display:block;color:var(--muted);font-size:12px;margin:0 0 5px;text-align:center}.vs-structure-cards .question-card{touch-action:pan-y}.vs-structure-cards .grades{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.vs-structure-cards .grades button{min-height:52px;font-size:14px}.vs-structure-cards .vs-card-illustration{max-height:min(34dvh,300px)}.vs-structure-cards .vs-card-illustration img{max-height:100%;object-fit:contain}html.m2 .vs-structure-cards .quiz-top{display:none}}
+
+/* A missing image never leaves an empty card: the prompt occupies the same framed area. */
+.vs-structure-cards .vs-card-illustration{
+ aspect-ratio:1;min-height:180px;max-height:min(480px,48dvh);
+ border:1px solid #dfe5df;border-radius:16px;background:radial-gradient(#fff,#eaf0ed);color:#243c37;
+ overflow:hidden;
+}
+.vs-structure-cards .vs-card-illustration img{width:100%;height:100%;max-height:100%;object-fit:contain;display:block}
+.vs-structure-cards .vs-card-text{display:flex;justify-content:center;align-items:center;text-align:center;padding:clamp(16px,3vw,30px);overflow:auto;background:#f4f8f6;aspect-ratio:auto;min-height:min(280px,35dvh)}
+.vs-card-text>div{max-width:38ch;display:flex;flex-direction:column;gap:14px;align-items:center}
+.vs-card-text small{font-size:12px;letter-spacing:.08em;font-weight:650;color:#52716c}
+.vs-card-text p{font-size:clamp(19px,2.4vw,27px);line-height:1.35;font-weight:600;overflow-wrap:anywhere;padding:0;margin:0}
+@media(pointer:coarse){.vs-structure-cards .vs-card-illustration{max-height:min(45dvh,380px)}.vs-structure-cards .vs-card-text{min-height:min(240px,32dvh)}}
