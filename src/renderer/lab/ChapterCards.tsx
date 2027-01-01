@@ -132,7 +132,7 @@ export function exportedChapterDeck(boot:Bootstrap,rawHc:string,hard:boolean,all
   const ids=memberships.get(card.term)??new Set<string>();ids.add(section.id);memberships.set(card.term,ids);
   }
  }
- return {version:1,source:'anatavio',sourceId:'anatavio:'+modelSet+':course:'+hc,modelSet,defaultLevel:'easy',title:'Anatavio · '+(hc==='all'?'HC3–14 · Alle hoofdstukken':title(hc)),desc:'https://pwndatomic.github.io/anatavio/app/?'+link.toString(),cards:selectChapterCards(all,hc).map(c=>({t:c.term,d:c.clue,hc:c.hc,studyLevel:easy.has(c.term)?'easy':'hard',chapters:[...(memberships.get(c.term)??new Set([c.hc]))].sort((a,b)=>Number(a)-Number(b)),atlas:atlasCardReference(boot,c.s,c.marker,'identify')}))};
+ return {version:1,source:'anatavio',sourceId:'anatavio:'+modelSet+':course:'+hc,modelSet,defaultLevel:'easy',title:'Anatavio · '+(hc==='all'?'HC3–14 · Alle hoofdstukken':title(hc)),desc:'https://pwndatomic.github.io/anatavio/app/?'+link.toString(),cards:selectChapterCards(all,hc).map(c=>({t:c.term,d:c.clue,hc:c.hc,studyKind:'identify',studyLevel:easy.has(c.term)?'easy':'hard',chapters:[...(memberships.get(c.term)??new Set([c.hc]))].sort((a,b)=>Number(a)-Number(b)),atlas:atlasCardReference(boot,c.s,c.marker,'identify')}))};
 }
 export function ChapterCards(props:Config){
  const params=new URLSearchParams(location.search)
