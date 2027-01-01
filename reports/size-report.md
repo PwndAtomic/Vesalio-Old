@@ -5,9 +5,9 @@
 | models | 81.31 MiB | 81.30 MiB | +516 B |
 | images | 1.42 MiB | 1.58 MiB | -164.7 KiB |
 | code | 33.74 MiB | 1.74 MiB | +32.00 MiB |
-| data | 9.92 MiB | 9.92 MiB | +448 B |
+| data | 10.14 MiB | 9.92 MiB | +225.4 KiB |
 | other | 1.16 MiB | 904.6 KiB | +279.8 KiB |
-| **total** (2983 files) | **127.54 MiB** | 95.43 MiB | +32.11 MiB |
+| **total** (2984 files) | **127.76 MiB** | 95.43 MiB | +32.33 MiB |
 
 Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
@@ -38,7 +38,7 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | new | www-web/models/bodyparts3d-set/skin.glb | +780.7 KiB |
 | smaller | www-web/models/bodyparts3d-set/organs.glb | -780.2 KiB |
 | new | www-web/assets/three-Qg-aN7Y5.js | +769.4 KiB |
-| new | www-web/assets/index-C-VjWUat.js | +765.2 KiB |
+| new | www-web/assets/index-DGs85Dij.js | +765.2 KiB |
 | new | www-web/nl/anatomie/woordenboek/index.html | +749.6 KiB |
 | new | www-web/anatomy/glossary/index.html | +745.1 KiB |
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
@@ -56,12 +56,12 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | new | www-web/nl/anatomie/structuren/index.html | +235.8 KiB |
 | new | www-web/anatomy/regions/upper-limb/practice/index.html | +233.5 KiB |
 | new | www-web/anatomy/structures/index.html | +228.1 KiB |
+| new | www-web/sitemap.txt | +224.9 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
 | new | www-web/assets/react-Z-BhPVP8.js | +139.1 KiB |
 | removed | www-web/assets/react-BETx1yzt.js | -139.0 KiB |
-| new | www-web/nl/anatomie/regios/head-neck/index.html | +77.6 KiB |
 
-And 2606 more.
+And 2607 more.
 
 ## Identical files
 
@@ -69,4 +69,4 @@ None found.
 
 ## Budget
 
-- **ERROR**: The payload grew by 32.1 MiB since the baseline (limit 5 MiB).
+- **ERROR**: The payload grew by 32.3 MiB since the baseline (limit 5 MiB).

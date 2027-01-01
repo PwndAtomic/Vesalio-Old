@@ -1,6 +1,6 @@
 # Size report status
 
-Run 53037525772 on commit 1965e79cb336a7b0a6714c65f176bfedec5f8a6b, 2026-12-31T21:01:22Z, started by push.
+Run 53066922345 on commit d608df35f4846d4688b9894869d66f6f302072d1, 2027-01-01T01:08:42Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -18,14 +18,14 @@ npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use requir
 npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
-npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
-npm warn deprecated gauge@4.0.4: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
+npm warn deprecated gauge@4.0.4: This package is no longer supported.
 npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 511 packages in 5s
+added 511 packages in 4s
 ```
 
 ## test (last lines)
@@ -72,7 +72,7 @@ prune: Removed types... Accessor (1007)
 | skin | compressed | 4.7 MB | 0.8 MB | nodes 1 -> 1 (0 wrapper nodes merged back), meshes 1 -> 1, 203,382 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 | vessels | compressed | 42.3 MB | 8.8 MB | nodes 1007 -> 1007 (0 wrapper nodes merged back), meshes 1007 -> 1007, 1,735,712 triangles; real GLB with the geometry inside, same node tree, same names, same totals, every mesh in the same place (within 0.5 mm) |
 Structure SEO: 1237 matched model structures, 2532 URLs
-SEO: generated 2551 canonical URLs for https://pwndatomic.github.io/anatavio/ in sitemap.xml
+SEO: generated 2551 canonical URLs for https://pwndatomic.github.io/anatavio/ in sitemap.xml and sitemap.txt
 Site chrome: landing.css is not in the build, pages left as they are
 Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standard file, 18 models (7 BodyParts3D, 2 source files), 81 MB of models, 4 home-screen icons, model fingerprint 5a18db1c3a81 (18 separate fingerprints).
 ```
@@ -95,12 +95,12 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 | new | www-web/nl/anatomie/structuren/index.html | +235.8 KiB |
 | new | www-web/anatomy/regions/upper-limb/practice/index.html | +233.5 KiB |
 | new | www-web/anatomy/structures/index.html | +228.1 KiB |
+| new | www-web/sitemap.txt | +224.9 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
 | new | www-web/assets/react-Z-BhPVP8.js | +139.1 KiB |
 | removed | www-web/assets/react-BETx1yzt.js | -139.0 KiB |
-| new | www-web/nl/anatomie/regios/head-neck/index.html | +77.6 KiB |
 
-And 2606 more.
+And 2607 more.
 
 ## Identical files
 
@@ -108,6 +108,6 @@ None found.
 
 ## Budget
 
-- **ERROR**: The payload grew by 32.1 MiB since the baseline (limit 5 MiB).
-::error title=Size budget::The payload grew by 32.1 MiB since the baseline (limit 5 MiB).
+- **ERROR**: The payload grew by 32.3 MiB since the baseline (limit 5 MiB).
+::error title=Size budget::The payload grew by 32.3 MiB since the baseline (limit 5 MiB).
 ```
