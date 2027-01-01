@@ -122,6 +122,7 @@ export function MobileShell(p:ShellProps){
  <header className="m2-top" ref={top}>
  <button className="m2-btn" aria-label={t(lang,'back')} disabled={!vs.canBack} onClick={()=>engine.goBack()}>‹</button>
  <button className="m2-search-trigger" onClick={()=>open('search',2)}><Icon name="search" size={19}/><span>{sel?name(sel):T('Zoek anatomie','Search anatomy')}</span></button>
+ {mode==='explore'&&<button className="m2-btn m2-flash-entry" aria-label="Flashcards" title="Flashcards" onClick={()=>go(p.onFlash)}><Icon name="check" size={18}/><span>{T('Kaarten','Cards')}</span></button>}
  <MobileWorkbench lang={lang} boot={p.boot} vs={vs} engine={engine} selectionId={selectionId} selectionIds={groupIds} tools={p.tools} onOpen={close} onQuiz={p.onQuiz} onFlash={p.onFlash} onLearn={()=>open('study',2)}/>
  </header>
  {mode==='explore'&&!sheet&&!lesson&&(vs.hiddenCount>0||vs.isolated||vs.tools.musclePeel>0||vs.tools.hideUnclassifiedMuscles||vs.tools.bodyPart||!!vs.tools.anatomyGroupsOff?.length)&&<div className="m2-viewbar"><button onClick={()=>{engine.showAll();engine.setTools({bodyPart:null,anatomyGroupsOff:[],musclePeel:0,hideUnclassifiedMuscles:false,muscleDepth:99});}}>{T('Alles tonen','Show all')}</button></div>}

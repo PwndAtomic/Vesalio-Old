@@ -169,7 +169,7 @@ export function prepareSeo(root, rawCanonical = process.env.SITE_CANONICAL) {
   html=html.replace(/<html lang="nl"/, '<html lang="en"');
   html=html.replace(/<div id="root">[\s\S]*?<\/div>/,'<div id="root"><main style="max-width:760px;margin:48px auto;padding:24px;font:16px/1.6 system-ui,sans-serif;color:inherit"><h1>3D Anatomy – Free Interactive Human Anatomy Atlas</h1><p>'+escape(mainDesc)+'</p><p>Loading interactive anatomy…</p><nav aria-label="Anatomy study guides"><p><a href="'+href('learn/')+'">English anatomy study guide</a> · <a href="'+href('nl/anatomie/')+'">Nederlandse anatomiegids</a></p><p><a href="'+catalog.indexUrl('en')+'">Browse individual 3D anatomy structures</a> · <a href="'+catalog.indexUrl('nl')+'">Individuele anatomiestructuren</a></p><ul>'+nav('en')+'</ul></nav><noscript><p>JavaScript and WebGL are needed for the 3D viewer. The study guides work without JavaScript.</p></noscript></main></div>');
   if (!html.includes('data-anatavio-app')) fs.writeFileSync(entryFile,html);
-  const urls=[...new Set([canonical,...(landing?[href('nl/')]:[]),...topics.flatMap(t=>[href(t.en),href(t.nl)]),...catalog.urls])];
+  const urls=[...new Set([canonical,...(landing?[href('nl/'),href('flashcards/'),href('nl/flashcards/')]:[]),...topics.flatMap(t=>[href(t.en),href(t.nl)]),...catalog.urls])];
   // The deployment date does not describe when each page's content changed.
   const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(u=>'<url><loc>'+escape(u)+'</loc></url>').join('\n')+'\n</urlset>\n';
   const sitemapFiles = ['sitemap.xml', 'sitemap.txt'];

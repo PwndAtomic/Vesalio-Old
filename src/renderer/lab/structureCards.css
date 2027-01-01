@@ -52,3 +52,14 @@
 .vs-card-text small{font-size:12px;letter-spacing:.08em;font-weight:650;color:#52716c}
 .vs-card-text p{font-size:clamp(19px,2.4vw,27px);line-height:1.35;font-weight:600;overflow-wrap:anywhere;padding:0;margin:0}
 @media(pointer:coarse){.vs-structure-cards .vs-card-illustration{max-height:min(45dvh,380px)}.vs-structure-cards .vs-card-text{min-height:min(240px,32dvh)}}
+
+.vs-structure-cards .vs-card-illustration{position:relative;min-height:220px;max-height:min(65dvh,640px)}
+.vs-structure-cards .vs-card-text>div:not(.study-live){position:relative;z-index:1}
+.vs-structure-cards .vs-card-grid [aria-pressed=true]{background:var(--accent);color:white}
+
+.vs-study-dialog{position:fixed;inset:0;margin:0;padding:clamp(10px,2vw,24px);width:100vw;height:100dvh;max-width:none;max-height:none;overflow:auto;overscroll-behavior:contain;border:0;background:var(--bg,#eef3f1);color:var(--ink,#243c37)}
+.vs-study-dialog .vs-structure-cards{width:min(100%,1000px);margin:0 auto}
+.vs-study-dialog .vs-structure-cards .quiz-top{display:flex!important;position:sticky;top:0;z-index:2;background:var(--bg,#eef3f1);padding:8px 0}
+.vs-study-dialog .vs-card-illustration{aspect-ratio:auto;height:clamp(240px,55dvh,650px);max-height:none}
+.vs-study-dialog .vs-card-text{height:clamp(230px,48dvh,580px)}
+.vs-study-dialog .vs-card-setup{max-width:620px;margin-inline:auto}

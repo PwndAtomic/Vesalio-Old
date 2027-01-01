@@ -96,3 +96,14 @@ dialog.ac-study{
  .ac-study .ac-face.ac-text-mode .ac-picture{min-height:120px;flex:1}
  .ac-study .ac-text-content h2{font-size:clamp(19px,3.5vw,28px)}
 }
+
+/* Keep the live camera mounted as a card is revealed; model gestures never flip the card. */
+.ac-study .ac-live-face{backface-visibility:visible;transform:none}
+.ac-study .ac-live-face .ac-picture{touch-action:none}
+.ac-study .ac-live-face.ac-text-mode .ac-picture{touch-action:pan-y}
+.ac-study .ac-inner button[aria-pressed=true] small{color:#e3f7f2}
+.ac-study .ac-answer-clue{font-size:clamp(15px,1.8vw,22px);padding:3px}
+.ac-study .ac-text-content{position:relative;z-index:1}
+.ac-study .ac-revealed .ac-text-content{animation:ac-reveal .18s ease-out}
+@keyframes ac-reveal{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.ac-study .ac-revealed .ac-text-content{animation:none}}

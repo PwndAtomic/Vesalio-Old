@@ -45,8 +45,9 @@ function subpage(html) {
   const alt = header[1].match(/<a href="([^"]+)"[^>]*\blang="(?:nl|en)"[^>]*>([^<]*)<\/a>/);
   const home = nl ? base + 'nl/' : base;
   const guides = nl ? base + 'nl/anatomie/' : base + 'learn/';
+  const flash = base + (nl ? 'nl/flashcards/' : 'flashcards/');
   const headerHtml = '<header class="site-header"><nav class="wrap site-nav" aria-label="' + t.main + '"><a class="brand" href="' + home + '"><img src="' + base + 'favicon.svg" width="35" height="35" alt=""><span>Anatavio</span></a>'
-    + '<div class="nav-links"><a href="' + home + '#explore">' + t.explore + '</a><a href="' + home + '#study">' + t.study + '</a><a href="' + home + '#how">' + t.how + '</a><a href="' + home + '#downloads">' + t.down + '</a></div>'
+    + '<div class="nav-links"><a href="' + home + '#explore">' + t.explore + '</a><a href="' + home + '#study">' + t.study + '</a><a href="' + flash + '">Flashcards</a><a href="' + home + '#how">' + t.how + '</a><a href="' + home + '#downloads">' + t.down + '</a></div>'
     + '<div class="nav-actions"><button type="button" class="theme-toggle" data-theme-toggle aria-label="' + t.theme + '">' + THEME_ICON + '</button>'
     + (alt ? '<a class="language" lang="' + (nl ? 'en' : 'nl') + '" href="' + alt[1] + '">' + alt[2] + '</a>' : '')
     + '<a class="button small primary" href="' + base + 'app/">' + t.open + ' <span aria-hidden="true">\u2197</span></a></div></nav></header>';

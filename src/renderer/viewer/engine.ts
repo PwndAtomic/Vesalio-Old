@@ -1538,6 +1538,100 @@ export class ViewerEngine {
     return canvas.toDataURL('image/png');
   }
 
+  /** Real, high-detail atlas geometry for an independent interactive study camera.
+   * Share immutable source buffers, never the main scene's visibility, materials or camera. */
+  createStudyModel(id: string, markerKey?: string): { group: THREE.Group; context: THREE.Group; box: THREE.Box3; markerPoint: THREE.Vector3 | null; dispose: () => void } | null {
+    if (this.disposed) return null;
+    const ids = new Set<string>();
+    const visit = (key: string) => {
+      if (ids.has(key)) return;
+      ids.add(key);
+      this.index.structures.get(key)?.members?.forEach(visit);
+    };
+    visit(id);
+    const anchor = markerKey ? this.anchors[markerKey] : undefined;
+    const landmarkEntry = markerKey ? this.entries.get(markerKey.split('@')[1]) : undefined;
+    if (markerKey && (!anchor || !landmarkEntry || !ids.has(landmarkEntry.id))) return null;
+    const rootOffset = (entry: Entry) => entry.baseWorldPos.clone().sub(entry.root.getWorldPosition(new THREE.Vector3()));
+    const markerPoint = anchor && landmarkEntry
+      ? landmarkEntry.root.localToWorld(new THREE.Vector3(...anchor.local)).add(rootOffset(landmarkEntry)) : null;
+    const group = new THREE.Group(), context = new THREE.Group(), box = new THREE.Box3();
+    const materials = new Set<THREE.MeshStandardMaterial>();
+    const ownGeometry = new Set<THREE.BufferGeometry>();
+    const seen = new Set<THREE.Mesh>();
+    const isFull = (mesh: THREE.Mesh, root: THREE.Object3D) => {
+      let obj: THREE.Object3D | null = mesh;
+      while (obj && obj !== root) {
+        if (obj.parent instanceof THREE.LOD && obj.parent.levels[0]?.object !== obj) return false;
+        obj = obj.parent;
+      }
+      return true;
+    };
+    const worldBox = (mesh: THREE.Mesh, entry: Entry) => {
+      const geometry = this.adaptiveGeometry.fullGeometry(mesh);
+      mesh.updateWorldMatrix(true, false);
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      return geometry.boundingBox?.clone().applyMatrix4(mesh.matrixWorld).translate(rootOffset(entry)) ?? new THREE.Box3();
+    };
+    const add = (mesh: THREE.Mesh, entry: Entry, host: THREE.Group, highlight: boolean) => {
+      if (seen.has(mesh)) return;
+      seen.add(mesh);
+      const source = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      const material = source instanceof THREE.MeshStandardMaterial
+        ? source.clone() : new THREE.MeshStandardMaterial({color:0xd8d0bc,roughness:.8});
+      material.opacity = 1; material.transparent = false; material.depthWrite = true;
+      material.wireframe = false; material.clippingPlanes = null; material.side = THREE.DoubleSide;
+      material.emissive.set(0); material.emissiveIntensity = 0;
+      if (highlight && !markerPoint) {
+        material.color.set(0xc52e24); material.map = null; material.vertexColors = false;
+        material.emissive.set(0x71110c); material.emissiveIntensity = .22;
+      }
+      materials.add(material);
+      // Independent geometry handle shares the full-resolution arrays, so disposing a card releases its GPU buffers without duplicating anatomy data.
+      const sourceGeometry = this.adaptiveGeometry.fullGeometry(mesh), geometry = new THREE.BufferGeometry();
+      geometry.setIndex(sourceGeometry.index);
+      for (const [name, attribute] of Object.entries(sourceGeometry.attributes)) geometry.setAttribute(name, attribute);
+      for (const g of sourceGeometry.groups) geometry.addGroup(g.start,g.count,g.materialIndex);
+      geometry.setDrawRange(sourceGeometry.drawRange.start,sourceGeometry.drawRange.count);
+      geometry.boundingBox = sourceGeometry.boundingBox?.clone() ?? null;
+      geometry.boundingSphere = sourceGeometry.boundingSphere?.clone() ?? null;
+      ownGeometry.add(geometry);
+      const copy = new THREE.Mesh(geometry, material);
+      copy.matrixAutoUpdate = false; copy.matrix.copy(mesh.matrixWorld);
+      const pos = new THREE.Vector3().setFromMatrixPosition(copy.matrix).add(rootOffset(entry)); copy.matrix.setPosition(pos);
+      host.add(copy);
+    };
+    for (const key of ids) {
+      const entry = this.entries.get(key);
+      if (!entry) continue;
+      for (const mesh of entry.meshes) if (isFull(mesh, entry.root)) {
+        box.union(worldBox(mesh,entry)); add(mesh, entry, group, true);
+      }
+    }
+    const dispose = () => { materials.forEach(m => m.dispose()); ownGeometry.forEach(g => g.dispose()); group.clear(); context.clear(); };
+    if (box.isEmpty()) { dispose(); return null; }
+    const sphere = box.getBoundingSphere(new THREE.Sphere()), r = Math.max(sphere.radius,.0005);
+    const region = this.index.structures.get(id)?.region;
+    const margin = box.clone().expandByScalar(r*.65);
+    const candidates = [...this.entries.values()].filter(e => !ids.has(e.id) && e.layer !== 'skin' &&
+      (e.layer === 'skeleton' || e.structure.region === region) && e.radius <= r*3 &&
+      e.baseCenter.distanceTo(sphere.center) < r*3+e.radius)
+      .sort((a,b) => a.baseCenter.distanceToSquared(sphere.center)-b.baseCenter.distanceToSquared(sphere.center)).slice(0,24);
+    let count = 0;
+    for (const entry of candidates) for (const mesh of entry.meshes) {
+      if (count >= 120 || !isFull(mesh,entry.root) || !margin.intersectsBox(worldBox(mesh,entry))) continue;
+      add(mesh,entry,context,false); count++;
+    }
+    if (markerPoint) {
+      const geometry = new THREE.SphereGeometry(Math.max(r*.022,.00025),24,16);
+      const material = new THREE.MeshStandardMaterial({color:0xe72720,emissive:0x9d160d,emissiveIntensity:.5,roughness:.45});
+      ownGeometry.add(geometry); materials.add(material);
+      const marker = new THREE.Mesh(geometry,material);
+      marker.position.copy(markerPoint); group.add(marker);
+    }
+    return {group,context,box,markerPoint,dispose};
+  }
+
   /** High-detail study illustration, framed independently from the atlas camera.
    * For a real landmark, use its stored anchor and mark that point on the neutral bone. */
   renderStudyCard(id: string, angle = 0, context = true, size = 768, markerKey?: string, aspect = 1): string | null {

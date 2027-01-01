@@ -65,6 +65,9 @@ export class AdaptiveGeometry {
     return changed;
   }
 
+  /** Study cameras always use the original index/vertices instead of the adaptive low-detail variant. */
+  fullGeometry(mesh: THREE.Mesh): THREE.BufferGeometry { return this.variants.get(mesh)?.full ?? mesh.geometry; }
+
   release(mesh: THREE.Mesh): void {
     const v = this.variants.get(mesh);
     if (!v) return;

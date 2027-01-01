@@ -184,3 +184,5 @@ html.vesalio-mobile .m2-sheet-body :is(.vs-layer-detail,.vs-sublayers) {overflow
  html.m2-side.m2-panel-open .app.phone .stage,html.m2-side.m2-workbench-open .app.phone .stage{right:calc(var(--m2-panel-width) + max(8px,env(safe-area-inset-right)) + 8px)!important}
 }
 @media(max-width:360px){html.vesalio-mobile .m2-grid{grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr))}}
+
+.m2-top .m2-flash-entry{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;flex:0 0 auto;min-width:44px;min-height:44px;padding:3px 4px}.m2-flash-entry span{font-size:9px;white-space:nowrap;line-height:1.1}

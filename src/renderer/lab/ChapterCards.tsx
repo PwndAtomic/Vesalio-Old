@@ -5,6 +5,7 @@ import {chapters,recap} from './chapters'
 import {extraRows} from './extraChapterCards'
 import type {Structure} from '../../shared/types'
 import {review} from './srs'
+import {StudyViewport,type StudyStatus} from './StudyViewport'
 import './chapterCards.css'
 
 type Config=Props & {advanced:()=>void}
@@ -61,13 +62,14 @@ export function ChapterCards(props:Config){
  const params=new URLSearchParams(location.search)
  const [hc,select]=useState(decks.find(d=>d.id===params.get('fc-hc'))?.id||'all')
  const [quiz,mode]=useState(params.get('fc-mode')==='quiz')
+ const [hard,difficulty]=useState(params.get('fc-level')==='hard')
  return createPortal(<dialog className="ac-study" ref={activate} onCancel={e=>{e.preventDefault();props.onExit()}} aria-label="Anatavio studie">
- <Session key={hc+quiz} {...props} {...{hc,select,quizMode:quiz,mode}}/>
+ <Session key={hc+quiz+hard} {...props} {...{hc,select,quizMode:quiz,mode,hard,difficulty}}/>
  </dialog>,document.body)
 }
 function activate(el:HTMLDialogElement|null){if(el&&!el.open)el.showModal()}
-function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode}:Config & {
- hc:string;select:(s:string)=>void;quizMode:boolean;mode:(b:boolean)=>void
+function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode,hard,difficulty}:Config & {
+ hc:string;select:(s:string)=>void;quizMode:boolean;mode:(b:boolean)=>void;hard:boolean;difficulty:(b:boolean)=>void
 }){
  const all=useMemo(()=>{
   const structures=boot.layers.flatMap(l=>l.structures)
@@ -111,66 +113,45 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
   const selected=all.filter(c=>hc==='all'||(hc==='14'?(c.hc==='14'||recap.includes(c.term)||['Musculus pectoralis major','Nervus gluteus inferior','Arteria tibialis anterior','Radix posterior nervi spinalis','Ligamentum coracoacromiale','Plexus lumbalis','Nervus spinalis','Sinus transversus','Sinus sigmoideus','Extremitas sternalis'].includes(c.term)):hc===c.hc))
   return [...new Map(selected.slice().reverse().map(c=>[c.term,c])).values()].reverse()
  },[all,hc])
+ const modelCards=useMemo(()=>deck.filter(c=>c.s&&boot.layers.some(l=>l.id===c.s?.layer&&l.status==='ready')),[deck,boot])
+ const modelTerms=useMemo(()=>new Set(modelCards.map(c=>c.term)),[modelCards])
  const terms=deck.map(c=>c.term)
- const key='anatavio.study.v1.'+hc+(quizMode?'.quiz':'.flip')
+ const key='anatavio.study.v1.'+hc+(quizMode?'.quiz':'.flip')+(hard?'':'.easy')
  const [run,save]=useState(()=>restore(key,terms))
  const [active,start]=useState(false),[shown,flip]=useState(false)
- const [note,notify]=useState(''),[angle,turn]=useState(0),[context,toggle]=useState(true)
- const [image,paint]=useState<{key:string,url:string|null}>()
+ const [note,notify]=useState('')
+ const [visual,setVisual]=useState<{key:string;status:StudyStatus}>({key:'',status:'loading'})
  const touch=useRef<number[]|null>(null)
- const pictureRef=useRef<HTMLDivElement>(null)
- const [viewport,setViewport]=useState({size:900,aspect:1})
  const current=active&&run?deck.find(c=>c.term===run.order[run.index]):undefined
  const s=current?.s
  const back=shown||!!run?.picked
- const options=useMemo(()=>current?shuffle([current.term,...shuffle([...new Set(all.filter(c=>c.hc===current.hc&&c.term!==current.term).map(c=>c.term))]).slice(0,3)]):[],[current,all])
  const marker=current?.marker
- const modelFrame=s?.id+'/'+(marker||'')+'/'+angle+'/'+context
- const frame=modelFrame+'/'+viewport.size+'/'+viewport.aspect
- const url=s?(image?.key===frame?image.url:image?.url===null&&image.key.startsWith(modelFrame+'/')?null:undefined):null
- const isText=url===null
- useEffect(()=>{
-  const el=pictureRef.current
-  if(!el)return
-  let raf=0
-  const measure=()=>{
-   cancelAnimationFrame(raf)
-   raf=requestAnimationFrame(()=>{
-    const {width,height}=el.getBoundingClientRect()
-    if(width<1||height<1)return
-    const aspect=Math.round(Math.max(.55,Math.min(2.8,width/height))*20)/20
-    const size=Math.max(512,Math.min(1280,Math.round(Math.max(width,height)*Math.min(devicePixelRatio||1,2)/32)*32))
-    setViewport(prev=>prev.size===size&&prev.aspect===aspect?prev:{size,aspect})
-   })
-  }
-  const obs=new ResizeObserver(measure);obs.observe(el);measure()
-  return()=>{cancelAnimationFrame(raf);obs.disconnect()}
- },[current?.term])
- useEffect(()=>{
-  if(!s)return
-  let alive=true
-  const render=async()=>{
-   try{
-    if(!boot.layers.some(l=>l.id===s.layer&&l.status==='ready'))throw Error()
-    await engine.ensureLayer(s.layer)
-    if(s.members?.length)await Promise.all(boot.layers.filter(l=>l.status==='ready'&&l.structures.some(x=>s.members?.includes(x.id))).map(l=>engine.ensureLayer(l.id)))
-    if(!alive)return
-    if(!engine.hasEntry(s.id)&&!s.members?.some(id=>engine.hasEntry(id)))throw Error()
-    const url=engine.renderStudyCard(s.id,angle,context,viewport.size,marker,viewport.aspect)
-    if(alive)paint({key:frame,url})
-   }catch{if(alive)paint({key:frame,url:null})}
-  }
-  void render()
-  return ()=>{alive=false}
- },[s,frame,engine,angle,context,boot,marker,viewport])
+ const cardKey=current&&run?current.term+'@'+run.index:''
+ const status=!current||!s?'text':visual.key===cardKey?visual.status:'loading'
+ const isText=status==='text'
+ const options=useMemo(()=>{
+  if(!current)return []
+  const candidates=all.filter(c=>c.hc===current.hc&&c.term!==current.term)
+  const similar=shuffle([...new Set(candidates.filter(c=>current.s&&c.s?.layer===current.s.layer).map(c=>c.term))])
+  const others=shuffle([...new Set(candidates.map(c=>c.term))])
+  return shuffle([current.term,...[...new Set([...similar,...others])].slice(0,3)])
+ },[current,all])
  function commit(r:Run){
   save(r)
   try{localStorage.setItem(key,JSON.stringify(r))}
   catch{notify('Opslaan lukt niet. Je voortgang blijft alleen in deze sessie.')}
  }
- function reset(){flip(false);turn(0);toggle(true)}
- function begin(list:string[]){
-  reset();commit({order:shuffle(list),index:0,miss:[],picked:''});start(true)
+ function reset(){flip(false)}
+ function begin(list:string[],fresh=false){
+  reset()
+  let order=shuffle(list)
+  if(fresh&&!hard){
+   const models=shuffle(list.filter(t=>modelTerms.has(t)))
+   const texts=shuffle(list.filter(t=>!modelTerms.has(t))).slice(0,Math.max(1,Math.floor(models.length/4)))
+   if(models.length){order=[];for(let i=0;i<models.length;i++){order.push(models[i]);if(i%4===3&&texts.length)order.push(texts.pop()!)}order.push(...texts)}
+   // If a chapter has no model coverage, retain all of its text cards.
+  }
+  commit({order,index:0,miss:[],picked:''});start(true)
  }
  function advance(){
   if(!run)return
@@ -187,7 +168,7 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
   reset()
   commit({...run,miss:ok?run.miss:[...run.miss,current.term],index:run.index+(quizMode?0:1),picked:quizMode?term:''})
  }
- const link='https://pwndatomic.github.io/anatavio/app/?start=flash&fc-hc='+hc+'&fc-mode='+(quizMode?'quiz':'flip')
+ const link='https://pwndatomic.github.io/anatavio/app/?start=flash&fc-hc='+hc+'&fc-mode='+(quizMode?'quiz':'flip')+'&fc-level='+(hard?'hard':'easy')
  async function share(){
   try{
    if(navigator.share)await navigator.share({title:title(hc),url:link})
@@ -214,43 +195,41 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
  <h1>{finished&&run? (run.index-run.miss.length)+' van '+run.index+' goed':'Wat herken je?'}</h1>
  <select aria-label="Hoofdstuk" value={hc} onChange={e=>select(e.target.value)}>{decks.map(d=><option key={d.id} value={d.id}>{title(d.id)}</option>)}</select>
  <div className="ac-row">{['Flashcards','Quiz'].map((l,i)=><button key={l} aria-pressed={quizMode===!!i} onClick={()=>mode(!!i)}>{l}</button>)}</div>
- <p>{deck.length} kaarten · {deck.filter(c=>c.s).length} gekoppeld aan atlas · {quizMode?'Kies de juiste Latijnse term uit vier opties.':'Zeg de naam hardop en draai de kaart om. Beoordeel daarna jezelf.'}</p>
+ <div className="ac-row" role="group" aria-label="Moeilijkheid"><button aria-pressed={!hard} onClick={()=>difficulty(false)}>Makkelijk<br/><small>Vooral 3D-herkenning</small></button><button aria-pressed={hard} onClick={()=>difficulty(true)}>Moeilijk<br/><small>3D én alle tekstvragen</small></button></div>
+ <p>{hard?deck.length:modelCards.length?Math.min(deck.length,modelCards.length+Math.max(1,Math.floor(modelCards.length/4))):deck.length} kaarten in deze ronde · {modelCards.length} gekoppeld aan atlas · {quizMode?'Kies de juiste Latijnse term uit vier opties.':'Zeg de naam hardop en draai de kaart om. Beoordeel daarna jezelf.'}</p>
  {run&&!finished&&<button className="ac-main" onClick={()=>start(true)}>Hervat bij kaart {run.index+1} van {run.order.length}</button>}
  {finished&&run&&run.miss.length>0&&<button className="ac-main" onClick={()=>begin(run.miss)}>Herhaal fouten ({run.miss.length})</button>}
- <button className={run?'':'ac-main'} onClick={()=>{if(!run||finished||confirm('Huidige ronde vervangen?'))begin(terms)}}>{run?'Nieuwe ronde':'Start'}</button>
+ <button className={run?'':'ac-main'} onClick={()=>{if(!run||finished||confirm('Huidige ronde vervangen?'))begin(terms,true)}}>{run?'Nieuwe ronde':'Start'}</button>
  <div className="ac-row"><button onClick={advanced}>Atlasfilters</button><button onClick={download}>Lumora ↓ JSON</button></div>
  <small>Voortgang per hoofdstuk en modus op dit apparaat. Importeer de JSON in Lumora voor tekstkaarten.</small>
  </div></section>:
- <div className="ac-stage" key={current.term} onTouchStart={e=>{
- const p=e.touches[0];touch.current=e.touches.length===1&&!(e.target as HTMLElement).closest('button')?[p.clientX,p.clientY]:null
+ <div className="ac-stage" onTouchStart={e=>{
+ const p=e.touches[0];touch.current=e.touches.length===1&&!(e.target as HTMLElement).closest('button,.study-live')?[p.clientX,p.clientY]:null
  }} onTouchCancel={()=>touch.current=null} onTouchEnd={e=>{
  const from=touch.current;touch.current=null
  if(!from||quizMode)return
  const p=e.changedTouches[0],dx=p.clientX-from[0]
  if(Math.abs(dx)>Math.max(55,Math.abs(p.clientY-from[1])*1.5)){
- if(shown)answer(dx>0?current.term:'');else if(url!==undefined)flip(true)
+ if(shown)answer(dx>0?current.term:'');else if(status!=='loading')flip(true)
  }
  }}>
- <div className={'ac-flip'+(back?' ac-back':'')}>
- <section className={'ac-face'+(isText?' ac-text-mode':'')} aria-hidden={back}>
+ <section className={'ac-face ac-live-face'+(isText?' ac-text-mode':'')+(back?' ac-revealed':'')}>
  <progress aria-label="Voortgang" value={run.index} max={run.order.length}/>
- <small>{title(current.hc)}</small>
- {!isText&&<h2>{quizMode?'Welke term past?':'Benoem de structuur'}</h2>}
- <div ref={pictureRef} className={'ac-picture'+(isText?' ac-text-picture':'')} onClick={()=>{if(!quizMode&&url!==undefined)flip(true)}}>
- {url?<img draggable={false} src={url} alt="Benoem de rood gemarkeerde structuur"/>:isText?<div className="ac-text-content"><span>TEKSTKAART · BENOEM DE STRUCTUUR</span><h2>{current.clue}</h2></div>:<p role="status">3D-model laden…</p>}
+ <small>{title(current.hc)} · {hard?'Moeilijk':'Makkelijk'}{back?' · '+(quizMode?run.picked===current.term?'✓ Juist':'✕ Onjuist':'Antwoord'):''}</small>
+ {!isText&&<h2>{back?current.term:quizMode?'Welke term past?':'Benoem de rood gemarkeerde structuur'}</h2>}
+ <div className={'ac-picture'+(isText?' ac-text-picture':'')}>
+ <StudyViewport {...{boot,engine,structure:s,marker,cardKey,onStatus:setVisual}}/>
+ {isText&&<div className="ac-text-content" key={cardKey+back} onClick={()=>{if(!quizMode&&!back)flip(true)}}>
+ <span>{back?'ANTWOORD':'TEKSTKAART · BENOEM DE STRUCTUUR'}</span>
+ <h2>{back?current.term:current.clue}</h2>{back&&<p>{current.clue}</p>}
+ </div>}
  </div>
- {url&&<div className="ac-row ac-view-controls"><button disabled={back} onClick={()=>turn((angle+315)%360)} aria-label="Draai 45 graden naar links">↶ 45°</button>{!marker&&<button disabled={back} aria-pressed={context} onClick={()=>toggle(!context)}>{context?'Context aan':'Context uit'}</button>}<button disabled={back} onClick={()=>turn((angle+45)%360)} aria-label="Draai 45 graden naar rechts">45° ↷</button></div>}
- {quizMode?<div className="ac-options">{options.map(t=><button key={t} lang="la" disabled={back||url===undefined} onClick={()=>answer(t)}>{t}</button>)}</div>:
- <button className="ac-main" disabled={back||url===undefined} onClick={()=>flip(true)}>Omdraaien · tik of veeg</button>}
- </section>
- <section className={'ac-face ac-reverse'+(isText?' ac-text-mode':'')} aria-hidden={!back}>
- <small>{quizMode?run.picked===current.term?'✓ Juist':'✕ Onjuist':'Antwoord'}</small>
- {!isText&&<h2 lang="la">{current.term}</h2>}
- <div className={'ac-picture'+(isText?' ac-text-picture':'')}>{url?<img src={url} alt={current.term}/>:isText?<div className="ac-text-content"><span>ANTWOORD</span><h2 lang="la">{current.term}</h2><p>{current.clue}</p></div>:<p role="status">3D-model laden…</p>}</div>
- {quizMode&&run.picked!==current.term&&<div>Jouw keuze · {run.picked}</div>}
- {!isText&&<p>{current.clue}</p>}
- {quizMode?<button disabled={!back} className="ac-main" onClick={advance}>Volgende →</button>:<div className="ac-row">
- <button disabled={!back} onClick={()=>answer('')}>← Opnieuw</button><button className="ac-main" disabled={!back} onClick={()=>answer(current.term)}>Goed →</button></div>}
- </section></div></div>}
+ {back&&quizMode&&run.picked!==current.term&&<div>Jouw keuze · {run.picked}</div>}
+ {back&&!isText&&<p className="ac-answer-clue">{current.clue}</p>}
+ {!back?(quizMode?<div className="ac-options">{options.map(t=><button key={t} lang="la" disabled={status==='loading'} onClick={()=>answer(t)}>{t}</button>)}</div>:
+ <button className="ac-main" disabled={status==='loading'} onClick={()=>flip(true)}>Omdraaien</button>):
+ quizMode?<button className="ac-main" onClick={advance}>Volgende →</button>:<div className="ac-row">
+ <button onClick={()=>answer('')}>← Opnieuw</button><button className="ac-main" onClick={()=>answer(current.term)}>Goed →</button></div>}
+ </section></div>}
  </div>
 }
