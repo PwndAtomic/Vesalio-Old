@@ -60,7 +60,10 @@ const idle = (fn: () => void): void => {
   const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
   if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 3000 }); else window.setTimeout(fn, 1200);
 };
-if(!atlasEmbedded)idle(() => { startProfile(); startUpdates(); startZoomSettings(); startInstallHint(); }); // anonymous statistics, update check, zoom speed, home-screen hint on iPhone
+if (!atlasEmbedded) {
+  startProfile();
+  idle(() => { startUpdates(); startZoomSettings(); startInstallHint(); });
+}
 if(!atlasEmbedded)idle(() => { void import('./extras/undo').then((m) => m.startUndo()).catch(() => undefined); }); // undo and redo of viewer changes (Ctrl/Cmd+Z)
 if(!atlasEmbedded)idle(() => { void import('./extras/structureMenu').then((m) => m.startStructureMenu()).catch(() => undefined); }); // context menu for structures (right-click, press and hold)
 if(!atlasEmbedded)idle(() => { void import('./extras/panelResize').then((m) => m.startPanelResize()).catch(() => undefined); }); // resizable side panels with a saved width

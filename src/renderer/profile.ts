@@ -10,16 +10,16 @@ import { enqueueNotice } from './extras/noticeQueue';
 //   that were looked at, counts of searches without results, errors and speed classes. Never the text of a note, a pin, or a search.
 //   No address, no device number, nothing that needs a permission. The service forgets the code 90 seconds after the last sign. Country, region and city are worked out by the network from the connection;
 //   the live view shows them (and a position rounded to about 11 km) only while the session is open, the totals only count them.
-//   Settings, Data has the statistics switch. Sharing is ON by default: on the first visit, once the welcome dialog is gone, a one-time notice says that anonymous statistics are shared and that they can be turned off in Settings, Data.
+//   Settings, Data has the statistics switch. Sharing is ON by default: the web viewer starts sharing on open. A one-time notice explains how to turn sharing off in Settings, Data.
 //   The notice has a "Do not share" button (switches the statistics off at once) and an OK button; it closes by itself after 15 seconds, and the statistics then stay on.
-// Nothing is sent before that notice has been shown, and nothing at all once the switch is off (osteo.profile.stats = '0').
+// Nothing is sent once the switch is off (osteo.profile.stats = '0').
 
 declare const __OSTEO_APP__: string | undefined;
 
 const STATS_URL = 'https://osteoatlas-stats.pwndatomic.workers.dev';
 // the version comes from app.config.json (set at build time), so a new version number never has to be typed here
 const VERSION = typeof __OSTEO_APP__ === 'string' && /^[0-9][0-9.]{0,9}$/.test(__OSTEO_APP__) ? __OSTEO_APP__ : '1.8.1';
-const K_STATS = 'osteo.profile.stats'; // '1' = on, '0' = switched off (notice or Settings); empty = first visit (switched on when the notice is shown)
+const K_STATS = 'osteo.profile.stats'; // '1' = on, '0' = switched off (notice or Settings); empty = first visit (on by default)
 const K_NOTICE = 'osteo.profile.notice'; // '1' = the information notice has been shown
 const NOTICE_MS = 15000; // the notice closes by itself after this time
 const K_GOAL = 'osteo.profile.goal';
@@ -177,7 +177,7 @@ export interface StatsStatus { ok: boolean; code: number; at: number }
 let status: StatsStatus = { ok: false, code: -1, at: 0 };
 export function getStatus(): StatsStatus { return status; }
 
-export function statsEnabled(): boolean { return read(K_STATS) === '1' && read('osteo.owner') !== '1'; }
+export function statsEnabled(): boolean { return read(K_STATS) !== '0' && read('osteo.owner') !== '1'; }
 
 function send(first: boolean): Promise<void> {
   if (!sid) sid = randomCode();
@@ -298,7 +298,7 @@ function showNotice(): void {
 
 /** Runs once the welcome dialog (language, theme, colour) is gone, at the latest after 30 seconds. */
 function whenCalm(run: () => void): void {
-  enqueueNotice({key:'stats-notice',priority:80,delay:12000,run:()=>{if(read(K_STATS)===null && read('osteo.owner')!=='1')run();}});
+  enqueueNotice({key:'stats-notice',priority:80,delay:12000,run:()=>{if(statsEnabled())run();}});
 }
 
 export function startProfile(): void {
@@ -309,9 +309,9 @@ export function startProfile(): void {
   // what is new, the keyboard overview, notes and pins (works with the statistics off as well)
   void import('./extras/v18').then((m) => m.startV18()).catch(() => undefined);
   const go = (): void => {
-    if (statsEnabled()) startStats();
-    // first visit: switched on together with the notice, so nothing is sent before the notice is shown; a choice made in the notice or in Settings ('0') is never overridden
-    else if (read(K_STATS) === null && read('osteo.owner') !== '1') whenCalm(() => { write(K_STATS, '1'); startStats(); showNotice(); });
+    if (!statsEnabled()) return;
+    startStats();
+    if (read(K_NOTICE) !== '1') whenCalm(showNotice);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
   else go();
