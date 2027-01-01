@@ -1,6 +1,6 @@
 # Size report status
 
-Run 53156358720 on commit 4d87d74e1735cbd145ba3d94d2fe35f5ee3992ed, 2027-01-01T15:08:33Z, started by push.
+Run 53157285237 on commit cfeb75f1022370fd28f91102e07119ee19328457, 2027-01-01T15:16:08Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -15,17 +15,17 @@ Run 53156358720 on commit 4d87d74e1735cbd145ba3d94d2fe35f5ee3992ed, 2027-01-01T1
 npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
 npm warn deprecated npmlog@6.0.2: This package is no longer supported.
 npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
-npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
-npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 511 packages in 5s
+added 511 packages in 6s
 ```
 
 ## test (last lines)

@@ -37,7 +37,7 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 |---|---|---:|
 | new | www-web/models/bodyparts3d-set/skin.glb | +780.7 KiB |
 | smaller | www-web/models/bodyparts3d-set/organs.glb | -780.2 KiB |
-| new | www-web/assets/index-BKbgcGpY.js | +779.4 KiB |
+| new | www-web/assets/index-r9BE3Isx.js | +779.4 KiB |
 | new | www-web/assets/three-E-Sn_rJk.js | +771.1 KiB |
 | new | www-web/nl/anatomie/woordenboek/index.html | +749.6 KiB |
 | new | www-web/anatomy/glossary/index.html | +745.1 KiB |
