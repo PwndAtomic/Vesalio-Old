@@ -4,10 +4,10 @@
 |---|---:|---:|---:|
 | models | 81.31 MiB | 81.30 MiB | +516 B |
 | images | 1.42 MiB | 1.58 MiB | -164.7 KiB |
-| code | 33.87 MiB | 1.74 MiB | +32.13 MiB |
+| code | 33.88 MiB | 1.74 MiB | +32.13 MiB |
 | data | 10.14 MiB | 9.92 MiB | +225.4 KiB |
 | other | 1.16 MiB | 904.6 KiB | +279.8 KiB |
-| **total** (2984 files) | **127.89 MiB** | 95.43 MiB | +32.46 MiB |
+| **total** (2988 files) | **127.90 MiB** | 95.43 MiB | +32.46 MiB |
 
 Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
@@ -37,8 +37,8 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 |---|---|---:|
 | new | www-web/models/bodyparts3d-set/skin.glb | +780.7 KiB |
 | smaller | www-web/models/bodyparts3d-set/organs.glb | -780.2 KiB |
+| new | www-web/assets/index-BAzlV6ig.js | +771.7 KiB |
 | new | www-web/assets/three-DRfYUWAf.js | +770.3 KiB |
-| new | www-web/assets/index-DUfalu8F.js | +769.9 KiB |
 | new | www-web/nl/anatomie/woordenboek/index.html | +749.6 KiB |
 | new | www-web/anatomy/glossary/index.html | +745.1 KiB |
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
@@ -61,7 +61,7 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | new | www-web/assets/react-Z-BhPVP8.js | +139.1 KiB |
 | removed | www-web/assets/react-BETx1yzt.js | -139.0 KiB |
 
-And 2607 more.
+And 2611 more.
 
 ## Identical files
 
