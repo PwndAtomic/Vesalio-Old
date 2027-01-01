@@ -16,6 +16,7 @@ import { clearStructureFlash,readStructureFlash } from './flashRequest';
 import './structureCards.css';
 import { ChapterCards } from './ChapterCards';
 import {StudyViewport,type StudyStatus} from './StudyViewport';
+import {downloadLumoraDeck,importLumoraDeck,type LumoraDeck} from './lumoraLink';
 export interface Props { lang:Lang;boot:Bootstrap;engine:ViewerEngine;quiz:QuizData;updateQuiz:(fn:(d:QuizData)=>QuizData,immediate:boolean)=>void;onExit:()=>void; atlasOnly?:boolean; targetId?:string|null }
 type Kind='name'|'region'|'origin'|'insertion'|'action'|'nerve'|'blood'|'course'|'branches'|'innervates'|'function';
 interface Card { id:string;s:Structure;kind:Kind;answer:string;source?:{name:string;url:string} }
@@ -47,13 +48,16 @@ function makeCards(boot:Bootstrap,lang:Lang,wd:WdPack|null,nerves:NervePack|null
 }
 export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit,atlasOnly=false,targetId}:Props){
  const nl=lang==='nl',T=(a:string,b:string)=>nl?a:b;
- const [target,setTarget]=useState<string|null>(()=>targetId&&boot.layers.some(l=>l.structures.some(s=>s.id===targetId))?targetId:readStructureFlash());
- const [classic,setClassic]=useState(atlasOnly||!!target);
- const [hard,setHard]=useState(!!target);
- const [layer,setLayer]=useState('all'),[region,setRegion]=useState('all'),[kind,setKind]=useState('all'),[search,setSearch]=useState(''),[group,setGroup]=useState('all'),[length,setLength]=useState(20),[side,setSide]=useState('all');
+ const params=new URLSearchParams(location.search);
+ const [target,setTarget]=useState<string|null>(()=>{const id=targetId||params.get('fc-structure');return id&&boot.layers.some(l=>l.structures.some(s=>s.id===id))?id:readStructureFlash()});
+ const [classic,setClassic]=useState(atlasOnly||!!target||params.get('fc-atlas')==='1');
+ const [hard,setHard]=useState(!!target||params.get('fc-level')==='hard');
+ const filter=(key:string,values:string[])=>{const v=params.get(key);return v&&values.includes(v)?v:'all'};
+ const [layer,setLayer]=useState(()=>filter('fc-layer',boot.layers.map(l=>l.id))),[region,setRegion]=useState(()=>filter('fc-region',boot.regions.map(r=>r.id))),[kind,setKind]=useState(()=>filter('fc-kind',Object.keys(words))),[search,setSearch]=useState(()=>params.get('fc-search')?.slice(0,200)||''),[group,setGroup]=useState(()=>filter('fc-group',anatomyGroups.map(g=>g.id))),[length,setLength]=useState(20),[side,setSide]=useState(()=>filter('fc-side',['dexter','sinister','midline']));
  const [wd,setWd]=useState<WdPack|null>(null),[nerves,setNerves]=useState<NervePack|null>(null),[dataReady,setDataReady]=useState(false);
  const [queue,setQueue]=useState<Card[]>([]),[started,setStarted]=useState(false),[shown,setShown]=useState(false),[done,setDone]=useState(0), [visual,setVisual]=useState<{key:string;status:StudyStatus}>({key:'',status:'loading'});
  const [skipped,setSkipped]=useState(0);
+ const [exporting,setExporting]=useState(false),[exportNote,setExportNote]=useState('');
  const locked=useRef(false);
  const swipe=useRef<{x:number;y:number}|null>(null);
  const requeued=useRef(new Set<string>());
@@ -66,6 +70,38 @@ export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit,atlasOnly=fa
  const initialName=target?structures.find(s=>s.id===target)?.latin:undefined;
  const pictureKey=current?current.id+':'+done+':'+skipped:'';
  useEffect(()=>{setShown(false);locked.current=false;},[pictureKey]);
+
+ const exportDeck=():LumoraDeck=>{
+  const scope=[
+   initialName,
+   layer!=='all'?boot.layers.find(l=>l.id===layer)?.[nl?'dutch':'english']:null,
+   region!=='all'?boot.regions.find(r=>r.id===region)?.[nl?'dutch':'english']:null,
+   group!=='all'?anatomyGroups.find(g=>g.id===group)?.[lang]:null,
+   side!=='all'&&(['dexter','sinister','midline'] as const).includes(side as 'dexter'|'sinister'|'midline')?t(lang,side as 'dexter'|'sinister'|'midline'):null,
+   kind!=='all'?label(lang,kind as Kind):null,
+   search.trim()||null
+  ].filter(Boolean).join(' · ');
+  const modelSet=boot.layers.find(l=>l.id==='skeleton')?.modelFolder.includes('bodyparts')?'bodyparts3d':'z-anatomy';
+  const query=new URLSearchParams({start:'flash','fc-atlas':'1','fc-level':hard?'hard':'easy','model-set':modelSet});
+  if(target)query.set('fc-structure',target);
+  else for(const [key,value] of Object.entries({'fc-layer':layer,'fc-region':region,'fc-group':group,'fc-side':side,'fc-kind':kind,'fc-search':search.trim()}))if(value&&value!=='all')query.set(key,value);
+  const title='Anatavio · '+(scope||T('Atlas-flashcards','Atlas flashcards'))+' · '+(hard?T('Alle vragen','All questions'):T('Identificatie','Identification'));
+  return {title,desc:'https://pwndatomic.github.io/anatavio/app/?'+query.toString(),cards:pool.map(c=>{
+   const name=c.s.latin+(c.s.side==='midline'?'':' · '+t(lang,c.s.side));
+   if(c.kind!=='name')return {t:label(lang,c.kind)+' · '+name,d:c.answer};
+   const details=[c.s.dutch!==c.s.latin?c.s.dutch:'',c.s.description?.[lang]||''].filter(Boolean).join(' — ');
+   const location=boot.regions.find(r=>r.id===c.s.region)?.[nl?'dutch':'english']||c.s.category;
+   return {t:name,d:details||location||c.answer};
+  })};
+ };
+ const sendToLumora=async()=>{
+  if(!pool.length||exporting)return;
+  setExporting(true);
+  try{
+   const result=await importLumoraDeck(exportDeck());
+   setExportNote(result==='opened'?T('Je set is klaar om in Lumora te importeren.','Your set is ready to import in Lumora.'):T('JSON gedownload. Open Lumora en kies Import.','JSON downloaded. Open Lumora and choose Import.'));
+  }finally{setExporting(false)}
+ };
  const start=(all:boolean)=>{
   if(!pool.length)return;
   const random=mulberry32(Date.now()>>>0);const free=pool.map(c=>c.id);if(!target)for(let i=free.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[free[i],free[j]]=[free[j],free[i]];}
@@ -96,8 +132,8 @@ export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit,atlasOnly=fa
   };window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
  },[current,shown,grade,waiting,cannotIdentify]);
  if(!classic)return <ChapterCards {...{lang,boot,engine,quiz,updateQuiz,onExit}} advanced={()=>setClassic(true)}/>;
- return createPortal(<dialog className={"vs-study-dialog"+(atlasOnly?" vs-atlas-embedded-cards":"")} ref={el=>{if(el&&!el.open)el.showModal();}} onCancel={e=>{e.preventDefault();onExit();}} aria-label="Flashcards"><div className="quiz-panel vs-structure-cards">
-  <div className="quiz-top"><h3 className="panel-title">{atlasOnly?T('Atlas-flashcards','Atlas flashcards'):t(lang,'flashTitle')}</h3><button className="chip" onClick={onExit}><Icon name="close" size={14}/> {t(lang,'flashBack')}</button></div>
+ return createPortal(<dialog className="vs-study-dialog vs-atlas-embedded-cards" ref={el=>{if(el&&!el.open)el.showModal();}} onCancel={e=>{e.preventDefault();onExit();}} aria-label="Flashcards"><div className="quiz-panel vs-structure-cards">
+  <div className="quiz-top"><h3 className="panel-title">{T('Atlas-flashcards','Atlas flashcards')}</h3><button className="chip" onClick={onExit}><Icon name="close" size={14}/> {t(lang,'flashBack')}</button></div>
   <div className="quiz-body">
   {!started&&<div className="quiz-setup vs-card-setup">
    {!atlasOnly&&<button className="chip" onClick={()=>{setClassic(false);setTarget(null);}}>{T('← Hoofdstukken','← Chapters')}</button>}
@@ -120,6 +156,12 @@ export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit,atlasOnly=fa
     <p className="muted small" role="status">{pool.length} {T('kaarten','cards')}{!dataReady?' · '+T('Extra gegevens laden…','Loading extra data…'):''}</p>
     <button className="primary start-btn" disabled={!dataReady||sum.due+sum.fresh===0} onClick={()=>start(false)}>{t(lang,'flashStart')}</button>
     <button className="chip" disabled={!dataReady||!pool.length} onClick={()=>start(true)}>{target?T('Oefen alle kaarten van dit onderdeel','Practise every card for this structure'):T('Vrij oefenen (ook geplande kaarten)','Free practice (including scheduled cards)')}</button>
+    <div className="vs-card-grid">
+     <button className="chip" disabled={!dataReady||!pool.length||exporting} onClick={sendToLumora}>{exporting?T('Bezig…','Preparing…'):T('Importeer in Lumora ↗','Import into Lumora ↗')}</button>
+     <button className="chip" disabled={!dataReady||!pool.length} onClick={()=>downloadLumoraDeck(exportDeck())}>JSON ↓</button>
+    </div>
+    <small className="muted">{T('Exporteert alle kaarten van de gekozen selectie als een aparte tekstset.','Exports every card in the selected deck as a separate text set.')}</small>
+    {exportNote&&<p role="status" className="muted small">{exportNote}</p>}
   </div>}
   {current&&<div className="quiz-run"><p className="vs-card-gesture-hint">{shown?T('Veeg links: opnieuw · rechts: goed','Swipe left: again · right: got it'):T('Veeg om het antwoord te tonen','Swipe to reveal the answer')}</p><div className="quiz-head"><span>{done+skipped+1} / {done+skipped+queue.length}</span><button className="chip" onClick={()=>{setStarted(false);setQueue([]);}}>{T('Deck kiezen','Choose deck')}</button></div>
    <progress className="vs-card-progress" value={done+skipped} max={done+skipped+queue.length} aria-label={T('Voortgang','Progress')}/>

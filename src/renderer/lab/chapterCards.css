@@ -107,3 +107,5 @@ dialog.ac-study{
 .ac-study .ac-revealed .ac-text-content{animation:ac-reveal .18s ease-out}
 @keyframes ac-reveal{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.ac-study .ac-revealed .ac-text-content{animation:none}}
+
+.ac-study .ac-export-row{flex-wrap:wrap}.ac-study .ac-export-row>button{flex:1 1 120px}.ac-study .ac-export-row>button:nth-child(2){flex:2 1 190px}

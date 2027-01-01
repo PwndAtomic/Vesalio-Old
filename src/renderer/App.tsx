@@ -24,8 +24,6 @@ import { ResizeHandle } from './ui/ResizeHandle';
 import { EmptyState, Icon, Skeleton } from './ui/States';
 import { TourOverlay } from './lab/TourOverlay';
 import { play, setSoundsEnabled } from './sound';
-import {openLumora,lumoraUrl} from './lab/lumoraLink';
-import {readStructureFlash,clearStructureFlash} from './lab/flashRequest';
 import { useCursorGlow } from './ui/useCursorGlow';
 import { FloatingToolbar } from './ui/FloatingToolbar';
 import { DEFAULT_STEP, TEXT_STEPS, readTextStep, stepDown, stepUp, writeTextStep, zoomFor } from './textSize';
@@ -229,9 +227,9 @@ export function App() {
     return () => window.removeEventListener('beforeunload', flush);
   }, [embeddedAtlas]);
   const enterAtlasQuiz = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('quiz'); setSidebarOpen(true); setDialog(null); }, [engine]);
-  const enterQuiz = useCallback(() => openLumora('quiz'), []);
+  const enterQuiz = enterAtlasQuiz;
   const enterAtlasFlash = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('flash'); setSidebarOpen(true); setDialog(null); }, [engine]);
-  const enterFlash = useCallback(() => {const id=readStructureFlash();clearStructureFlash();const structure=id?bootRef.current?.layers.flatMap(l=>l.structures).find(s=>s.id===id):undefined;openLumora('flip',undefined,structure);}, []);
+  const enterFlash = enterAtlasFlash;
   useEffect(() => {
     const flash = () => enterFlash();
     const reference = () => setDialog('reference');
@@ -334,12 +332,11 @@ export function App() {
     if (!id && !q) {
       directLinkOpened.current = true;
       const start = params.get('start'), system = params.get('system') as LayerId | null;
-      if (start === 'quiz' || start === 'flash') {
-        setTour(false);
-        const url=lumoraUrl(start==='quiz'?'quiz':params.get('fc-mode')==='quiz'?'quiz':'flip',params);
-        if(location.protocol==='https:'&&location.hostname==='pwndatomic.github.io'){location.replace(url);return;}else window.open(url,'_blank','noopener,noreferrer');
-      } else if (start === 'atlas-quiz'||start === 'atlas-flash') {
-        if(start==='atlas-quiz')enterAtlasQuiz();else enterAtlasFlash();
+      if (start === 'quiz' || start === 'atlas-quiz') {
+        enterAtlasQuiz();
+      } else if (start === 'flash' || start === 'atlas-flash') {
+        if(start==='atlas-flash')params.set('fc-atlas','1');
+        enterAtlasFlash();
       } else if (system && ['skeleton','muscles','nerves','vessels','organs','joints','ligaments'].includes(system) && state.layers.some(l=>l.id===system && l.load!=='unavailable')) {
         setTour(false);
         engine.showAll();
@@ -396,8 +393,7 @@ export function App() {
       { id: 'scan', title: t(L, 'labScan'), keywords: ['lab', 'scan', 'xray'], run: () => runScan() },
       { id: 'reference', title: L === 'nl' ? 'Anatomische begrippenbank' : 'Anatomy reference library', keywords: ['uberon', 'terminology', 'anatomie', 'reference', 'ontology'], run: () => setDialog('reference') },
       { id: 'flash', title: t(L, 'labFlash'), keywords: ['lab', 'flashcards', 'srs'], run: () => enterFlash() },
-      { id: 'quiz', title: t(L, 'quizStartBtn'), keywords: ['quiz', 'test', 'oefenen','lumora'], run: () => enterQuiz() },
-      { id: 'atlasquiz', title: L==='nl'?'Atlasquiz (lokaal)':'Atlas quiz (local)',keywords:['atlas','quiz'],run:enterAtlasQuiz },
+      { id: 'quiz', title: t(L, 'quizStartBtn'), keywords: ['quiz', 'test', 'oefenen','atlas'], run: () => enterQuiz() },
       { id: 'info', title: t(L, 'cmdInfo'), hint: 'I', keywords: ['panel'], run: () => setPanels((p) => ({ ...p, infoOpen: !p.infoOpen })) },
       { id: 'mylist', title: t(L, 'cmdFavorites'), keywords: ['favorites', 'favorieten', 'learned', 'geleerd'], run: () => { setSidebarOpen(true); setPanels((p) => ({ ...p, leftTab: 'mylist' })); } },
       { id: 'p1', title: t(L, 'presetSkeleton'), keywords: ['preset'], run: () => engine.applyPreset('skeleton') },

@@ -12,3 +12,40 @@ export function openLumora(mode:'quiz'|'flip',params?:URLSearchParams,selection?
  if(location.protocol==='https:'&&location.hostname==='pwndatomic.github.io')location.assign(url);
  else window.open(url,'_blank','noopener,noreferrer');
 }
+
+
+export interface LumoraDeck {title:string;desc:string;cards:{t:string;d:string}[]}
+export function downloadLumoraDeck(deck:LumoraDeck):void{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(deck)],{type:'application/json'}));
+ a.download=(deck.title.replace(/[^\p{L}\p{N} _-]+/gu,'').trim().slice(0,100)||'Anatavio')+'.json';
+ document.body.appendChild(a);a.click();a.remove();
+ window.setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+
+/** User-initiated deck export; only the selected card pairs travel in the URL fragment.
+ * The receiver confirms the import. Large decks and unsupported browsers use a JSON file. */
+export async function importLumoraDeck(deck:LumoraDeck):Promise<'opened'|'downloaded'>{
+ if(!deck.cards.length||typeof CompressionStream==='undefined'){downloadLumoraDeck(deck);return 'downloaded';}
+ let popup:Window|null=null;
+ if(location.protocol==='https:'||location.protocol==='http:'){
+  // Reserve the new tab while the user's click is still active; detach its opener.
+  try{popup=window.open('about:blank','_blank');if(popup)popup.opener=null;}catch{/* browser may block popups */}
+ }
+ try{
+  const payload=JSON.stringify({t:deck.title,d:deck.desc,c:deck.cards.map(({t,d})=>[t,d])});
+  const compressed=new Uint8Array(await new Response(new Blob([payload]).stream().pipeThrough(new CompressionStream('deflate-raw' as CompressionFormat))).arrayBuffer());
+  let binary='';for(let i=0;i<compressed.length;i+=0x8000)binary+=String.fromCharCode(...compressed.subarray(i,i+0x8000));
+  const token=btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');
+  const url=ROOT+'#/import/'+token;
+  // Do not hand enormous fragments to the browser or mobile OS.
+  if(url.length>32000)throw new Error('Deck too large for a share link');
+  if(popup&&!popup.closed)popup.location.replace(url);
+  else if(location.protocol==='https:'||location.protocol==='http:')location.assign(url);
+  else window.open(url,'_blank','noopener,noreferrer');
+  return 'opened';
+ }catch{
+  try{popup?.close();}catch{/* ignored */}
+  downloadLumoraDeck(deck);return 'downloaded';
+ }
+}

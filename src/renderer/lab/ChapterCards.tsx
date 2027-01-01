@@ -5,6 +5,7 @@ import {chapters,recap} from './chapters'
 import {extraRows} from './extraChapterCards'
 import type {Bootstrap,Structure} from '../../shared/types'
 import {review} from './srs'
+import {downloadLumoraDeck,importLumoraDeck,type LumoraDeck} from './lumoraLink'
 import {StudyViewport,type StudyStatus} from './StudyViewport'
 import './chapterCards.css'
 
@@ -120,7 +121,7 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
  const key='anatavio.study.v1.'+hc+(quizMode?'.quiz':'.flip')+(hard?'':'.easy')
  const [run,save]=useState(()=>restore(key,terms))
  const [active,start]=useState(false),[shown,flip]=useState(false)
- const [note,notify]=useState('')
+ const [note,notify]=useState(''),[exporting,setExporting]=useState(false)
  const [visual,setVisual]=useState<{key:string;status:StudyStatus}>({key:'',status:'loading'})
  const touch=useRef<number[]|null>(null)
  const current=active&&run?deck.find(c=>c.term===run.order[run.index]):undefined
@@ -169,24 +170,27 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
   reset()
   commit({...run,miss:ok?run.miss:[...run.miss,current.term],index:run.index+(quizMode?0:1),picked:quizMode?term:''})
  }
- const link='https://uselumora.pages.dev/#/anatomy?fc-hc='+hc+'&fc-mode='+(quizMode?'quiz':'flip')+'&fc-level='+(hard?'hard':'easy')
+ const link='https://pwndatomic.github.io/anatavio/app/?start=flash&fc-hc='+hc+'&fc-mode='+(quizMode?'quiz':'flip')+'&fc-level='+(hard?'hard':'easy')
  async function share(){
   try{
    if(navigator.share)await navigator.share({title:title(hc),url:link})
    else{await navigator.clipboard.writeText(link);notify('Link gekopieerd')}
   }catch(e){if((e as Error).name!=='AbortError')window.prompt('Kopieer deze link',link)}
  }
- function download(){
-  const data={title:'Anatavio · '+title(hc),desc:link,cards:deck.map(c=>({t:c.term,d:c.clue}))}
-  const a=document.createElement('a')
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
-  a.download='Anatavio-'+hc+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+ function exportedDeck():LumoraDeck{return {title:'Anatavio · '+title(hc),desc:link,cards:deck.map(c=>({t:c.term,d:c.clue}))}}
+ function download(){downloadLumoraDeck(exportedDeck())}
+ async function sendToLumora(){
+  setExporting(true);
+  try{
+   const result=await importLumoraDeck(exportedDeck());
+   notify(result==='opened'?'Je set is klaar om in Lumora te importeren.':'JSON gedownload. Open Lumora en kies Import om de set toe te voegen.');
+  }finally{setExporting(false)}
  }
  const finished=run&&run.index===run.order.length
  return <div className="ac-wrap">
  <div className="ac-bar">
  <button onClick={()=>{if(active){start(false);reset()}else onExit()}}>‹ {active?'Hoofdstukken':'Atlas'}</button>
- <b>{active&&run?Math.min(run.index+1,run.order.length)+' / '+run.order.length:'Anatavio × Lumora'}</b>
+ <b>{active&&run?Math.min(run.index+1,run.order.length)+' / '+run.order.length:'Anatavio'}</b>
  <button onClick={share}>Delen ↗</button>
  </div>
  {note&&<small role="status">{note}</small>}
@@ -201,8 +205,8 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
  {run&&!finished&&<button className="ac-main" onClick={()=>start(true)}>Hervat bij kaart {run.index+1} van {run.order.length}</button>}
  {finished&&run&&run.miss.length>0&&<button className="ac-main" onClick={()=>begin(run.miss)}>Herhaal fouten ({run.miss.length})</button>}
  <button className={run?'':'ac-main'} onClick={()=>{if(!run||finished||confirm('Huidige ronde vervangen?'))begin(terms,true)}}>{run?'Nieuwe ronde':'Start'}</button>
- <div className="ac-row"><button onClick={advanced}>Atlasfilters</button><button onClick={download}>Lumora ↓ JSON</button></div>
- <small>Voortgang per hoofdstuk en modus op dit apparaat. Importeer de JSON in Lumora voor tekstkaarten.</small>
+ <div className="ac-row ac-export-row"><button onClick={advanced}>Atlasfilters</button><button onClick={sendToLumora} disabled={exporting||!deck.length}>{exporting?'Bezig…':'Importeer in Lumora ↗'}</button><button onClick={download}>JSON ↓</button></div>
+ <small>De 3D-kaarten en quizzen blijven in Anatavio. Importeer desgewenst een aparte tekstset in Lumora.</small>
  </div></section>:
  <div className="ac-stage" onTouchStart={e=>{
  const p=e.touches[0];touch.current=e.touches.length===1&&!(e.target as HTMLElement).closest('button,.study-live')?[p.clientX,p.clientY]:null
