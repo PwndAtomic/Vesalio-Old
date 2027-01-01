@@ -38,6 +38,7 @@ import './standalone.css'; // home-screen web app: no rubber-band scrolling (las
 declare const __OSTEO_BUILD__: string | undefined;
 
 const studyParams=new URLSearchParams(location.search),studyStart=studyParams.get('start');
+const atlasEmbedded=window.parent!==window&&['atlas-quiz','atlas-flash'].includes(studyParams.get('fc-view')||'');
 if(window.parent===window&&location.protocol==='https:'&&location.hostname==='pwndatomic.github.io'&&!studyParams.has('structure')&&!studyParams.has('q')&&(studyStart==='flash'||studyStart==='quiz')) location.replace(lumoraUrl(studyStart==='quiz'||studyParams.get('fc-mode')==='quiz'?'quiz':'flip',studyParams));
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
 startNetAware(); // slow or metered connection: do not load every layer in the background
@@ -56,17 +57,17 @@ createRoot(container).render(
     <App />
   </StrictMode>,
 );
-mountExtras(); // Extra menu: share link, ruler, drawing, layer peeling, views (see extras/)
+if(!atlasEmbedded)mountExtras(); // Extra menu: share link, ruler, drawing, layer peeling, views (see extras/)
 
 // Everything that is not needed for the first picture waits until the browser is idle, so the 3D view appears sooner.
 const idle = (fn: () => void): void => {
   const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
   if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 3000 }); else window.setTimeout(fn, 1200);
 };
-idle(() => { startProfile(); startUpdates(); startZoomSettings(); startInstallHint(); }); // anonymous statistics, update check, zoom speed, home-screen hint on iPhone
-idle(() => { void import('./extras/undo').then((m) => m.startUndo()).catch(() => undefined); }); // undo and redo of viewer changes (Ctrl/Cmd+Z)
-idle(() => { void import('./extras/structureMenu').then((m) => m.startStructureMenu()).catch(() => undefined); }); // context menu for structures (right-click, press and hold)
-idle(() => { void import('./extras/panelResize').then((m) => m.startPanelResize()).catch(() => undefined); }); // resizable side panels with a saved width
+if(!atlasEmbedded)idle(() => { startProfile(); startUpdates(); startZoomSettings(); startInstallHint(); }); // anonymous statistics, update check, zoom speed, home-screen hint on iPhone
+if(!atlasEmbedded)idle(() => { void import('./extras/undo').then((m) => m.startUndo()).catch(() => undefined); }); // undo and redo of viewer changes (Ctrl/Cmd+Z)
+if(!atlasEmbedded)idle(() => { void import('./extras/structureMenu').then((m) => m.startStructureMenu()).catch(() => undefined); }); // context menu for structures (right-click, press and hold)
+if(!atlasEmbedded)idle(() => { void import('./extras/panelResize').then((m) => m.startPanelResize()).catch(() => undefined); }); // resizable side panels with a saved width
 
 // Study+ is a separate part of the code, loaded the first time it is opened (button in the Extra menu or Ctrl+Shift+L).
 let studyLoading = false;

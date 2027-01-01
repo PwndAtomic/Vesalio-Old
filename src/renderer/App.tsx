@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { Bootstrap, LayerId, Settings, SmokeResult, Structure } from '../shared/types';
 import type { Progress, ProgressOp } from '../shared/progressModel';
 import { defaultSession, type LeftTab, type Session } from '../shared/sessionModel';
-import type { QuizData } from '../shared/quizModel';
+import {defaultQuizData,sanitizeQuizData,type QuizData} from '../shared/quizModel';
 import { t, type Lang } from './i18n';
 import { buildSearchDocs, SearchIndex, type SearchHit } from './search/searchIndex';
 import type { Command } from './search/commands';
@@ -29,6 +29,7 @@ import { useCursorGlow } from './ui/useCursorGlow';
 import { FloatingToolbar } from './ui/FloatingToolbar';
 import { DEFAULT_STEP, TEXT_STEPS, readTextStep, stepDown, stepUp, writeTextStep, zoomFor } from './textSize';
 import { readDevice, startMemoryGuard, suggestQuality } from './perf';
+import './lab/atlasEmbed.css';
 
 // Rarely used screens are loaded on demand so the first paint stays fast.
 const QuizPanel = lazy(() => import('./quiz/QuizPanel').then((m) => ({ default: m.QuizPanel })));
@@ -49,8 +50,12 @@ interface MarkApi {
 export function App() {
   const initialParams=new URLSearchParams(location.search);
   const embeddedStudy=window.parent!==window&&initialParams.get('fc-view')==='lumora';
+  const embeddedAtlas=window.parent!==window&&['atlas-quiz','atlas-flash'].includes(initialParams.get('fc-view')||'');
+  const atlasFlash=embeddedAtlas&&initialParams.get('fc-view')==='atlas-flash';
+  const embedded=embeddedStudy||embeddedAtlas;
+  const atlasOrigin='https://pwndatomic.github.io';
   const explicitStructure=initialParams.has('structure')||initialParams.has('q');
-  const explicitView=embeddedStudy||explicitStructure||initialParams.has('system')||initialParams.has('start');
+  const explicitView=embedded||explicitStructure||initialParams.has('system')||initialParams.has('start');
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -63,12 +68,13 @@ export function App() {
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 760); // on a phone the side panels start closed
   const [obDone, setObDone] = useState(false);
   const [fatal, setFatal] = useState<string | null>(null);
-  const [mode, setMode] = useState<'explore' | 'quiz' | 'flash'>('explore');
+  const [mode, setMode] = useState<'explore' | 'quiz' | 'flash'>(embeddedAtlas?(atlasFlash?'flash':'quiz'):'explore');
   const [tour, setTour] = useState(false);
   const [textStep, setTextStep] = useState<number>(() => readTextStep());
   const scanRaf = useRef(0);
   const [quiz, setQuiz] = useState<QuizData | null>(null);
   const quizRef = useRef<QuizData | null>(null);
+  const atlasHydrated=useRef(false);
   const quizTimer = useRef<number | undefined>(undefined);
   const modeRef = useRef<'explore' | 'quiz' | 'flash'>('explore');
   modeRef.current = mode;
@@ -86,7 +92,7 @@ export function App() {
     window.osteo.bootstrap()
       .then((b) => {
         setBoot(b); setSettings(b.settings); setProgress(b.progress); setPresentation(b.presentationMode);
-        quizRef.current = b.quiz; setQuiz(b.quiz);
+        if(!embeddedAtlas){quizRef.current = b.quiz; setQuiz(b.quiz);}
         if (b.session) setPanels(window.innerWidth > 760 ? b.session.panels : { ...b.session.panels, infoOpen: false });
         const rec = [b.recovered.settings, b.recovered.progress, b.recovered.session, b.recovered.quiz];
         if (rec.includes('defaults')) setToast(t(b.settings.language, 'recoveredDefaults'));
@@ -103,6 +109,19 @@ export function App() {
     }
     return () => { unsub(); dm.removeEventListener('change', onDm); rm.removeEventListener('change', onRm); };
   }, []);
+
+  // Lumora supplies and owns this embedded session's account-specific quiz data.
+  useEffect(()=>{
+    if(!embeddedAtlas)return;
+    const receive=(e:MessageEvent)=>{
+      if(e.origin!==atlasOrigin||e.source!==window.parent||e.data?.channel!=='lumora-atlas-v1'||e.data.type!=='init'||atlasHydrated.current)return;
+      atlasHydrated.current=true;
+      const next=sanitizeQuizData(e.data.progress)??defaultQuizData();quizRef.current=next;setQuiz(next);
+    };
+    window.addEventListener('message',receive);
+    window.parent.postMessage({channel:'anatavio-atlas-v1',type:'ready'},atlasOrigin);
+    return()=>window.removeEventListener('message',receive);
+  },[embeddedAtlas]);
 
   const dark = !settings || settings.theme === 'dark' || (settings.theme === 'system' && systemDark);
   const reduce = !!settings && (settings.reduceMotion === 'on' || (settings.reduceMotion === 'system' && systemReduce));
@@ -154,14 +173,15 @@ export function App() {
     if (!engine || !settings) return;
     // The smoke test and low-resource machines use eco: a smaller canvas, 30 fps and no heavy effects.
     const q = bootRef.current?.smokeTest ? 'eco' : settings.quality === 'high' ? 'high' : settings.quality === 'low' ? 'low' : settings.quality === 'eco' ? 'eco' : 'balanced';
-    engine.setQuality(q);
-  }, [engine, settings?.quality]); // eslint-disable-line react-hooks/exhaustive-deps
+    engine.setQuality(embeddedAtlas?'high':q);
+  }, [engine, settings?.quality,embeddedAtlas]); // eslint-disable-line react-hooks/exhaustive-deps
   // Low power: on a nearly empty battery the quality is lowered (effects first; the model's shapes are never reduced).
   useEffect(() => {
-    if (!engine) return;
+    if (!engine||embeddedAtlas) return;
     const nav = navigator as Navigator & { getBattery?: () => Promise<{ charging: boolean; level: number }> };
     void nav.getBattery?.().then((b) => { if (!b.charging && b.level < 0.2) { engine.setQuality('eco'); setToast(t(bootRef.current?.settings.language ?? 'nl', 'lowPowerLowered')); } }).catch(() => undefined);
-  }, [engine]);
+  }, [engine,embeddedAtlas]);
+  useEffect(()=>{if(embeddedAtlas&&engine&&state?.ready){engine.setTools({detailMode:'full'});engine.setQuality('high');engine.setQuizMode(true);}},[embeddedAtlas,engine,state?.ready]);
 
   // restore the saved session once the viewer is ready
   useEffect(() => {
@@ -178,7 +198,7 @@ export function App() {
   useEffect(() => {
     const save = () => {
       const { engine: e, panels: p } = latest.current;
-      if (embeddedStudy || !e || modeRef.current !== 'explore' || (!restored.current && bootRef.current?.session)) return;
+      if (embedded || !e || modeRef.current !== 'explore' || (!restored.current && bootRef.current?.session)) return;
       window.osteo.saveSession({ version: 1, ...e.exportSession(), panels: p });
     };
     const id = window.setInterval(save, 5000);
@@ -196,14 +216,15 @@ export function App() {
     quizRef.current = next;
     setQuiz(next);
     window.clearTimeout(quizTimer.current);
+    if(embeddedAtlas){window.parent.postMessage({channel:'anatavio-atlas-v1',type:'progress',progress:next},atlasOrigin);return;}
     if (immediate) void window.osteo.saveQuiz(next).catch((e: unknown) => window.osteo.log('error', String(e)));
     else quizTimer.current = window.setTimeout(() => { if (quizRef.current) void window.osteo.saveQuiz(quizRef.current); }, 900);
-  }, []);
+  }, [embeddedAtlas]);
   useEffect(() => {
-    const flush = () => { if (quizRef.current) void window.osteo.saveQuiz(quizRef.current); };
+    const flush = () => { if(embeddedAtlas)return; if (quizRef.current) void window.osteo.saveQuiz(quizRef.current); };
     window.addEventListener('beforeunload', flush);
     return () => window.removeEventListener('beforeunload', flush);
-  }, []);
+  }, [embeddedAtlas]);
   const enterAtlasQuiz = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('quiz'); setSidebarOpen(true); setDialog(null); }, [engine]);
   const enterQuiz = useCallback(() => openLumora('quiz'), []);
   const enterAtlasFlash = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('flash'); setSidebarOpen(true); setDialog(null); }, [engine]);
@@ -231,7 +252,7 @@ export function App() {
     scanRaf.current = requestAnimationFrame(step);
   }, [engine, reduce]);
   useEffect(() => () => cancelAnimationFrame(scanRaf.current), []);
-  const exitQuiz = useCallback(() => { engine?.setQuizMode(false); setMode('explore'); }, [engine]);
+  const exitQuiz = useCallback(() => { if(embeddedAtlas){window.parent.postMessage({channel:'anatavio-atlas-v1',type:'exit'},atlasOrigin);return;}engine?.setQuizMode(false); setMode('explore'); }, [engine,embeddedAtlas]);
 
   // ---- progress
   const op = useCallback((o: ProgressOp) => { window.osteo.progressOp(o).then(setProgress).catch((e) => window.osteo.log('error', String(e))); }, []);
@@ -245,7 +266,7 @@ export function App() {
 
   // First start on a new installation only: the graphics quality is set to what this device reports (cores, memory, graphics card). The choice stays changeable in the settings and is never repeated.
   useEffect(() => {
-    if (embeddedStudy || !engine || !settings || settings.onboardingDone || bootRef.current?.smokeTest) return;
+    if (embedded || !engine || !settings || settings.onboardingDone || bootRef.current?.smokeTest) return;
     try {
       if (localStorage.getItem('vesalio.autoQuality') === '1') return;
       localStorage.setItem('vesalio.autoQuality', '1');
@@ -304,7 +325,7 @@ export function App() {
 
   const directLinkOpened = useRef(false);
   useEffect(() => {
-    if (!engine || !state?.ready || !searchIndex || directLinkOpened.current) return;
+    if (embeddedAtlas || !engine || !state?.ready || !searchIndex || directLinkOpened.current) return;
     const params = new URLSearchParams(location.search);
     const id = params.get('structure'), q = params.get('q'), landmark=params.get('landmark');
     if (!id && !q) {
@@ -422,6 +443,28 @@ export function App() {
   const showOnboarding = !explicitView && !settings.onboardingDone && !obDone && !boot.smokeTest;
   const leftTab = panels.leftTab as LeftTab;
   const diag = () => { void navigator.clipboard.writeText(JSON.stringify({ app: boot.config.fullName, version: boot.config.version, windowsBuild: boot.windowsBuild, userAgent: navigator.userAgent, report }, null, 2)).then(() => setToast(t(lang, 'copied'))); };
+
+  // In Lumora, use the same live engine and native quiz components, but omit unrelated atlas chrome.
+  if(embeddedAtlas)return (
+    <div className={'atlas-embed-shell'+(atlasFlash?' atlas-embed-flash':' atlas-embed-quiz')}>
+      <main className="atlas-embed-model" aria-label={lang==='nl'?'Interactief anatomisch 3D-model':'Interactive anatomy model'}>
+        <div ref={stageRef} id="viewer-stage" className="viewer" tabIndex={-1}/>
+        <div ref={labelRef} className="label-host"/>
+        {!atlasFlash&&ui&&<div className="atlas-embed-model-bar">
+          <button className="chip" aria-pressed={state.tools.xray} onClick={()=>engine.setTools({xray:!state.tools.xray})}>X-ray</button>
+          <button className="chip" onClick={()=>engine.frameStructures([],true)}>{lang==='nl'?'Geheel':'Full body'}</button>
+          <span>{lang==='nl'?'Draai · zoom · selecteer':'Rotate · zoom · select'}</span>
+        </div>}
+        {!report&&<div className="stage-skeleton" aria-busy="true"/>}
+        {report&&!report.webgl&&<div className="atlas-embed-loading">{t(lang,'gpuText')}</div>}
+      </main>
+      {(!ui||!state.ready||!quiz)&&<div className="atlas-embed-loading" role="status">{lang==='nl'?'Anatavio laden…':'Loading Anatavio…'}</div>}
+      {ui&&state.ready&&quiz&&<Suspense fallback={<div className="atlas-embed-loading" role="status">{t(lang,'loading')}</div>}>
+        {atlasFlash?<Flashcards atlasOnly targetId={initialParams.get('fc-structure')} lang={lang} boot={boot} engine={engine} quiz={quiz} updateQuiz={updateQuiz} onExit={exitQuiz}/>:<aside className="atlas-embed-panel"><QuizPanel lang={lang} boot={boot} engine={engine} quiz={quiz} updateQuiz={updateQuiz} onExit={exitQuiz} onToast={setToast}/></aside>}
+      </Suspense>}
+      {toast&&<div className="toast glass" role="status">{toast}<button className="chip" onClick={()=>setToast(null)}>×</button></div>}
+    </div>
+  );
 
   return (
     <div className={'app' + (presentation ? ' presentation' : '')}>

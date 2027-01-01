@@ -16,7 +16,7 @@ import { clearStructureFlash,readStructureFlash } from './flashRequest';
 import './structureCards.css';
 import { ChapterCards } from './ChapterCards';
 import {StudyViewport,type StudyStatus} from './StudyViewport';
-export interface Props { lang:Lang;boot:Bootstrap;engine:ViewerEngine;quiz:QuizData;updateQuiz:(fn:(d:QuizData)=>QuizData,immediate:boolean)=>void;onExit:()=>void }
+export interface Props { lang:Lang;boot:Bootstrap;engine:ViewerEngine;quiz:QuizData;updateQuiz:(fn:(d:QuizData)=>QuizData,immediate:boolean)=>void;onExit:()=>void; atlasOnly?:boolean; targetId?:string|null }
 type Kind='name'|'region'|'origin'|'insertion'|'action'|'nerve'|'blood'|'course'|'branches'|'innervates'|'function';
 interface Card { id:string;s:Structure;kind:Kind;answer:string;source?:{name:string;url:string} }
 const words:Record<Kind,[string,string]>={name:['Identificatie','Identification'],region:['Regio','Region'],origin:['Origo','Origin'],insertion:['Insertio','Insertion'],action:['Werking','Action'],nerve:['Innervatie','Innervation'],blood:['Bloedvoorziening','Blood supply'],course:['Verloop','Course'],branches:['Vertakkingen','Branches'],innervates:['Innerveert','Innervates'],function:['Functie','Function']};
@@ -45,10 +45,10 @@ function makeCards(boot:Bootstrap,lang:Lang,wd:WdPack|null,nerves:NervePack|null
  }
  return result;
 }
-export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit}:Props){
+export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit,atlasOnly=false,targetId}:Props){
  const nl=lang==='nl',T=(a:string,b:string)=>nl?a:b;
- const [target,setTarget]=useState<string|null>(()=>readStructureFlash());
- const [classic,setClassic]=useState(!!target);
+ const [target,setTarget]=useState<string|null>(()=>targetId&&boot.layers.some(l=>l.structures.some(s=>s.id===targetId))?targetId:readStructureFlash());
+ const [classic,setClassic]=useState(atlasOnly||!!target);
  const [hard,setHard]=useState(!!target);
  const [layer,setLayer]=useState('all'),[region,setRegion]=useState('all'),[kind,setKind]=useState('all'),[search,setSearch]=useState(''),[group,setGroup]=useState('all'),[length,setLength]=useState(20),[side,setSide]=useState('all');
  const [wd,setWd]=useState<WdPack|null>(null),[nerves,setNerves]=useState<NervePack|null>(null),[dataReady,setDataReady]=useState(false);
@@ -96,11 +96,11 @@ export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit}:Props){
   };window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
  },[current,shown,grade,waiting,cannotIdentify]);
  if(!classic)return <ChapterCards {...{lang,boot,engine,quiz,updateQuiz,onExit}} advanced={()=>setClassic(true)}/>;
- return createPortal(<dialog className="vs-study-dialog" ref={el=>{if(el&&!el.open)el.showModal();}} onCancel={e=>{e.preventDefault();onExit();}} aria-label="Flashcards"><div className="quiz-panel vs-structure-cards">
-  <div className="quiz-top"><h3 className="panel-title">{t(lang,'flashTitle')}</h3><button className="chip" onClick={onExit}><Icon name="close" size={14}/> {t(lang,'flashBack')}</button></div>
+ return createPortal(<dialog className={"vs-study-dialog"+(atlasOnly?" vs-atlas-embedded-cards":"")} ref={el=>{if(el&&!el.open)el.showModal();}} onCancel={e=>{e.preventDefault();onExit();}} aria-label="Flashcards"><div className="quiz-panel vs-structure-cards">
+  <div className="quiz-top"><h3 className="panel-title">{atlasOnly?T('Atlas-flashcards','Atlas flashcards'):t(lang,'flashTitle')}</h3><button className="chip" onClick={onExit}><Icon name="close" size={14}/> {t(lang,'flashBack')}</button></div>
   <div className="quiz-body">
   {!started&&<div className="quiz-setup vs-card-setup">
-   <button className="chip" onClick={()=>{setClassic(false);setTarget(null);}}>{T('← Hoofdstukken','← Chapters')}</button>
+   {!atlasOnly&&<button className="chip" onClick={()=>{setClassic(false);setTarget(null);}}>{T('← Hoofdstukken','← Chapters')}</button>}
    <div className="vs-card-grid" role="group" aria-label={T('Moeilijkheid','Difficulty')}>
     <button className="chip" aria-pressed={!hard} onClick={()=>{setHard(false);setKind('all');}}>{T('Makkelijk · 3D','Easy · 3D')}</button>
     <button className="chip" aria-pressed={hard} onClick={()=>setHard(true)}>{T('Moeilijk · alle vragen','Hard · all questions')}</button>
@@ -133,7 +133,8 @@ export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit}:Props){
     {!shown?<button className="primary" disabled={current.kind==='name'&&(waiting||cannotIdentify)} onClick={()=>{setShown(true);play('select');}}>{t(lang,'flashShow')}</button>:<>
      {!isText&&<div className="vs-card-answer" aria-live="polite"><small>{T('Antwoord','Answer')}</small>{current.answer}</div>}
      {current.kind==='name'&&<div className="sub">{[current.s.dutch,...current.s.dutchSynonyms].filter(x=>x&&x!==current.s.latin).slice(0,4).join(' · ')}</div>}
-     {current.source&&<p className="muted small"><a href={current.source.url} target="_blank" rel="noopener noreferrer">{current.source.name}</a> · {T('Niet anatomisch beoordeeld','Not anatomically reviewed')}</p>}
+     {atlasOnly&&<a className="chip vs-atlas-target-link" href={'https://pwndatomic.github.io/anatavio/app/?'+new URLSearchParams({structure:current.s.id,q:current.s.latin,study:'1',detail:'1',xray:'1','model-set':boot.layers.find(l=>l.id==='skeleton')?.modelFolder.includes('bodyparts')?'bodyparts3d':'z-anatomy'}).toString()} target="_blank" rel="noopener">{T('Bekijk in Anatavio ↗','View in Anatavio ↗')}</a>}
+    {current.source&&<p className="muted small"><a href={current.source.url} target="_blank" rel="noopener noreferrer">{current.source.name}</a> · {T('Niet anatomisch beoordeeld','Not anatomically reviewed')}</p>}
      <div className="btn-row grades">{GRADES.map((g,k)=>{const next=review(quiz.srs[current.id],g,Date.now());return <button key={g} className={'chip grade-'+g} onClick={()=>grade(g)}>{T(g==='again'?'Opnieuw':g==='hard'?'Bijna':g==='good'?'Goed':'Makkelijk',g==='again'?'Again':g==='hard'?'Almost':g==='good'?'Got it':'Easy')}<small>{g==='again'?'10 min':next.interval+' d'}</small><kbd>{k+1}</kbd></button>;})}</div>
     </>}
     <button className="chip vs-card-skip" onClick={skip}>{T('Overslaan','Skip')}</button>

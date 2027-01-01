@@ -164,12 +164,14 @@ export function QuizRun({ lang, engine, session, onProgress, onFinish, onQuit, e
             {q.kind !== 'choice' && <div><span className="muted">{t(lang, 'preferredTerm')}:</span> <strong>{s.dutch}</strong></div>}
             {q.kind !== 'choice' && synonyms.length > 0 && <div><span className="muted">{t(lang, 'alsoAccepted')}:</span> {synonyms.join(', ')}</div>}
             {fb.status === 'wrong' && lastRecord && <ExplainCard lang={lang} record={lastRecord} target={s} clicked={clickedStructure} />}
-            <button className="primary" autoFocus onClick={next}>{qIndex + 1 >= session.total ? t(lang, 'finishQ') : t(lang, 'nextQ')} ↵</button>
           </div>
         )}
       </div>
 
-      <button className="chip quit" onClick={onQuit}>{t(lang, 'quitQuiz')}</button>
+      <div className="quiz-next-actions">
+        {done&&fb&&!exam&&<button className="primary" autoFocus onClick={next}>{qIndex + 1 >= session.total ? t(lang, 'finishQ') : t(lang, 'nextQ')} ↵</button>}
+        <button className="chip quit" onClick={onQuit}>{t(lang, 'quitQuiz')}</button>
+      </div>
     </div>
   );
 }

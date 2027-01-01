@@ -1,0 +1,42 @@
+/* Lumora hosts the actual Atlas engine, not a copy or sampled image. */
+.atlas-embed-shell{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);height:100dvh;width:100%;overflow:hidden;background:var(--bg);color:var(--text);isolation:isolate}
+.atlas-embed-model{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--stage-bg,#e8ebed)}
+.atlas-embed-model .viewer,.atlas-embed-model .label-host{inset:0 0 52px}
+.atlas-embed-model-bar{position:absolute;inset:auto 0 0;min-height:52px;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;padding:4px 8px;background:var(--bg);border-top:1px solid var(--line);z-index:3}
+.atlas-embed-model-bar .chip{min-height:44px}
+.atlas-embed-model-bar span{font-size:12px;color:var(--muted)}
+.atlas-embed-model-bar .chip[aria-pressed=true]{background:var(--accent);color:white}
+.atlas-embed-panel{display:flex;min-width:0;min-height:0;overflow:hidden;border-left:1px solid var(--line);background:var(--bg)}
+.atlas-embed-panel>.quiz-panel{min-height:0;min-width:0;width:100%;height:100%}
+.atlas-embed-panel .quiz-top{display:flex!important;flex-wrap:wrap;gap:4px;padding:8px;align-items:center}
+.atlas-embed-panel .quiz-top .tabs{flex:1;min-width:0;overflow-x:auto;display:flex;flex-wrap:nowrap}
+.atlas-embed-panel .quiz-body{overflow:auto;overscroll-behavior:contain}
+.atlas-embed-panel .quiz-body:has(.quiz-run){overflow:hidden;padding:0 12px 10px}
+.atlas-embed-panel .quiz-panel:has(.quiz-run) .quiz-top .tabs,.atlas-embed-panel .quiz-panel:has(.quiz-run) .quiz-hint{display:none}
+.atlas-embed-panel .quiz-run{height:100%;min-height:0;gap:8px;display:flex;flex-direction:column}
+.atlas-embed-panel .quiz-run>.quiz-head,.atlas-embed-panel .quiz-run>.meter,.atlas-embed-panel .quiz-run>.timer{flex:none}
+.atlas-embed-panel .quiz-run>.question-card{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain}
+.quiz-next-actions{display:flex;gap:8px;flex-wrap:wrap}
+.quiz-next-actions .primary{flex:1}
+.atlas-embed-panel .quiz-next-actions{flex:0 0 auto;display:flex;align-items:stretch}
+.atlas-embed-panel .quiz-next-actions button{min-height:44px}
+.atlas-embed-loading{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:8;color:var(--muted);background:var(--bg)}
+.atlas-embed-flash{grid-template-columns:1fr}
+.vs-study-dialog.vs-atlas-embedded-cards{overflow:hidden;padding:8px 12px;max-height:100dvh}
+.vs-atlas-embedded-cards .vs-structure-cards{height:100%;width:min(100%,1500px)!important;display:flex;flex-direction:column}
+.vs-atlas-embedded-cards .quiz-top{position:static!important;padding:4px 0!important;min-height:44px;flex:none}
+.vs-atlas-embedded-cards .quiz-body{flex:1;min-height:0;padding:0 4px 4px}
+.vs-atlas-embedded-cards .quiz-body:has(.quiz-run){overflow:hidden}
+.vs-atlas-embedded-cards .quiz-run{height:100%;min-height:0;gap:5px;padding-top:0;display:flex;flex-direction:column}
+.vs-atlas-embedded-cards .quiz-run>.question-card{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:8px;gap:7px;overflow:hidden}
+.vs-atlas-embedded-cards .quiz-run>.question-card>*{flex:none}
+.vs-atlas-embedded-cards .quiz-run>.question-card>.vs-card-illustration{flex:1 1 0;min-height:80px!important;height:auto!important;max-height:none!important;aspect-ratio:auto}
+.vs-atlas-embedded-cards .vs-card-answer{max-height:92px;overflow:auto;font-size:15px;padding:6px}
+.vs-atlas-embedded-cards .question-card .sub,.vs-atlas-embedded-cards .question-card .muted.small{font-size:11px;max-height:29px;overflow:auto;line-height:1.2}
+.vs-atlas-embedded-cards .question-card .grades{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px}
+.vs-atlas-embedded-cards .grades button{min-height:44px;padding:4px;font-size:13px}
+.vs-atlas-embedded-cards .vs-card-target-link{min-height:44px;align-self:center;display:flex;align-items:center;text-decoration:none}
+.vs-atlas-embedded-cards .vs-card-progress{height:4px;margin:2px 0}
+.vs-atlas-embedded-cards .vs-card-gesture-hint{display:none}
+@media(max-width:760px){.atlas-embed-shell.atlas-embed-quiz{grid-template-columns:1fr;grid-template-rows:minmax(150px,1.15fr) minmax(180px,1fr)}.atlas-embed-panel{border-left:0;border-top:1px solid var(--line)}.atlas-embed-model-bar{min-height:46px}.atlas-embed-model .viewer,.atlas-embed-model .label-host{inset:0 0 46px}.atlas-embed-model-bar span{display:none}.atlas-embed-panel .quiz-top{padding:3px 6px}.atlas-embed-panel .quiz-panel:has(.quiz-run) .quiz-top{display:none!important}.atlas-embed-panel .quiz-body:has(.quiz-run){padding:4px 8px 6px}.atlas-embed-panel .quiz-run{gap:4px}.atlas-embed-panel .question-card{gap:7px;padding:8px}.vs-study-dialog.vs-atlas-embedded-cards{padding:5px}.vs-atlas-embedded-cards .question-card .grades{grid-template-columns:repeat(2,minmax(0,1fr))!important}.vs-atlas-embedded-cards .question-card .grades button{min-height:44px}}
+@media(max-height:500px) and (min-width:761px){.atlas-embed-shell{grid-template-columns:minmax(0,1.2fr) minmax(300px,1fr)}}
