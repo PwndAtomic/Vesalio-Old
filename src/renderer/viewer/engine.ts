@@ -900,9 +900,10 @@ export class ViewerEngine {
 
   /** Open the exact selected structure or stored landmark from a Lumora card. */
   focusStudyTarget(id: string, markerKey?: string): void {
-    this.setFocus({kind:'structure',id},{detail:true,forceCamera:true});
+    const target:FocusTarget={kind:'structure',id};
+    this.setFocus(target,{detail:true,keepCamera:true});
     const entry=this.entries.get(id), anchor=markerKey?this.anchors[markerKey]:undefined;
-    if (!entry || !anchor || !markerKey || !markerKey.endsWith('@'+id)) return;
+    if (!entry || !anchor || !markerKey || !markerKey.endsWith('@'+id)) {this.framePrecise(this.boxOfTarget(target),true,.9);return;}
     this.studyLandmarkKey=markerKey;
     this.tools={...this.tools,landmarks:true};
     const point=entry.root.localToWorld(new THREE.Vector3(...anchor.local));
@@ -911,7 +912,8 @@ export class ViewerEngine {
     const direction=point.clone().sub(anatomyBox.getCenter(new THREE.Vector3()));
     if(direction.lengthSq()<r*r*.0001)direction.set(0,.1,1);
     direction.normalize();if(Math.abs(direction.y)>.92){direction.z+=.35;direction.normalize();}
-    const distance=Math.max(this.controls.minDistance,r*2.7,.02);
+    // Target the stored local-space anchor itself, not the midpoint of its bone.
+    const distance=Math.max(this.controls.minDistance,r*1.65,.018);
     const pos=point.clone().addScaledVector(direction,distance);
     this.snapCamera([pos.x,pos.y,pos.z],[point.x,point.y,point.z]);
     this.focusRadius=r;this.zoom=this.computeZoom();this.labelsDirty=true;this.invalidate();this.emit();
@@ -1562,7 +1564,7 @@ export class ViewerEngine {
 
   /** Real, high-detail atlas geometry for an independent interactive study camera.
    * Share immutable source buffers, never the main scene's visibility, materials or camera. */
-  createStudyModel(id: string, markerKey?: string): { group: THREE.Group; context: THREE.Group; box: THREE.Box3; regionBox: THREE.Box3; markerPoint: THREE.Vector3 | null; dispose: () => void } | null {
+  createStudyModel(id: string, markerKey?: string): { group: THREE.Group; context: THREE.Group; body: THREE.Group; box: THREE.Box3; regionBox: THREE.Box3; bodyBox: THREE.Box3; expandBody: () => void; markerPoint: THREE.Vector3 | null; dispose: () => void } | null {
     if (this.disposed) return null;
     const ids = new Set<string>();
     const visit = (key: string) => {
@@ -1577,7 +1579,7 @@ export class ViewerEngine {
     const rootOffset = (entry: Entry) => entry.baseWorldPos.clone().sub(entry.root.getWorldPosition(new THREE.Vector3()));
     const markerPoint = anchor && landmarkEntry
       ? landmarkEntry.root.localToWorld(new THREE.Vector3(...anchor.local)).add(rootOffset(landmarkEntry)) : null;
-    const group = new THREE.Group(), context = new THREE.Group(), box = new THREE.Box3();
+    const group = new THREE.Group(), context = new THREE.Group(), body = new THREE.Group(), box = new THREE.Box3();
     const materials = new Set<THREE.MeshStandardMaterial>();
     const ownGeometry = new Set<THREE.BufferGeometry>();
     const seen = new Set<THREE.Mesh>();
@@ -1632,7 +1634,7 @@ export class ViewerEngine {
         box.union(worldBox(mesh,entry)); add(mesh, entry, group, true);
       }
     }
-    const dispose = () => { materials.forEach(m => m.dispose()); ownGeometry.forEach(g => g.dispose()); group.clear(); context.clear(); };
+    const dispose = () => { materials.forEach(m => m.dispose()); ownGeometry.forEach(g => g.dispose()); group.clear(); context.clear(); body.clear(); };
     if (box.isEmpty()) { dispose(); return null; }
     const sphere = box.getBoundingSphere(new THREE.Sphere()), r = Math.max(sphere.radius,.0005);
     const target = this.index.structures.get(id);
@@ -1679,7 +1681,22 @@ export class ViewerEngine {
       const marker = new THREE.Mesh(geometry,material);
       marker.position.copy(markerPoint); group.add(marker);
     }
-    return {group,context,box,regionBox,markerPoint,dispose};
+    const bodyBox=regionBox.clone();
+    let expanded=false;
+    const expandBody=()=>{
+      if(expanded)return;expanded=true;
+      // Build off-region mesh handles only when the learner requests the whole body.
+      // All of these still reference the original full-resolution anatomy buffers.
+      for(const entry of this.entries.values()){
+        if(!chosenLayers.has(entry.layer)||ids.has(entry.id)||['skin','bodyregions','reference','insertions'].includes(entry.layer))continue;
+        for(const mesh of entry.meshes){
+          if(seen.has(mesh)||!isFull(mesh,entry.root))continue;
+          const b=worldBox(mesh,entry);if(b.isEmpty())continue;
+          bodyBox.union(b);add(mesh,entry,body,false);
+        }
+      }
+    };
+    return {group,context,body,box,regionBox,bodyBox,expandBody,markerPoint,dispose};
   }
 
   /** High-detail study illustration, framed independently from the atlas camera.
