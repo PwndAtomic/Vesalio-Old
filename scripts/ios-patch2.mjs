@@ -12,7 +12,7 @@ const Q = String.fromCharCode(39);
 
 const PATCHES = [
   { file: ENGINE, marker: "modelFolder === 'bodyparts3d-set'", find: "const zana = rt.info.modelFolder === 'z-anatomy';", replace: "const zana = rt.info.modelFolder === 'z-anatomy' || rt.info.modelFolder === 'bodyparts3d-set';" },
-  { file: SHIM, marker: 'const dataDir = ', find: 'async function json<T>(url: string): Promise<T> {', replace: "const dataDir = (): string => { const selected=new URLSearchParams(location.search).get('model-set'); return (selected==='bodyparts3d'||(selected!=='z-anatomy'&&localStorage.getItem('osteo.modelSet')==='bodyparts3d'))?'data-bp':'data'; };" + NL + 'async function json<T>(url: string): Promise<T> {' },
+  { file: SHIM, marker: 'const dataDir = ', find: 'async function json<T>(url: string): Promise<T> {', replace: "const dataDir = (): string => { const selected=new URLSearchParams(location.search).get('model-set'); let saved='';try{saved=localStorage.getItem('osteo.modelSet')||'';}catch{} return (selected==='bodyparts3d'||(selected!=='z-anatomy'&&saved==='bodyparts3d'))?'data-bp':'data'; };" + NL + 'async function json<T>(url: string): Promise<T> {' },
   { file: SHIM, marker: "dataDir() + '/layers.json'", find: "json<{ layers: LayerDef[] }>('data/layers.json')", replace: "json<{ layers: LayerDef[] }>(dataDir() + '/layers.json')" },
   { file: SHIM, marker: BT + '${dataDir()}/${def.dataFile}' + BT, find: BT + 'data/${def.dataFile}' + BT, replace: BT + '${dataDir()}/${def.dataFile}' + BT },
   { file: SHIM, marker: "dataDir() + '/regions.json'", find: "('data/regions.json')", replace: "(dataDir() + '/regions.json')" },

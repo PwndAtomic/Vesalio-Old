@@ -1,7 +1,7 @@
 import type {ThemeMode} from './theme';
 
 /** Same visual system and explicit parent origins for the Lumora study embeds. */
-const PARENTS=new Set(['https://pwndatomic.github.io','https://lumora.pages.dev']);
+const PARENTS=new Set(['https://pwndatomic.github.io','https://uselumora.pages.dev']);
 export function isLumoraEmbed():boolean{
  return window.parent!==window&&['lumora','atlas-quiz','atlas-flash'].includes(new URLSearchParams(location.search).get('fc-view')||'');
 }

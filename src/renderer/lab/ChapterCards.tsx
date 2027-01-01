@@ -169,7 +169,7 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
   reset()
   commit({...run,miss:ok?run.miss:[...run.miss,current.term],index:run.index+(quizMode?0:1),picked:quizMode?term:''})
  }
- const link='https://pwndatomic.github.io/lumora/#/anatomy?fc-hc='+hc+'&fc-mode='+(quizMode?'quiz':'flip')+'&fc-level='+(hard?'hard':'easy')
+ const link='https://uselumora.pages.dev/#/anatomy?fc-hc='+hc+'&fc-mode='+(quizMode?'quiz':'flip')+'&fc-level='+(hard?'hard':'easy')
  async function share(){
   try{
    if(navigator.share)await navigator.share({title:title(hc),url:link})

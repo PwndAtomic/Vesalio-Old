@@ -64,7 +64,7 @@ export function prepareLanding(root, rawCanonical = process.env.SITE_CANONICAL |
  const base=new URL(rawCanonical); if(!base.pathname.endsWith('/')) base.pathname+='/';
  const href=(p='')=>new URL(p,base).href;
  const app=href('app/');
- const lumoraRoot='https://pwndatomic.github.io/lumora/#/';
+ const lumoraRoot='https://uselumora.pages.dev/#/';
  const lumora=lumoraRoot+'anatomy?fc-mode=';
  const assets=path.join(root,'assets');
  const font=fs.existsSync(assets)?fs.readdirSync(assets).find(n=>/^inter-latin-wght-normal-[A-Za-z0-9_-]+\.woff2$/.test(n)):undefined;
