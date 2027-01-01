@@ -14,8 +14,8 @@ import './studyViewport.css';
 export type StudyStatus='loading'|'ready'|'text';
 type Model=NonNullable<ReturnType<ViewerEngine['createStudyModel']>>;
 type ViewScope='region'|'detail'|'isolated'|'body';
-type Driver={setModel:(m:Model|null)=>void; setTools:(xray:boolean,scope:ViewScope)=>void; setVisible:(visible:boolean)=>void;setTheme:(theme:'light'|'dark')=>void;reset:()=>void; direction:(back:boolean)=>void; dispose:()=>void};
-function mount(host:HTMLDivElement):Driver{
+type Driver={setModel:(m:Model|null)=>void; setTools:(xray:boolean,scope:ViewScope)=>void; setVisible:(visible:boolean)=>void;setMotion:(motion:boolean)=>void;setTheme:(theme:'light'|'dark')=>void;reset:()=>void; direction:(back:boolean)=>void; dispose:()=>void};
+function mount(host:HTMLDivElement,preview=false):Driver{
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;
@@ -49,7 +49,7 @@ function mount(host:HTMLDivElement):Driver{
  const dotGeometry=new THREE.CircleGeometry(1,32),dotMaterial=new THREE.MeshBasicMaterial({color:0xe72720,transparent:true,opacity:1,depthTest:false,depthWrite:false,toneMapped:false});
  const dot=new THREE.Mesh(dotGeometry,dotMaterial);dot.visible=false;dot.renderOrder=1001;scene.add(dot);
  let model:Model|null=null,dirty=true,raf=0,dead=false,xray=true,scope:ViewScope='region';
- let width=0,height=0,initialFit=true,userMoved=false,visible=true;
+ let width=0,height=0,initialFit=true,userMoved=false,visible=true,motion=false,lastFrame=0;
  function invalidate(){dirty=true;if(visible&&!dead&&!raf&&!document.hidden)raf=requestAnimationFrame(tick);}
  const radius=()=>Math.max(.0005,model?.box.getBoundingSphere(new THREE.Sphere()).radius??.1);
  const fit=()=>{
@@ -81,7 +81,8 @@ function mount(host:HTMLDivElement):Driver{
   if(w<1||h<1||w===width&&h===height)return;
   width=w;height=h;
   const pr=Math.max(.5,Math.min(Math.max(1.5,Math.min((devicePixelRatio||1)*1.25,2.5)),Math.sqrt(6e6/(w*h))));
-  renderer.setPixelRatio(pr);renderer.setSize(w,h,false);composer.setPixelRatio(pr);composer.setSize(w,h);
+  const pixelRatio=preview?Math.min(pr,1.5):pr;
+  renderer.setPixelRatio(pixelRatio);renderer.setSize(w,h,false);composer.setPixelRatio(pixelRatio);composer.setSize(w,h);
   camera.aspect=w/h;camera.updateProjectionMatrix();
   if(initialFit||!userMoved)fit();invalidate();
  };
@@ -101,6 +102,12 @@ function mount(host:HTMLDivElement):Driver{
  };
  function tick(){
   raf=0;if(dead||!visible||!model||!width||!height||document.hidden)return;
+  // Promotional preview only: a time-based orbit of the same real atlas geometry.
+  const now=performance.now();
+  if(motion){const delta=Math.min(.05,lastFrame?(now-lastFrame)/1000:1/60),offset=camera.position.clone().sub(controls.target),spherical=new THREE.Spherical().setFromVector3(offset);
+   spherical.theta+=delta*.25;offset.setFromSpherical(spherical);camera.position.copy(controls.target).add(offset);dirty=true;
+  }
+  lastFrame=now;
   const moved=controls.update();if(moved)dirty=true;
   if(!dirty)return;dirty=false;
   // A small screen-space ring locates a tiny phalanx/landmark when the entire limb is framed.
@@ -114,7 +121,7 @@ function mount(host:HTMLDivElement):Driver{
   if(dot.visible){dot.position.copy(p);dot.quaternion.copy(camera.quaternion);dot.scale.setScalar(worldPerPixel*4.5);}
   // X-ray is rendered without opaque depth post-processing; full-quality AO when opaque.
   if(xray)renderer.render(scene,camera);else composer.render();
-  if(moved)invalidate();
+  if(moved||motion)invalidate();
  }
  controls.addEventListener('change',invalidate);
  controls.addEventListener('start',()=>{userMoved=true;invalidate();});
@@ -141,7 +148,8 @@ function mount(host:HTMLDivElement):Driver{
    if(next){scene.add(next.group,next.context,next.body);apply();fit();}
    else {hint.visible=false;dot.visible=false;renderer.clear();invalidate();}
   },
-  setVisible(on){visible=on;if(!on&&raf){cancelAnimationFrame(raf);raf=0;}if(on)invalidate();},
+  setVisible(on){visible=on;lastFrame=0;if(!on&&raf){cancelAnimationFrame(raf);raf=0;}if(on)invalidate();},
+  setMotion(on){motion=preview&&on&&!reduced;lastFrame=0;invalidate();},
   setTheme(theme){scene.background=new THREE.Color(studySceneColor(theme));invalidate();},
   setTools(x,c){const changed=scope!==c;xray=x;scope=c;apply();if(changed){userMoved=false;fit();}},
   reset(){userMoved=false;fit();},
@@ -154,21 +162,21 @@ function mount(host:HTMLDivElement):Driver{
  };
 }
 
-export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=true,controls=true,visible=true,theme}:{
+export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=true,controls=true,visible=true,theme,preview=false,motion=false}:{
  boot:Bootstrap;engine:ViewerEngine;structure?:Structure;marker?:string;cardKey:string;
- onStatus:(s:{key:string;status:StudyStatus})=>void;nl?:boolean;controls?:boolean;visible?:boolean;theme?:'light'|'dark';
+ onStatus:(s:{key:string;status:StudyStatus})=>void;nl?:boolean;controls?:boolean;visible?:boolean;theme?:'light'|'dark';preview?:boolean;motion?:boolean;
 }){
  const host=useRef<HTMLDivElement>(null),driver=useRef<Driver|null>(null);
- const [xray,setXray]=useState(true),[scope,setScope]=useState<ViewScope>('region'),[back,setBack]=useState(false);
+ const [xray,setXray]=useState(!preview),[scope,setScope]=useState<ViewScope>('region'),[back,setBack]=useState(false);
  const [state,setState]=useState<{key:string;status:StudyStatus}>({key:'',status:'loading'});
  const status=state.key===cardKey?state.status:'loading';
  const callback=useRef(onStatus);callback.current=onStatus;
- const presentation=useRef({visible,theme});presentation.current={visible,theme};
+ const presentation=useRef({visible,theme,motion});presentation.current={visible,theme,motion};
  useEffect(()=>()=>{driver.current?.dispose();driver.current=null;},[]);
  useEffect(()=>{
   let alive=true;
   const publish=(s:StudyStatus)=>{if(alive){setState({key:cardKey,status:s});callback.current({key:cardKey,status:s});}};
-  driver.current?.setModel(null);setXray(true);setScope('region');setBack(false);
+  driver.current?.setModel(null);setXray(!preview);setScope('region');setBack(false);
   if(!structure){publish('text');return;}
   publish('loading');
   const load=async()=>{
@@ -182,15 +190,16 @@ export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=
     if(!alive||!host.current)return;
     const model=engine.createStudyModel(structure.id,marker);
     if(!model){publish('text');return;}
-    try {if(!driver.current)driver.current=mount(host.current);driver.current.setVisible(presentation.current.visible);if(presentation.current.theme)driver.current.setTheme(presentation.current.theme);driver.current.setTools(true,'region');driver.current.setModel(model);}
+    try {if(!driver.current)driver.current=mount(host.current,preview);driver.current.setVisible(presentation.current.visible);driver.current.setMotion(presentation.current.motion);if(presentation.current.theme)driver.current.setTheme(presentation.current.theme);driver.current.setTools(!preview,'region');driver.current.setModel(model);}
     catch{model.dispose();throw Error('Study renderer unavailable');}
     publish('ready');
    }catch{if(alive){driver.current?.setModel(null);publish('text');}}
   };
   void load();return()=>{alive=false;};
- },[boot,engine,structure,marker,cardKey]);
+ },[boot,engine,structure,marker,cardKey,preview]);
  useEffect(()=>driver.current?.setTools(xray,scope),[xray,scope]);
  useEffect(()=>{driver.current?.setVisible(visible);if(theme)driver.current?.setTheme(theme);},[visible,theme]);
+ useEffect(()=>driver.current?.setMotion(motion),[motion]);
  const T=(a:string,b:string)=>nl?a:b;
  return <div className="study-live" data-state={status}>
   <div ref={host} className="study-live-host"/>
