@@ -16,7 +16,7 @@ import { clearStructureFlash,readStructureFlash } from './flashRequest';
 import './structureCards.css';
 import { ChapterCards } from './ChapterCards';
 import {StudyViewport,type StudyStatus} from './StudyViewport';
-import {downloadLumoraDeck,importLumoraDeck,type LumoraDeck} from './lumoraLink';
+import {downloadLumoraDeck,atlasModelSet,atlasCardReference,atlasFilterSourceId,openLumoraAtlasDescriptor,type AnatavioDeck} from './lumoraLink';
 export interface Props { lang:Lang;boot:Bootstrap;engine:ViewerEngine;quiz:QuizData;updateQuiz:(fn:(d:QuizData)=>QuizData,immediate:boolean)=>void;onExit:()=>void; atlasOnly?:boolean; targetId?:string|null }
 type Kind='name'|'region'|'origin'|'insertion'|'action'|'nerve'|'blood'|'course'|'branches'|'innervates'|'function';
 interface Card { id:string;s:Structure;kind:Kind;answer:string;source?:{name:string;url:string} }
@@ -24,7 +24,7 @@ const words:Record<Kind,[string,string]>={name:['Identificatie','Identification'
 const label=(lang:Lang,k:Kind)=>words[k][lang==='nl'?0:1];
 const clean=(s:string|null|undefined)=>(s??'').trim();
 const joined=(x:{q:string;la:string;en:string}[])=>[...new Set(x.map(refLabel))].join('; ');
-function makeCards(boot:Bootstrap,lang:Lang,wd:WdPack|null,nerves:NervePack|null):Card[]{
+export function makeCards(boot:Bootstrap,lang:Lang,wd:WdPack|null,nerves:NervePack|null):Card[]{
  const result:Card[]=[];
  for(const layer of boot.layers)for(const s of layer.structures){
   if(!s.latin)continue;
@@ -46,6 +46,44 @@ function makeCards(boot:Bootstrap,lang:Lang,wd:WdPack|null,nerves:NervePack|null
  }
  return result;
 }
+
+export interface AtlasDeckFilters {target:string|null;hard:boolean;layer:string;region:string;kind:string;search:string;group:string;side:string}
+export function filterAtlasCards(cards:Card[],f:AtlasDeckFilters){
+ return cards.filter(c=>(f.hard||c.kind==='name')&&(!f.target||c.s.id===f.target)&&(f.layer==='all'||c.s.layer===f.layer)&&(f.region==='all'||c.s.region===f.region)&&(f.side==='all'||c.s.side===f.side)&&(f.kind==='all'||c.kind===f.kind)&&(f.group==='all'||anatomyGroup(c.s)===f.group)&&(!f.search||[c.s.latin,c.s.dutch,...c.s.dutchSynonyms].some(x=>x.toLowerCase().includes(f.search.toLowerCase().trim()))));
+}
+export function atlasFiltersFromDescriptor(boot:Bootstrap,params:URLSearchParams):AtlasDeckFilters{
+ const value=(key:string,allowed:string[])=>{const v=params.get(key);if(!v||v==='all')return 'all';if(!allowed.includes(v))throw Error('Anatavio selection is no longer available: '+key);return v;};
+ const target=params.get('fc-structure');
+ if(target&&!boot.layers.some(l=>l.structures.some(s=>s.id===target)))throw Error('The selected structure is unavailable in this anatomy model.');
+ return {target,hard:params.has('fc-level')?params.get('fc-level')==='hard':!!target,layer:value('fc-layer',boot.layers.map(l=>l.id)),region:value('fc-region',boot.regions.map(r=>r.id)),kind:value('fc-kind',Object.keys(words)),group:value('fc-group',anatomyGroups.map(g=>g.id)),side:value('fc-side',['dexter','sinister','midline']),search:params.get('fc-search')?.slice(0,200)||''};
+}
+export function atlasDeckDescriptor(boot:Bootstrap,lang:Lang,f:AtlasDeckFilters){
+ const query=new URLSearchParams({deck:'atlas','model-set':atlasModelSet(boot),'fc-level':f.hard?'hard':'easy',lang});
+ if(f.target)query.set('fc-structure',f.target);
+ for(const [key,value] of Object.entries({'fc-layer':f.layer,'fc-region':f.region,'fc-group':f.group,'fc-side':f.side,'fc-kind':f.kind,'fc-search':f.search.trim().toLowerCase()}))if(value&&value!=='all')query.set(key,value);
+ return query;
+}
+export function exportedAtlasDeck(boot:Bootstrap,lang:Lang,f:AtlasDeckFilters,pool:Card[]):AnatavioDeck{
+ const nl=lang==='nl',T=(a:string,b:string)=>nl?a:b,initialName=f.target?boot.layers.flatMap(l=>l.structures).find(s=>s.id===f.target)?.latin:undefined;
+ const scope=[
+   initialName,
+   f.layer!=='all'?boot.layers.find(l=>l.id===f.layer)?.[nl?'dutch':'english']:null,
+   f.region!=='all'?boot.regions.find(r=>r.id===f.region)?.[nl?'dutch':'english']:null,
+   f.group!=='all'?anatomyGroups.find(g=>g.id===f.group)?.[lang]:null,
+   f.side!=='all'&&(['dexter','sinister','midline'] as const).includes(f.side as 'dexter'|'sinister'|'midline')?t(lang,f.side as 'dexter'|'sinister'|'midline'):null,
+   f.kind!=='all'?label(lang,f.kind as Kind):null,
+   f.search.trim()||null
+ ].filter(Boolean).join(' · ');
+ const modelSet=atlasModelSet(boot),descriptor=atlasDeckDescriptor(boot,lang,f),query=new URLSearchParams(descriptor);query.delete('deck');query.delete('lang');query.set('start','flash');query.set('fc-atlas','1');
+ const title='Anatavio · '+(scope||T('Atlas-flashcards','Atlas flashcards'))+' · '+(f.hard?T('Alle vragen','All questions'):T('Identificatie','Identification'));
+ return {version:1,source:'anatavio',sourceId:atlasFilterSourceId(modelSet,descriptor),modelSet,title,desc:'https://pwndatomic.github.io/anatavio/app/?'+query.toString(),cards:pool.map(c=>{
+   const name=(c.s.latin+(c.s.side==='midline'?'':' · '+t(lang,c.s.side))).trim(),atlas=atlasCardReference(boot,c.s,undefined,c.kind==='name'?'identify':'fact');
+   if(c.kind!=='name')return {t:label(lang,c.kind)+' · '+name,d:c.answer.trim(),atlas};
+   const details=[c.s.dutch!==c.s.latin?c.s.dutch:'',c.s.description?.[lang]||''].map(x=>x.trim()).filter(Boolean).join(' — ');
+   const location=boot.regions.find(r=>r.id===c.s.region)?.[nl?'dutch':'english']||c.s.category;
+   return {t:name,d:(details||location||c.answer||name).trim(),atlas};
+  }).filter(c=>c.t&&c.d)};
+}
 export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit,atlasOnly=false,targetId}:Props){
  const nl=lang==='nl',T=(a:string,b:string)=>nl?a:b;
  const params=new URLSearchParams(location.search);
@@ -64,43 +102,21 @@ export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit,atlasOnly=fa
  useEffect(()=>{clearStructureFlash();let alive=true;void Promise.all([loadWikidata().catch(()=>null),loadNerves().catch(()=>null)]).then(([w,n])=>{if(alive){setWd(w);setNerves(n);setDataReady(true);}});return()=>{alive=false;};},[]);
  const cards=useMemo(()=>makeCards(boot,lang,wd,nerves),[boot,lang,wd,nerves]);
  const structures=useMemo(()=>boot.layers.flatMap(l=>l.structures),[boot]);
- const pool=useMemo(()=>cards.filter(c=>(hard||c.kind==='name')&&(!target||c.s.id===target)&&(layer==='all'||c.s.layer===layer)&&(region==='all'||c.s.region===region)&&(side==='all'||c.s.side===side)&&(kind==='all'||c.kind===kind)&&(group==='all'||anatomyGroup(c.s)===group)&&(!search||[c.s.latin,c.s.dutch,...c.s.dutchSynonyms].some(x=>x.toLowerCase().includes(search.toLowerCase().trim())))),[cards,target,layer,region,kind,search,group,side,hard]);
+ const filters:AtlasDeckFilters={target,hard,layer,region,kind,search,group,side};
+ const pool=useMemo(()=>filterAtlasCards(cards,filters),[cards,target,layer,region,kind,search,group,side,hard]);
  const sum=summary(quiz.srs,pool.map(c=>c.id),Date.now());
  const current=started?queue[0]:undefined;
  const initialName=target?structures.find(s=>s.id===target)?.latin:undefined;
  const pictureKey=current?current.id+':'+done+':'+skipped:'';
  useEffect(()=>{setShown(false);locked.current=false;},[pictureKey]);
 
- const exportDeck=():LumoraDeck=>{
-  const scope=[
-   initialName,
-   layer!=='all'?boot.layers.find(l=>l.id===layer)?.[nl?'dutch':'english']:null,
-   region!=='all'?boot.regions.find(r=>r.id===region)?.[nl?'dutch':'english']:null,
-   group!=='all'?anatomyGroups.find(g=>g.id===group)?.[lang]:null,
-   side!=='all'&&(['dexter','sinister','midline'] as const).includes(side as 'dexter'|'sinister'|'midline')?t(lang,side as 'dexter'|'sinister'|'midline'):null,
-   kind!=='all'?label(lang,kind as Kind):null,
-   search.trim()||null
-  ].filter(Boolean).join(' · ');
-  const modelSet=boot.layers.find(l=>l.id==='skeleton')?.modelFolder.includes('bodyparts')?'bodyparts3d':'z-anatomy';
-  const query=new URLSearchParams({start:'flash','fc-atlas':'1','fc-level':hard?'hard':'easy','model-set':modelSet});
-  if(target)query.set('fc-structure',target);
-  else for(const [key,value] of Object.entries({'fc-layer':layer,'fc-region':region,'fc-group':group,'fc-side':side,'fc-kind':kind,'fc-search':search.trim()}))if(value&&value!=='all')query.set(key,value);
-  const title='Anatavio · '+(scope||T('Atlas-flashcards','Atlas flashcards'))+' · '+(hard?T('Alle vragen','All questions'):T('Identificatie','Identification'));
-  return {title,desc:'https://pwndatomic.github.io/anatavio/app/?'+query.toString(),cards:pool.map(c=>{
-   const name=c.s.latin+(c.s.side==='midline'?'':' · '+t(lang,c.s.side));
-   if(c.kind!=='name')return {t:label(lang,c.kind)+' · '+name,d:c.answer};
-   const details=[c.s.dutch!==c.s.latin?c.s.dutch:'',c.s.description?.[lang]||''].filter(Boolean).join(' — ');
-   const location=boot.regions.find(r=>r.id===c.s.region)?.[nl?'dutch':'english']||c.s.category;
-   return {t:name,d:details||location||c.answer};
-  })};
- };
- const sendToLumora=async()=>{
+ const exportDeck=()=>exportedAtlasDeck(boot,lang,filters,pool);
+ const sendToLumora=()=>{
   if(!pool.length||exporting)return;
+  if(pool.length>10000){setExportNote(T('Kies een laag, regio of kaarttype: Lumora accepteert maximaal 10.000 kaarten per set.','Choose a layer, region or card type: Lumora supports up to 10,000 cards per set.'));return;}
   setExporting(true);
-  try{
-   const result=await importLumoraDeck(exportDeck());
-   setExportNote(result==='opened'?T('Je set is klaar om in Lumora te importeren.','Your set is ready to import in Lumora.'):T('JSON gedownload. Open Lumora en kies Import.','JSON downloaded. Open Lumora and choose Import.'));
-  }finally{setExporting(false)}
+  try{openLumoraAtlasDescriptor(atlasDeckDescriptor(boot,lang,filters));setExportNote(T('Je set wordt rechtstreeks in Lumora geïmporteerd.','Your set will be imported directly into Lumora.'))}
+  finally{setExporting(false)}
  };
  const start=(all:boolean)=>{
   if(!pool.length)return;
@@ -160,7 +176,7 @@ export function Flashcards({lang,boot,engine,quiz,updateQuiz,onExit,atlasOnly=fa
      <button className="chip" disabled={!dataReady||!pool.length||exporting} onClick={sendToLumora}>{exporting?T('Bezig…','Preparing…'):T('Importeer in Lumora ↗','Import into Lumora ↗')}</button>
      <button className="chip" disabled={!dataReady||!pool.length} onClick={()=>downloadLumoraDeck(exportDeck())}>JSON ↓</button>
     </div>
-    <small className="muted">{T('Exporteert alle kaarten van de gekozen selectie als een aparte tekstset.','Exports every card in the selected deck as a separate text set.')}</small>
+    <small className="muted">{T('Importeert alle kaarten van de gekozen selectie; de 3D-modellen blijven in Anatavio.','Imports every card in the selected deck; the 3D models remain hosted by Anatavio.')}</small>
     {exportNote&&<p role="status" className="muted small">{exportNote}</p>}
   </div>}
   {current&&<div className="quiz-run"><p className="vs-card-gesture-hint">{shown?T('Veeg links: opnieuw · rechts: goed','Swipe left: again · right: got it'):T('Veeg om het antwoord te tonen','Swipe to reveal the answer')}</p><div className="quiz-head"><span>{done+skipped+1} / {done+skipped+queue.length}</span><button className="chip" onClick={()=>{setStarted(false);setQueue([]);}}>{T('Deck kiezen','Choose deck')}</button></div>

@@ -30,11 +30,13 @@ import { FloatingToolbar } from './ui/FloatingToolbar';
 import { DEFAULT_STEP, TEXT_STEPS, readTextStep, stepDown, stepUp, writeTextStep, zoomFor } from './textSize';
 import { readDevice, startMemoryGuard, suggestQuality } from './perf';
 import './lab/atlasEmbed.css';
+import './lab/studyViewport.css';
 
 // Rarely used screens are loaded on demand so the first paint stays fast.
 const QuizPanel = lazy(() => import('./quiz/QuizPanel').then((m) => ({ default: m.QuizPanel })));
 const AtlasQuizBridge = lazy(() => import('./quiz/AtlasQuizBridge').then(m=>({default:m.AtlasQuizBridge})));
 const StudyEmbed = lazy(() => import('./lab/StudyEmbed').then(m=>({default:m.StudyEmbed})));
+const CardRenderEmbed = lazy(() => import('./lab/CardRenderEmbed').then(m=>({default:m.CardRenderEmbed})));
 const Flashcards = lazy(() => import('./lab/Flashcards').then((m) => ({ default: m.Flashcards })));
 const About = lazy(() => import('./ui/About'));
 const AnatomyReference = lazy(() => import('./ui/AnatomyReference'));
@@ -51,9 +53,10 @@ interface MarkApi {
 export function App() {
   const initialParams=new URLSearchParams(location.search);
   const embeddedStudy=window.parent!==window&&initialParams.get('fc-view')==='lumora';
+  const embeddedCard=window.parent!==window&&initialParams.get('fc-view')==='card';
   const embeddedAtlas=window.parent!==window&&['atlas-quiz','atlas-flash'].includes(initialParams.get('fc-view')||'');
   const atlasFlash=embeddedAtlas&&initialParams.get('fc-view')==='atlas-flash';
-  const embedded=embeddedStudy||embeddedAtlas;
+  const embedded=embeddedStudy||embeddedAtlas||embeddedCard;
   const atlasOrigin=lumoraParentOrigin();
   const explicitStructure=initialParams.has('structure')||initialParams.has('q');
   const explicitView=useRef(embedded||explicitStructure||initialParams.has('system')||initialParams.has('start')).current;
@@ -92,7 +95,7 @@ export function App() {
   useEffect(() => {
     window.osteo.bootstrap()
       .then((b) => {
-        setBoot(b); setSettings(b.settings); setProgress(b.progress); setPresentation(b.presentationMode);
+        setBoot(embeddedCard?{...b,settings:{...b.settings,preloadAll:false}}:b); setSettings(b.settings); setProgress(b.progress); setPresentation(b.presentationMode);
         if(!embeddedAtlas){quizRef.current = b.quiz; setQuiz(b.quiz);}
         if (b.session) setPanels(window.innerWidth > 760 ? b.session.panels : { ...b.session.panels, infoOpen: false });
         const rec = [b.recovered.settings, b.recovered.progress, b.recovered.session, b.recovered.quiz];
@@ -176,15 +179,15 @@ export function App() {
     if (!engine || !settings) return;
     // The smoke test and low-resource machines use eco: a smaller canvas, 30 fps and no heavy effects.
     const q = bootRef.current?.smokeTest ? 'eco' : settings.quality === 'high' ? 'high' : settings.quality === 'low' ? 'low' : settings.quality === 'eco' ? 'eco' : 'balanced';
-    engine.setQuality(embeddedAtlas?'high':q);
-  }, [engine, settings?.quality,embeddedAtlas]); // eslint-disable-line react-hooks/exhaustive-deps
+    engine.setQuality(embeddedAtlas||embeddedCard?'high':q);
+  }, [engine, settings?.quality,embeddedAtlas,embeddedCard]); // eslint-disable-line react-hooks/exhaustive-deps
   // Low power: on a nearly empty battery the quality is lowered (effects first; the model's shapes are never reduced).
   useEffect(() => {
-    if (!engine||embeddedAtlas) return;
+    if (!engine||embeddedAtlas||embeddedCard) return;
     const nav = navigator as Navigator & { getBattery?: () => Promise<{ charging: boolean; level: number }> };
     void nav.getBattery?.().then((b) => { if (!b.charging && b.level < 0.2) { engine.setQuality('eco'); setToast(t(bootRef.current?.settings.language ?? 'nl', 'lowPowerLowered')); } }).catch(() => undefined);
-  }, [engine,embeddedAtlas]);
-  useEffect(()=>{if(embeddedAtlas&&engine&&state?.ready){engine.setTools({detailMode:'full'});engine.setQuality('high');engine.setQuizMode(true);}},[embeddedAtlas,engine,state?.ready]);
+  }, [engine,embeddedAtlas,embeddedCard]);
+  useEffect(()=>{if((embeddedAtlas||embeddedCard)&&engine&&state?.ready){engine.setTools({detailMode:'full'});engine.setQuality('high');engine.setQuizMode(true);}},[embeddedAtlas,embeddedCard,engine,state?.ready]);
 
   // restore the saved session once the viewer is ready
   useEffect(() => {
@@ -328,7 +331,7 @@ export function App() {
 
   const directLinkOpened = useRef(false);
   useEffect(() => {
-    if (embeddedAtlas || !engine || !state?.ready || !searchIndex || directLinkOpened.current) return;
+    if (embeddedAtlas || embeddedCard || !engine || !state?.ready || !searchIndex || directLinkOpened.current) return;
     const params = new URLSearchParams(location.search);
     const id = params.get('structure'), q = params.get('q'), landmark=params.get('landmark');
     if (!id && !q) {
@@ -449,6 +452,13 @@ export function App() {
   const diag = () => { void navigator.clipboard.writeText(JSON.stringify({ app: boot.config.fullName, version: boot.config.version, windowsBuild: boot.windowsBuild, userAgent: navigator.userAgent, report }, null, 2)).then(() => setToast(t(lang, 'copied'))); };
 
   // In Lumora, use the same live engine and native quiz components, but omit unrelated atlas chrome.
+  if(embeddedCard)return (
+    <>
+      <div className="atlas-card-source" aria-hidden="true"><div ref={stageRef} id="viewer-stage" className="viewer"/><div ref={labelRef} className="label-host"/></div>
+      {engine&&state?.ready?<Suspense fallback={<div className="atlas-card-render study-live-loading">3D-model laden…</div>}><CardRenderEmbed boot={boot} engine={engine}/></Suspense>:<div className="atlas-card-render study-live-loading" role="status">{report&&!report.webgl?t(lang,'gpuText'):lang==='nl'?'3D-model laden…':'Loading 3D model…'}</div>}
+    </>
+  );
+
   if(embeddedAtlas)return (
     <div className={'atlas-embed-shell'+(atlasFlash?' atlas-embed-flash':' atlas-embed-model-only')}>
       <main className="atlas-embed-model" aria-label={lang==='nl'?'Interactief anatomisch 3D-model':'Interactive anatomy model'}>

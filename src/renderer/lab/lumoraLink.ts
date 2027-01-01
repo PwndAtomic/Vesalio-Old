@@ -1,3 +1,4 @@
+import type {Bootstrap,Structure} from '../../shared/types';
 const ROOT='https://uselumora.pages.dev/';
 export function lumoraUrl(mode:'quiz'|'flip',params?:URLSearchParams,selection?:{id:string;latin:string;dutch?:string}){
  const query=new URLSearchParams();
@@ -14,7 +15,25 @@ export function openLumora(mode:'quiz'|'flip',params?:URLSearchParams,selection?
 }
 
 
-export interface LumoraDeck {title:string;desc:string;cards:{t:string;d:string}[]}
+export type AtlasModelSet='z-anatomy'|'bodyparts3d';
+export interface AtlasCardReference {structureId:string;landmarkId?:string;modelSet:AtlasModelSet;region?:string;kind:'identify'|'fact'}
+export interface LumoraDeck {title:string;desc:string;cards:{t:string;d:string;hc?:string;chapters?:string[];atlas?:AtlasCardReference}[]}
+export interface AnatavioDeck extends LumoraDeck {version:1;source:'anatavio';sourceId:string;modelSet:AtlasModelSet}
+export const atlasModelSet=(boot:Bootstrap):AtlasModelSet=>boot.layers.find(l=>l.id==='skeleton')?.modelFolder.includes('bodyparts')?'bodyparts3d':'z-anatomy';
+export function atlasCardReference(boot:Bootstrap,s:Structure|undefined,marker:string|undefined,kind:AtlasCardReference['kind']):AtlasCardReference|undefined{
+ if(!s||!boot.layers.some(l=>l.id===s.layer&&l.status==='ready')||(marker&&(!marker.endsWith('@'+s.id)||!boot.landmarkAnchors[marker])))return undefined;
+ return {structureId:s.id,...(marker?{landmarkId:marker}:{}),modelSet:atlasModelSet(boot),region:s.region,kind};
+}
+export function atlasFilterSourceId(modelSet:AtlasModelSet,descriptor:URLSearchParams):string{
+ const ordered=[...descriptor.entries()].filter(([k])=>k!=='v').sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+'='+v).join('&');
+ let a=2166136261,b=3335557771;for(let i=0;i<ordered.length;i++){a=Math.imul(a^ordered.charCodeAt(i),16777619);b=Math.imul(b^ordered.charCodeAt(i),2246822519);}
+ return 'anatavio:'+modelSet+':atlas:'+(a>>>0).toString(36)+(b>>>0).toString(36);
+}
+/** An explicit click opens a short deck descriptor, not a file or model payload. */
+export function openLumoraAtlasDescriptor(descriptor:URLSearchParams):void{
+ const url=ROOT+'#/atlas-import?'+descriptor.toString();
+ if(location.protocol==='https:'&&location.hostname==='pwndatomic.github.io')location.assign(url);else window.open(url,'_blank','noopener,noreferrer');
+}
 export function downloadLumoraDeck(deck:LumoraDeck):void{
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(deck)],{type:'application/json'}));

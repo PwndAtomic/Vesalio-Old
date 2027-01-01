@@ -3,7 +3,7 @@ import type {ThemeMode} from './theme';
 /** Same visual system and explicit parent origins for the Lumora study embeds. */
 const PARENTS=new Set(['https://pwndatomic.github.io','https://uselumora.pages.dev']);
 export function isLumoraEmbed():boolean{
- return window.parent!==window&&['lumora','atlas-quiz','atlas-flash'].includes(new URLSearchParams(location.search).get('fc-view')||'');
+ return window.parent!==window&&['lumora','atlas-quiz','atlas-flash','card','deck'].includes(new URLSearchParams(location.search).get('fc-view')||'');
 }
 export function lumoraParentOrigin():string{
  try {const origin=new URL(document.referrer).origin;if(PARENTS.has(origin))return origin;}catch{/* no referrer */}

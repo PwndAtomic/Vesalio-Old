@@ -5,7 +5,7 @@ import {chapters,recap} from './chapters'
 import {extraRows} from './extraChapterCards'
 import type {Bootstrap,Structure} from '../../shared/types'
 import {review} from './srs'
-import {downloadLumoraDeck,importLumoraDeck,type LumoraDeck} from './lumoraLink'
+import {downloadLumoraDeck,atlasModelSet,atlasCardReference,openLumoraAtlasDescriptor,type AnatavioDeck} from './lumoraLink'
 import {StudyViewport,type StudyStatus} from './StudyViewport'
 import './chapterCards.css'
 
@@ -97,6 +97,27 @@ export function chapterCardsForAtlas(boot:Bootstrap){
    return {...r,s,marker:m&&anchored?m.id+'@'+anchored.id:undefined}
   })
 }
+/** Same course selection for local study and Lumora's data-only transfer. */
+export function selectChapterCards(all:ReturnType<typeof chapterCardsForAtlas>,rawHc:string){
+ const hc=decks.some(d=>d.id===rawHc)?rawHc:'all';
+ const selected=all.filter(c=>hc==='all'||(hc==='14'?(c.hc==='14'||recap.includes(c.term)||['Musculus pectoralis major','Nervus gluteus inferior','Arteria tibialis anterior','Radix posterior nervi spinalis','Ligamentum coracoacromiale','Plexus lumbalis','Nervus spinalis','Sinus transversus','Sinus sigmoideus','Extremitas sternalis'].includes(c.term)):hc===c.hc));
+ return [...new Map(selected.slice().reverse().map(c=>[c.term,c])).values()].reverse();
+}
+export function chapterDeckDescriptor(boot:Bootstrap,rawHc:string,hard:boolean){
+ const hc=decks.some(d=>d.id===rawHc)?rawHc:'all';
+ return new URLSearchParams({deck:'course','fc-hc':hc,'model-set':atlasModelSet(boot),'fc-level':hard?'hard':'easy'});
+}
+export function exportedChapterDeck(boot:Bootstrap,rawHc:string,hard:boolean,all=chapterCardsForAtlas(boot)):AnatavioDeck{
+ const descriptor=chapterDeckDescriptor(boot,rawHc,hard),hc=descriptor.get('fc-hc')!,modelSet=atlasModelSet(boot);
+ const link=new URLSearchParams({start:'flash','fc-hc':hc,'fc-level':hard?'hard':'easy','model-set':modelSet});
+ // Keep the combined deck deduplicated by term, while retaining every chapter membership.
+ // HC14 recap draws from earlier chapters and must not disappear when filtered in Lumora.
+ const memberships=new Map<string,Set<string>>();
+ for(const section of decks.filter(d=>d.id!=='all'))for(const card of selectChapterCards(all,section.id)){
+  const ids=memberships.get(card.term)??new Set<string>();ids.add(section.id);memberships.set(card.term,ids);
+ }
+ return {version:1,source:'anatavio',sourceId:'anatavio:'+modelSet+':course:'+hc,modelSet,title:'Anatavio · '+(hc==='all'?'HC3–14 · Alle hoofdstukken':title(hc)),desc:'https://pwndatomic.github.io/anatavio/app/?'+link.toString(),cards:selectChapterCards(all,hc).map(c=>({t:c.term,d:c.clue,hc:c.hc,chapters:[...(memberships.get(c.term)??new Set([c.hc]))].sort((a,b)=>Number(a)-Number(b)),atlas:atlasCardReference(boot,c.s,c.marker,'identify')}))};
+}
 export function ChapterCards(props:Config){
  const params=new URLSearchParams(location.search)
  const [hc,select]=useState(decks.find(d=>d.id===params.get('fc-hc'))?.id||'all')
@@ -111,10 +132,7 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
  hc:string;select:(s:string)=>void;quizMode:boolean;mode:(b:boolean)=>void;hard:boolean;difficulty:(b:boolean)=>void
 }){
  const all=useMemo(()=>chapterCardsForAtlas(boot),[boot])
- const deck=useMemo(()=>{
-  const selected=all.filter(c=>hc==='all'||(hc==='14'?(c.hc==='14'||recap.includes(c.term)||['Musculus pectoralis major','Nervus gluteus inferior','Arteria tibialis anterior','Radix posterior nervi spinalis','Ligamentum coracoacromiale','Plexus lumbalis','Nervus spinalis','Sinus transversus','Sinus sigmoideus','Extremitas sternalis'].includes(c.term)):hc===c.hc))
-  return [...new Map(selected.slice().reverse().map(c=>[c.term,c])).values()].reverse()
- },[all,hc])
+ const deck=useMemo(()=>selectChapterCards(all,hc),[all,hc])
  const modelCards=useMemo(()=>deck.filter(c=>c.s&&boot.layers.some(l=>l.id===c.s?.layer&&l.status==='ready')),[deck,boot])
  const modelTerms=useMemo(()=>new Set(modelCards.map(c=>c.term)),[modelCards])
  const terms=deck.map(c=>c.term)
@@ -177,14 +195,12 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
    else{await navigator.clipboard.writeText(link);notify('Link gekopieerd')}
   }catch(e){if((e as Error).name!=='AbortError')window.prompt('Kopieer deze link',link)}
  }
- function exportedDeck():LumoraDeck{return {title:'Anatavio · '+title(hc),desc:link,cards:deck.map(c=>({t:c.term,d:c.clue}))}}
+ function exportedDeck(){return exportedChapterDeck(boot,hc,hard,all)}
  function download(){downloadLumoraDeck(exportedDeck())}
- async function sendToLumora(){
+ function sendToLumora(){
   setExporting(true);
-  try{
-   const result=await importLumoraDeck(exportedDeck());
-   notify(result==='opened'?'Je set is klaar om in Lumora te importeren.':'JSON gedownload. Open Lumora en kies Import om de set toe te voegen.');
-  }finally{setExporting(false)}
+  try{openLumoraAtlasDescriptor(chapterDeckDescriptor(boot,hc,hard));notify('Je set wordt rechtstreeks in Lumora geïmporteerd.')}
+  finally{setExporting(false)}
  }
  const finished=run&&run.index===run.order.length
  return <div className="ac-wrap">
@@ -206,7 +222,7 @@ function Session({boot,engine,advanced,updateQuiz,onExit,hc,select,quizMode,mode
  {finished&&run&&run.miss.length>0&&<button className="ac-main" onClick={()=>begin(run.miss)}>Herhaal fouten ({run.miss.length})</button>}
  <button className={run?'':'ac-main'} onClick={()=>{if(!run||finished||confirm('Huidige ronde vervangen?'))begin(terms,true)}}>{run?'Nieuwe ronde':'Start'}</button>
  <div className="ac-row ac-export-row"><button onClick={advanced}>Atlasfilters</button><button onClick={sendToLumora} disabled={exporting||!deck.length}>{exporting?'Bezig…':'Importeer in Lumora ↗'}</button><button onClick={download}>JSON ↓</button></div>
- <small>De 3D-kaarten en quizzen blijven in Anatavio. Importeer desgewenst een aparte tekstset in Lumora.</small>
+ <small>Importeer rechtstreeks een aparte set in Lumora. De interactieve 3D-modellen blijven gehost door Anatavio.</small>
  </div></section>:
  <div className="ac-stage" onTouchStart={e=>{
  const p=e.touches[0];touch.current=e.touches.length===1&&!(e.target as HTMLElement).closest('button,.study-live')?[p.clientX,p.clientY]:null

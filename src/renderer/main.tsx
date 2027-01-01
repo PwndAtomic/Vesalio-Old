@@ -42,8 +42,10 @@ if(window.parent===window&&location.protocol==='https:'&&location.hostname==='pw
  let model=studyParams.get('model-set');try{if(!model)model=localStorage.getItem('osteo.modelSet');}catch{/* storage unavailable */}
  location.replace(atlasQuizLumoraUrl(model||'z-anatomy'));
 }
-const atlasEmbedded=window.parent!==window&&['lumora','atlas-quiz','atlas-flash'].includes(studyParams.get('fc-view')||'');
+const atlasEmbedded=window.parent!==window&&['lumora','atlas-quiz','atlas-flash','card','deck'].includes(studyParams.get('fc-view')||'');
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
+const deckEmbedded=window.parent!==window&&studyParams.get('fc-view')==='deck';
+if(deckEmbedded){void import('./lab/DeckExportEmbed').then(m=>m.startDeckExport(studyParams));}else{
 startNetAware(); // slow or metered connection: do not load every layer in the background
 startDataSaver(); // model files that have not started downloading wait while the tab is hidden
 if(atlasEmbedded){document.documentElement.classList.add('lumora-embedded');const theme=studyParams.get('theme');if(theme==='dark'||theme==='light')document.documentElement.dataset.theme=theme;}else{startThemeBoot();startAppearance();}
@@ -91,4 +93,6 @@ window.addEventListener('keydown', (e) => {
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !navigator.userAgent.includes('Electron')) {
   const build = typeof __OSTEO_BUILD__ === 'string' ? __OSTEO_BUILD__ : 'dev';
   window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js?b=' + encodeURIComponent(build)).catch(() => undefined); });
+}
+
 }

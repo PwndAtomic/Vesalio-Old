@@ -129,15 +129,15 @@ function mount(host:HTMLDivElement):Driver{
   direction(back){if(!model)return;userMoved=true;const d=camera.position.distanceTo(controls.target);camera.position.copy(controls.target).add(new THREE.Vector3(0,.05,back?-1:1).normalize().multiplyScalar(d));controls.update();dirty=true;},
   dispose(){
    dead=true;cancelAnimationFrame(raf);ro.disconnect();controls.dispose();
-   if(model){scene.remove(model.group,model.context);model.dispose();model=null;}
+   if(model){scene.remove(model.group,model.context,model.body);model.dispose();model=null;}
    hintGeometry.dispose();hintMaterial.dispose();dotGeometry.dispose();dotMaterial.dispose();gtao.dispose();composer.dispose();environment.dispose();pmrem.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
   }
  };
 }
 
-export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=true}:{
+export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=true,controls=true}:{
  boot:Bootstrap;engine:ViewerEngine;structure?:Structure;marker?:string;cardKey:string;
- onStatus:(s:{key:string;status:StudyStatus})=>void;nl?:boolean;
+ onStatus:(s:{key:string;status:StudyStatus})=>void;nl?:boolean;controls?:boolean;
 }){
  const host=useRef<HTMLDivElement>(null),driver=useRef<Driver|null>(null);
  const [xray,setXray]=useState(true),[scope,setScope]=useState<ViewScope>('region'),[back,setBack]=useState(false);
@@ -173,7 +173,7 @@ export function StudyViewport({boot,engine,structure,marker,cardKey,onStatus,nl=
  const T=(a:string,b:string)=>nl?a:b;
  return <div className="study-live" data-state={status}>
   <div ref={host} className="study-live-host"/>
-  {status==='ready'&&<div className="study-live-tools">
+  {controls&&status==='ready'&&<div className="study-live-tools">
    <div role="group" aria-label={T('3D-bediening','3D controls')}>
     <select className="study-scope-select" aria-label={T('Weergave','View scope')} value={scope} onChange={e=>setScope(e.target.value as ViewScope)}><option value="region">{T('Regio','Region')}</option><option value="detail">{T('Detail','Detail')}</option><option value="isolated">{T('Apart','Isolate')}</option><option value="body">{T('Hele lichaam','Whole body')}</option></select>
     <button className="study-desktop-scope" type="button" aria-pressed={scope==='region'} onClick={()=>setScope('region')}>{T('Regio','Region')}</button>
