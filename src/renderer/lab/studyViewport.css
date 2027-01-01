@@ -44,3 +44,18 @@
 .study-live .study-live-tools .study-mobile-direction{display:block}
 @media(min-width:740px) and (min-height:260px){.study-live-tools>div{grid-template-columns:minmax(0,1fr)}.study-live .study-live-tools .study-desktop-scope{display:block}.study-live .study-live-tools .study-mobile-direction,.study-scope-select{display:none}}
 @media(max-height:270px){.study-live-tools>div{grid-template-columns:repeat(2,minmax(0,1fr))}.study-scope-select{grid-column:1/-1}}
+
+/* Use the host design tokens in either atlas or Lumora, including dark mode.
+   Controls live in their own panel and no longer carry a second green theme. */
+.study-live{background:var(--scene,#e9ecf3)}
+.study-live-tools{background:var(--bg,#fff);border-color:var(--line,#e2e5ef);color:var(--text,#14161f)}
+.study-live .study-live-tools button,.study-live .study-scope-select{background:var(--fill,#f2f3f8);color:var(--text,#14161f);border:1px solid var(--line,#e2e5ef);border-radius:var(--vs-radius-md,10px);font:600 13px/1.15 var(--font,Inter,system-ui,sans-serif);transition:background .15s,border-color .15s}
+.study-live .study-live-tools button:hover,.study-live .study-scope-select:hover{border-color:var(--accent,#6c5ce7)}
+.study-live .study-live-tools button[aria-pressed=true]{background:var(--accent,#6c5ce7);border-color:var(--accent,#6c5ce7);color:var(--on-accent,#fff)}
+.study-live .study-live-tools button:focus-visible,.study-live .study-scope-select:focus-visible{outline:2px solid var(--accent,#6c5ce7);outline-offset:2px}
+.study-live .study-scope-select{color-scheme:light dark}
+html[data-theme=dark] .study-live .study-scope-select{color-scheme:dark}
+html[data-theme=light] .study-live .study-scope-select{color-scheme:light}
+.study-live-tools small{color:var(--muted,#646b7e)}
+.study-live-loading{background:var(--scene,#e9ecf3);color:var(--muted,#646b7e)}
+@media(max-width:480px){.study-live .study-live-tools button,.study-live .study-scope-select{font-size:11px}}

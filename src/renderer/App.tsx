@@ -8,6 +8,7 @@ import { t, type Lang } from './i18n';
 import { buildSearchDocs, SearchIndex, type SearchHit } from './search/searchIndex';
 import type { Command } from './search/commands';
 import { applyTheme } from './theme/theme';
+import {applyLumoraTheme,lumoraParentOrigin,requestedLumoraTheme} from './theme/lumora';
 import { speechAvailable } from './speech';
 import { useViewer, type ViewerReport } from './viewer/useViewer';
 import { ThumbService } from './viewer/thumbs';
@@ -53,7 +54,7 @@ export function App() {
   const embeddedAtlas=window.parent!==window&&['atlas-quiz','atlas-flash'].includes(initialParams.get('fc-view')||'');
   const atlasFlash=embeddedAtlas&&initialParams.get('fc-view')==='atlas-flash';
   const embedded=embeddedStudy||embeddedAtlas;
-  const atlasOrigin='https://pwndatomic.github.io';
+  const atlasOrigin=lumoraParentOrigin();
   const explicitStructure=initialParams.has('structure')||initialParams.has('q');
   const explicitView=embedded||explicitStructure||initialParams.has('system')||initialParams.has('start');
   const [boot, setBoot] = useState<Bootstrap | null>(null);
@@ -123,7 +124,8 @@ export function App() {
     return()=>window.removeEventListener('message',receive);
   },[embeddedAtlas]);
 
-  const dark = !settings || settings.theme === 'dark' || (settings.theme === 'system' && systemDark);
+  const parentTheme=requestedLumoraTheme();
+  const dark = parentTheme?parentTheme==='dark':!settings || settings.theme === 'dark' || (settings.theme === 'system' && systemDark);
   const reduce = !!settings && (settings.reduceMotion === 'on' || (settings.reduceMotion === 'system' && systemReduce));
   const lang: Lang = settings?.language ?? 'nl';
 
@@ -134,11 +136,12 @@ export function App() {
     const root = document.documentElement;
     if (!firstTheme.current && !reduce) { root.classList.add('theme-anim'); window.setTimeout(() => root.classList.remove('theme-anim'), 500); }
     firstTheme.current = false;
-    applyTheme(root, dark ? 'dark' : 'light', settings.accent);
+    applyTheme(root, dark ? 'dark' : 'light', embedded?'violet':settings.accent);
+    if(embedded)applyLumoraTheme(root,dark?'dark':'light');
     root.lang = settings.language;
-    root.classList.toggle('mica', boot.micaActive && settings.backdrop !== 'none');
+    root.classList.toggle('mica', !embedded && boot.micaActive && settings.backdrop !== 'none');
     document.title = boot.config.fullName;
-  }, [settings, boot, dark, reduce]);
+  }, [settings, boot, dark, reduce, embedded]);
   useEffect(() => { document.documentElement.classList.toggle('reduce-motion', reduce); }, [reduce]);
 
   // ---- text size of the side panels: applied as a CSS variable and kept on this device

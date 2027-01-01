@@ -43,8 +43,7 @@ if(window.parent===window&&location.protocol==='https:'&&location.hostname==='pw
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
 startNetAware(); // slow or metered connection: do not load every layer in the background
 startDataSaver(); // model files that have not started downloading wait while the tab is hidden
-startThemeBoot(); // follow the system theme on a first start, accent colour on every element (before the app reads its settings)
-startAppearance(); // OLED black and compact layout, before the first picture
+if(atlasEmbedded){document.documentElement.classList.add('lumora-embedded');const theme=studyParams.get('theme');if(theme==='dark'||theme==='light')document.documentElement.dataset.theme=theme;}else{startThemeBoot();startAppearance();}
 startModelSwitch(); // Settings: switch between Z-Anatomy and BodyParts3D
 startGhost(); // selecting a structure: the rest of its region is a clear ghost, softer glow
 startCrumbs(); // location bar: earlier levels behind an arrow

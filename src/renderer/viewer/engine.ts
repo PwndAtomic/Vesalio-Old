@@ -30,7 +30,8 @@ import {
 } from './state';
 
 const BODY_HEIGHT = 1.75; // metres: models are normalised to a standing human of this height
-const THEME_BG: Record<'dark' | 'light', number> = { dark: 0x1a1d22, light: 0xe8eaed };
+// Study hosts retain Lumora's canvas palette rather than the atlas theme.
+const THEME_BG = (theme:'dark'|'light'):number => window.parent!==window&&['lumora','atlas-quiz','atlas-flash'].includes(new URLSearchParams(location.search).get('fc-view')||'')?(theme==='dark'?0x242633:0xe9ecf3):(theme==='dark'?0x1a1d22:0xe8eaed);
 
 interface LayerRuntime {
   info: LayerInfo;
@@ -174,7 +175,7 @@ export class ViewerEngine {
     this.envTexture = this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environment = this.envTexture;
     this.scene.environmentIntensity = 0.85;
-    this.scene.background = new THREE.Color(THEME_BG[this.theme]);
+    this.scene.background = new THREE.Color(THEME_BG(this.theme));
     this.keyLight.position.set(2.4, 4.2, 3.2);
     this.keyLight.castShadow = true;
     this.keyLight.shadow.mapSize.set(2048, 2048);
@@ -1142,7 +1143,7 @@ export class ViewerEngine {
 
   setTheme(theme: 'dark' | 'light'): void {
     this.theme = theme;
-    this.scene.background = new THREE.Color(THEME_BG[theme]);
+    this.scene.background = new THREE.Color(THEME_BG(theme));
     (this.floor.material as THREE.ShadowMaterial).opacity = theme === 'dark' ? 0.32 : 0.18;
     this.invalidate();
   }
@@ -1642,7 +1643,8 @@ export class ViewerEngine {
       const entry = this.entries.get(key);
       return entry && entry.meshes.length ? [entry.structure] : [];
     });
-    const targetParts = new Set([target?.bodyPart,...selected.map(s=>s.bodyPart)].filter((x):x is string=>!!x));
+    const correctPart=(s:Structure|undefined)=>s?.layer==='skeleton'&&['bones-of-cranium','auditory-ossicles','anterior-teeth','posterior-teeth'].includes(s.region)?'caput':s?.bodyPart;
+    const targetParts = new Set([correctPart(target),...selected.map(correctPart)].filter((x):x is string=>!!x));
     const targetRegions = new Set([target?.region,...selected.map(s=>s.region)].filter((x):x is string=>!!x));
     const sides = new Set(selected.filter(s=>s.side!=='midline').map(s=>s.side));
     if (target && target.side!=='midline') sides.add(target.side);
@@ -1652,7 +1654,7 @@ export class ViewerEngine {
     const regionBox = box.clone();
     const eligible = (e: Entry) => {
       if (ids.has(e.id) || !chosenLayers.has(e.layer) || ['skin','bodyregions','reference','insertions'].includes(e.layer)) return false;
-      const p=e.structure.bodyPart;
+      const p=correctPart(e.structure);
       // The entire relevant limb is the default context, not a few nearest meshes.
       // Keep the correct side so the opposite limb never obscures it.
       if (limb && sides.size && e.structure.side!=='midline' && !sides.has(e.structure.side)) return false;

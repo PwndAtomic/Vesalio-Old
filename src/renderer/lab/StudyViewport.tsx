@@ -8,6 +8,7 @@ import {GTAOPass} from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type {Bootstrap,Structure} from '../../shared/types';
 import type {ViewerEngine} from '../viewer/engine';
+import {studySceneColor} from '../theme/lumora';
 import './studyViewport.css';
 
 export type StudyStatus='loading'|'ready'|'text';
@@ -22,7 +23,7 @@ function mount(host:HTMLDivElement):Driver{
  renderer.domElement.setAttribute('aria-label','Interactief anatomisch 3D-model');
  host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();
- scene.background=new THREE.Color(0xd8dfe4);
+ scene.background=new THREE.Color(studySceneColor(document.documentElement.dataset.theme==='dark'?'dark':'light'));
  const pmrem=new THREE.PMREMGenerator(renderer);
  const room=new RoomEnvironment();
  const environment=pmrem.fromScene(room,.04);
