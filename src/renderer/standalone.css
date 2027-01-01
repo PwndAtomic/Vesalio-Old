@@ -5,3 +5,18 @@ input, textarea, [contenteditable="true"] { -webkit-touch-callout: default; }
 @media (display-mode: standalone) {
   html, body { background: var(--scene, #000); }
 }
+
+/* Quiz workspace: keep navigation and exit in separate rows at every width. */
+.quiz-panel { min-width: 0; overflow: hidden; }
+.quiz-panel .quiz-top { display: grid !important; grid-template-columns: minmax(0,1fr); gap: 8px; padding: 10px 12px; align-items: stretch; }
+.quiz-panel .quiz-top > .tabs { display: flex !important; flex-wrap: wrap; width: 100%; min-width: 0; gap: 4px; overflow: visible; }
+.quiz-panel .quiz-top > .tabs > button { flex: 1 1 auto; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: normal; padding: 8px 6px; line-height: 1.25; }
+.quiz-panel .quiz-top > .chip { position: static !important; justify-self: end; max-width: 100%; white-space: normal; min-height: 36px; }
+.quiz-panel .quiz-body { min-height: 0; min-width: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.quiz-panel .quiz-hint { padding: 8px 14px; line-height: 1.4; }
+.quiz-panel .quiz-setup { gap: 8px; }
+.quiz-panel .quiz-body select { max-width: 100%; min-width: 0; }
+.quiz-panel .quiz-body button { max-width: 100%; overflow-wrap: anywhere; }
+.quiz-panel .quiz-body .row { flex-wrap: wrap; min-width: 0; }
+.quiz-panel .quiz-body .segmented { flex-wrap: wrap; min-width: 0; }
+.quiz-panel .quiz-body .segmented > button { flex: 1 1 auto; white-space: normal; }
