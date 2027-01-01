@@ -62,7 +62,6 @@ export function TopBar(p: Props) {
         {p.quizActive ? <span className="quiz-badge">{t(p.lang, 'quizWord')}</span> : p.search}
         <span className="spacer" />
         <LabMenu lang={p.lang} onTour={p.onTour} onScan={p.onScan} disabled={p.quizActive} />
-        <button className="icon-btn text flash-entry" disabled={p.quizActive} onClick={p.onFlash} title="Flashcards" aria-label="Flashcards">Flashcards</button>
         <button className={'icon-btn text' + (p.quizActive ? ' on' : '')} aria-pressed={p.quizActive} onClick={p.onQuiz} aria-label={t(p.lang, 'quizWord')} title={t(p.lang, 'quizWord')}>{t(p.lang, 'quizWord')}</button>
         <button className="icon-btn" disabled={p.quizActive} onClick={p.onPalette} aria-label={t(p.lang, 'paletteTitle')} title="Ctrl+K"><Icon name="command" /></button>
         <button className={'icon-btn' + (p.infoOpen ? ' on' : '')} disabled={p.quizActive} aria-pressed={p.infoOpen} onClick={p.onToggleInfo} aria-label={t(p.lang, 'cmdInfo')} title="I"><Icon name="info" /></button>
