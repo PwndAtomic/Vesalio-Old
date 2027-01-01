@@ -24,6 +24,7 @@ import { ResizeHandle } from './ui/ResizeHandle';
 import { EmptyState, Icon, Skeleton } from './ui/States';
 import { TourOverlay } from './lab/TourOverlay';
 import { play, setSoundsEnabled } from './sound';
+import {openAtlasQuizLumora} from './lab/lumoraLink';
 import { useCursorGlow } from './ui/useCursorGlow';
 import { FloatingToolbar } from './ui/FloatingToolbar';
 import { DEFAULT_STEP, TEXT_STEPS, readTextStep, stepDown, stepUp, writeTextStep, zoomFor } from './textSize';
@@ -32,6 +33,7 @@ import './lab/atlasEmbed.css';
 
 // Rarely used screens are loaded on demand so the first paint stays fast.
 const QuizPanel = lazy(() => import('./quiz/QuizPanel').then((m) => ({ default: m.QuizPanel })));
+const AtlasQuizBridge = lazy(() => import('./quiz/AtlasQuizBridge').then(m=>({default:m.AtlasQuizBridge})));
 const StudyEmbed = lazy(() => import('./lab/StudyEmbed').then(m=>({default:m.StudyEmbed})));
 const Flashcards = lazy(() => import('./lab/Flashcards').then((m) => ({ default: m.Flashcards })));
 const About = lazy(() => import('./ui/About'));
@@ -54,7 +56,7 @@ export function App() {
   const embedded=embeddedStudy||embeddedAtlas;
   const atlasOrigin=lumoraParentOrigin();
   const explicitStructure=initialParams.has('structure')||initialParams.has('q');
-  const explicitView=embedded||explicitStructure||initialParams.has('system')||initialParams.has('start');
+  const explicitView=useRef(embedded||explicitStructure||initialParams.has('system')||initialParams.has('start')).current;
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -111,7 +113,7 @@ export function App() {
 
   // Lumora supplies and owns this embedded session's account-specific quiz data.
   useEffect(()=>{
-    if(!embeddedAtlas)return;
+    if(!atlasFlash)return;
     const receive=(e:MessageEvent)=>{
       if(e.origin!==atlasOrigin||e.source!==window.parent||e.data?.channel!=='lumora-atlas-v1'||e.data.type!=='init'||atlasHydrated.current)return;
       atlasHydrated.current=true;
@@ -120,7 +122,7 @@ export function App() {
     window.addEventListener('message',receive);
     window.parent.postMessage({channel:'anatavio-atlas-v1',type:'ready'},atlasOrigin);
     return()=>window.removeEventListener('message',receive);
-  },[embeddedAtlas]);
+  },[atlasFlash]);
 
   const parentTheme=requestedLumoraTheme();
   const dark = parentTheme?parentTheme==='dark':!settings || settings.theme === 'dark' || (settings.theme === 'system' && systemDark);
@@ -227,7 +229,7 @@ export function App() {
     return () => window.removeEventListener('beforeunload', flush);
   }, [embeddedAtlas]);
   const enterAtlasQuiz = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('quiz'); setSidebarOpen(true); setDialog(null); }, [engine]);
-  const enterQuiz = enterAtlasQuiz;
+  const enterQuiz = useCallback(()=>{const model=bootRef.current?.layers.find(l=>l.id==='skeleton')?.modelFolder.includes('bodyparts')?'bodyparts3d':'z-anatomy';openAtlasQuizLumora(model);},[]);
   const enterAtlasFlash = useCallback(() => { if (!engine) return; setTour(false); engine.setQuizMode(true); setMode('flash'); setSidebarOpen(true); setDialog(null); }, [engine]);
   const enterFlash = enterAtlasFlash;
   useEffect(() => {
@@ -332,7 +334,9 @@ export function App() {
     if (!id && !q) {
       directLinkOpened.current = true;
       const start = params.get('start'), system = params.get('system') as LayerId | null;
-      if (start === 'quiz' || start === 'atlas-quiz') {
+      if (start === 'quiz') {
+        enterQuiz();
+      } else if (start === 'atlas-quiz') {
         enterAtlasQuiz();
       } else if (start === 'flash' || start === 'atlas-flash') {
         if(start==='atlas-flash')params.set('fc-atlas','1');
@@ -365,7 +369,7 @@ export function App() {
       if(study||marker)void goToStructure(selectedId,true,{marker});
       else void goToStructure(selectedId,params.get('detail')==='1');
     } else { setPaletteQuery(q ?? id ?? ''); setDialog('palette'); }
-  }, [engine, state?.ready, state?.layers, searchIndex, boot, goToStructure, enterAtlasQuiz, enterAtlasFlash]);
+  }, [engine, state?.ready, state?.layers, searchIndex, boot, goToStructure, enterQuiz, enterAtlasQuiz, enterAtlasFlash]);
 
   // ---- toasts
   useEffect(() => { if (!toast) return; const id = window.setTimeout(() => setToast(null), 5000); return () => window.clearTimeout(id); }, [toast]);
@@ -393,7 +397,8 @@ export function App() {
       { id: 'scan', title: t(L, 'labScan'), keywords: ['lab', 'scan', 'xray'], run: () => runScan() },
       { id: 'reference', title: L === 'nl' ? 'Anatomische begrippenbank' : 'Anatomy reference library', keywords: ['uberon', 'terminology', 'anatomie', 'reference', 'ontology'], run: () => setDialog('reference') },
       { id: 'flash', title: t(L, 'labFlash'), keywords: ['lab', 'flashcards', 'srs'], run: () => enterFlash() },
-      { id: 'quiz', title: t(L, 'quizStartBtn'), keywords: ['quiz', 'test', 'oefenen','atlas'], run: () => enterQuiz() },
+      { id: 'quiz', title: t(L, 'quizStartBtn'), keywords: ['quiz', 'test', 'oefenen','lumora'], run: () => enterQuiz() },
+      { id: 'atlasquiz-local', title: L==='nl'?'Atlasquiz (lokaal)':'Atlas quiz (local)',keywords:['atlas','quiz'],run:enterAtlasQuiz },
       { id: 'info', title: t(L, 'cmdInfo'), hint: 'I', keywords: ['panel'], run: () => setPanels((p) => ({ ...p, infoOpen: !p.infoOpen })) },
       { id: 'mylist', title: t(L, 'cmdFavorites'), keywords: ['favorites', 'favorieten', 'learned', 'geleerd'], run: () => { setSidebarOpen(true); setPanels((p) => ({ ...p, leftTab: 'mylist' })); } },
       { id: 'p1', title: t(L, 'presetSkeleton'), keywords: ['preset'], run: () => engine.applyPreset('skeleton') },
@@ -445,23 +450,17 @@ export function App() {
 
   // In Lumora, use the same live engine and native quiz components, but omit unrelated atlas chrome.
   if(embeddedAtlas)return (
-    <div className={'atlas-embed-shell'+(atlasFlash?' atlas-embed-flash':' atlas-embed-quiz')}>
+    <div className={'atlas-embed-shell'+(atlasFlash?' atlas-embed-flash':' atlas-embed-model-only')}>
       <main className="atlas-embed-model" aria-label={lang==='nl'?'Interactief anatomisch 3D-model':'Interactive anatomy model'}>
         <div ref={stageRef} id="viewer-stage" className="viewer" tabIndex={-1}/>
         <div ref={labelRef} className="label-host"/>
-        {!atlasFlash&&ui&&<div className="atlas-embed-model-bar">
-          <button className="chip" aria-pressed={state.tools.xray} onClick={()=>engine.setTools({xray:!state.tools.xray})}>X-ray</button>
-          <button className="chip" onClick={()=>engine.frameStructures([],true)}>{lang==='nl'?'Geheel':'Full body'}</button>
-          <span>{lang==='nl'?'Draai · zoom · selecteer':'Rotate · zoom · select'}</span>
-        </div>}
         {!report&&<div className="stage-skeleton" aria-busy="true"/>}
         {report&&!report.webgl&&<div className="atlas-embed-loading">{t(lang,'gpuText')}</div>}
       </main>
-      {(!ui||!state.ready||!quiz)&&<div className="atlas-embed-loading" role="status">{lang==='nl'?'Anatavio laden…':'Loading Anatavio…'}</div>}
-      {ui&&state.ready&&quiz&&<Suspense fallback={<div className="atlas-embed-loading" role="status">{t(lang,'loading')}</div>}>
-        {atlasFlash?<Flashcards atlasOnly targetId={initialParams.get('fc-structure')} lang={lang} boot={boot} engine={engine} quiz={quiz} updateQuiz={updateQuiz} onExit={exitQuiz}/>:<aside className="atlas-embed-panel"><QuizPanel lang={lang} boot={boot} engine={engine} quiz={quiz} updateQuiz={updateQuiz} onExit={exitQuiz} onToast={setToast}/></aside>}
+      {(!ui||!state.ready||(atlasFlash&&!quiz))&&<div className="atlas-embed-loading" role="status">{lang==='nl'?'Anatavio laden…':'Loading Anatavio…'}</div>}
+      {ui&&state.ready&&<Suspense fallback={<div className="atlas-embed-loading" role="status">{t(lang,'loading')}</div>}>
+        {atlasFlash?(quiz&&<Flashcards atlasOnly targetId={initialParams.get('fc-structure')} lang={lang} boot={boot} engine={engine} quiz={quiz} updateQuiz={updateQuiz} onExit={exitQuiz}/>):<AtlasQuizBridge boot={boot} engine={engine} lang={lang}/>}
       </Suspense>}
-      {toast&&<div className="toast glass" role="status">{toast}<button className="chip" onClick={()=>setToast(null)}>×</button></div>}
     </div>
   );
 

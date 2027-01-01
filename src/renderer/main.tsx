@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter'; // bundled font (no CDN): the app works fully offline
 import { App } from './App';
+import {atlasQuizLumoraUrl} from './lab/lumoraLink';
 import { installWebShim } from './ios/osteoShim';
 import { startProfile } from './profile';
 import { startUpdates } from './updates';
@@ -37,6 +38,10 @@ import './standalone.css'; // home-screen web app: no rubber-band scrolling (las
 declare const __OSTEO_BUILD__: string | undefined;
 
 const studyParams=new URLSearchParams(location.search);
+if(window.parent===window&&location.protocol==='https:'&&location.hostname==='pwndatomic.github.io'&&studyParams.get('start')==='quiz'&&!studyParams.has('structure')&&!studyParams.has('q')){
+ let model=studyParams.get('model-set');try{if(!model)model=localStorage.getItem('osteo.modelSet');}catch{/* storage unavailable */}
+ location.replace(atlasQuizLumoraUrl(model||'z-anatomy'));
+}
 const atlasEmbedded=window.parent!==window&&['lumora','atlas-quiz','atlas-flash'].includes(studyParams.get('fc-view')||'');
 if (!('osteo' in window)) installWebShim(); // iPhone build: no Electron, the same API is provided by the web view
 startNetAware(); // slow or metered connection: do not load every layer in the background

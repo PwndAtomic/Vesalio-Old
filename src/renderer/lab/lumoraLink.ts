@@ -49,3 +49,14 @@ export async function importLumoraDeck(deck:LumoraDeck):Promise<'opened'|'downlo
   downloadLumoraDeck(deck);return 'downloaded';
  }
 }
+
+/** The native Atlas quiz UI lives in Lumora; preserve this Atlas's model set. */
+export function atlasQuizLumoraUrl(model?:string):string{
+ const selected=model==='bodyparts3d'?'bodyparts3d':'z-anatomy';
+ return ROOT+'#/atlas-quiz?model-set='+selected;
+}
+export function openAtlasQuizLumora(model?:string):void{
+ const url=atlasQuizLumoraUrl(model);
+ if(location.protocol==='https:'&&location.hostname==='pwndatomic.github.io')location.assign(url);
+ else window.open(url,'_blank','noopener,noreferrer');
+}
