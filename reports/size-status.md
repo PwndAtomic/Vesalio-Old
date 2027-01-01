@@ -1,6 +1,6 @@
 # Size report status
 
-Run 53154607431 on commit 78ae3ca9e1993f6ba76ad868972069511ee60562, 2027-01-01T14:53:08Z, started by push.
+Run 53154754242 on commit ee273344cef4689a63d2998e2a4add6dffc714f3, 2027-01-01T14:54:22Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -20,12 +20,12 @@ npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and cont
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
-npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 511 packages in 7s
+added 511 packages in 4s
 ```
 
 ## test (last lines)
@@ -87,7 +87,7 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 | new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
 | new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
 | new | www-web/anatomy/regions/trunk/practice/index.html | +351.8 KiB |
-| new | www-web/assets/index-Cr2gvjXy.css | +282.5 KiB |
+| new | www-web/assets/index-CG-MeIEW.css | +287.4 KiB |
 | new | www-web/sitemap.xml | +279.8 KiB |
 | new | www-web/nl/anatomie/regios/lower-limb/oefenen/index.html | +244.6 KiB |
 | new | www-web/nl/anatomie/regios/upper-limb/oefenen/index.html | +241.5 KiB |
