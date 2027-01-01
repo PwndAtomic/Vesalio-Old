@@ -113,6 +113,12 @@ export function AtlasQuizBridge({boot,engine,lang}:{boot:Bootstrap;engine:Viewer
    session=null;feedback=null;hint=null;result=null;error=undefined;phase='setup';engine.quizShow({});config();state();
   };
   const exit=()=>{if(session&&!session.finished)updateSnapshot();send('exit');};
+  const cameraActions=['zoom-in','zoom-out','pan-left','pan-right','pan-up','pan-down','orbit-left','orbit-right','orbit-up','orbit-down'] as const;
+  type CameraAction=typeof cameraActions[number];
+  const navigate=(a:unknown)=>{if(typeof a==='string'&&(cameraActions as readonly string[]).includes(a))engine.quizNavigate(a as CameraAction);};
+  let lastActivity=0;
+  const activity=()=>{const t=Date.now();if(initialized&&t-lastActivity>650){lastActivity=t;send('activity');}};
+  const keys=(event:KeyboardEvent)=>{if(!initialized||event.altKey||event.ctrlKey||event.metaKey||((event.target as HTMLElement|null)?.closest('input,textarea,select,button,[contenteditable=true]')))return;const directions:Record<string,string>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};const a=event.key==='+'||event.key==='='?'zoom-in':event.key==='-'||event.key==='_'?'zoom-out':directions[event.key]?(event.shiftKey?'orbit-':'pan-')+directions[event.key]:null;if(a){event.preventDefault();event.stopImmediatePropagation();navigate(a);activity();}};
   const onMessage=(e:MessageEvent)=>{
    if(!allowedOrigins.has(e.origin)||e.source!==window.parent||e.data?.channel!=='lumora-atlas-v1'||(initialized&&e.origin!==origin))return;
    const m=e.data;if(m.type==='init'){
@@ -121,6 +127,7 @@ export function AtlasQuizBridge({boot,engine,lang}:{boot:Bootstrap;engine:Viewer
    }
    if(m.type==='get-state'){if(!initialized)ready();else{config();state();timerState();}return;}
    if(!initialized)return;
+   if(m.type==='navigate'){navigate(m.action);return;}
    if(m.type==='start'){void begin(m.settings);return;}
    if(m.type==='resume'){void begin(progress.active?.settings,true);return;}
    if(m.type==='quit'||m.type==='restart'){quit();return;}
@@ -138,9 +145,11 @@ export function AtlasQuizBridge({boot,engine,lang}:{boot:Bootstrap;engine:Viewer
   };
   engine.setQuizMode(true);engine.setTools({detailMode:'full',xray});engine.setQuality('high');
   window.addEventListener('message',onMessage);
+  window.addEventListener('keydown',keys,true);
+  window.addEventListener('pointermove',activity,{passive:true});window.addEventListener('pointerdown',activity,{passive:true});window.addEventListener('wheel',activity,{passive:true});
   const timer=window.setInterval(()=>{if(phase==='run'&&session?.settings.timed&&!session.resolved){timerState();if(Date.now()>=deadline)handle(session.timeout(Date.now()));}},200);
   ready();
-  return()=>{alive=false;++request;window.clearInterval(timer);clearReveal();engine.setQuizClickHandler(null);window.removeEventListener('message',onMessage);};
+  return()=>{alive=false;++request;window.clearInterval(timer);clearReveal();engine.setQuizClickHandler(null);window.removeEventListener('message',onMessage);window.removeEventListener('keydown',keys,true);window.removeEventListener('pointermove',activity);window.removeEventListener('pointerdown',activity);window.removeEventListener('wheel',activity);};
  },[boot,engine,lang]);
  return null;
 }

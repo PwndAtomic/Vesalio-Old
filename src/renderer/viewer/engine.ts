@@ -899,6 +899,36 @@ export class ViewerEngine {
   backToBody(): void { this.setFocus({ kind: 'body' }, { forceCamera: true }); }
   focusDetail(id: string): void { this.setFocus({ kind: 'structure', id }, { detail: true, forceCamera: true }); }
 
+  /** Explicit touch/desktop camera controls for a model-only study or quiz host.
+   * Keep the selected anatomical target and original camera/gesture logic intact. */
+  quizNavigate(action: 'zoom-in'|'zoom-out'|'pan-left'|'pan-right'|'pan-up'|'pan-down'|'orbit-left'|'orbit-right'|'orbit-up'|'orbit-down'): void {
+    this.cancelFlight();
+    const target=this.controls.target.clone(),offset=this.camera.position.clone().sub(target);
+    const dist=Math.max(.0001,offset.length());
+    const right=new THREE.Vector3(1,0,0).applyQuaternion(this.camera.quaternion).normalize();
+    const up=new THREE.Vector3(0,1,0).applyQuaternion(this.camera.quaternion).normalize();
+    if(action==='zoom-in'||action==='zoom-out'){
+      const d=THREE.MathUtils.clamp(dist*(action==='zoom-in' ? .80 : 1.25),this.controls.minDistance,this.controls.maxDistance);
+      offset.setLength(d);
+    }else if(action.startsWith('pan-')){
+      const step=dist*.12;
+      if(action==='pan-left')target.addScaledVector(right,step);
+      else if(action==='pan-right')target.addScaledVector(right,-step);
+      else if(action==='pan-up')target.addScaledVector(up,-step);
+      else if(action==='pan-down')target.addScaledVector(up,step);
+    }else{
+      const spherical=new THREE.Spherical().setFromVector3(offset);
+      const step=Math.PI/12;
+      if(action==='orbit-left')spherical.theta+=step;
+      else if(action==='orbit-right')spherical.theta-=step;
+      else if(action==='orbit-up')spherical.phi=Math.max(.05,spherical.phi-step);
+      else if(action==='orbit-down')spherical.phi=Math.min(Math.PI-.05,spherical.phi+step);
+      offset.setFromSpherical(spherical);
+    }
+    const p=target.clone().add(offset);
+    this.snapCamera([p.x,p.y,p.z],[target.x,target.y,target.z]);
+  }
+
   /** Open the exact selected structure or stored landmark from a Lumora card. */
   focusStudyTarget(id: string, markerKey?: string): void {
     const target:FocusTarget={kind:'structure',id};
