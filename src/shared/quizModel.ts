@@ -15,7 +15,7 @@ export interface QuizSettings {
   layers: LayerId[];              // one layer, or several for a mix
   lang: AnswerLang;               // language of the names asked and accepted ("both": either language is accepted)
   difficulty: Difficulty;
-  region: string;                 // 'all' or a region id
+  region: string;                 // 'all', a source region id or a quiz hierarchy id
   count: QuizCount;               // 'all' = every structure of the selection
   types: { type: boolean; click: boolean; attributes: boolean };
   timed: boolean;

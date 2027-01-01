@@ -1,5 +1,6 @@
 // Pure anatomy index built from the JSON data: structures, regions, divisions and breadcrumbs.
 import type { Bootstrap, Difficulty, Structure } from '../../shared/types';
+import { quizRegionMatches } from '../../shared/quizRegions';
 
 export type FocusTarget =
   | { kind: 'body' }
@@ -49,7 +50,7 @@ export class AnatomyIndex {
     switch (t.kind) {
       case 'body': return [...this.structures.values()];
       case 'division': return (this.divisions.get(t.id)?.regionIds ?? []).flatMap((r) => this.structuresOfRegion(r));
-      case 'region': return this.structuresOfRegion(t.id);
+      case 'region': return t.id.startsWith('quiz-area-') || t.id.startsWith('quiz-sub-') ? [...this.structures.values()].filter(s=>quizRegionMatches(s,t.id)) : this.structuresOfRegion(t.id);
       default: { const s = this.structures.get(t.id); return s ? [s] : []; }
     }
   }

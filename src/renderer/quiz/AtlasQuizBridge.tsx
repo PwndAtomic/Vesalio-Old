@@ -7,6 +7,7 @@ import type {ViewerEngine} from '../viewer/engine';
 import {t,type Key,type Lang} from '../i18n';
 import {NameIndex} from './answerCheck';
 import {attrValue,generateQuiz,mulberry32} from './generate';
+import { buildQuizRegionGroups } from '../../shared/quizRegions';
 import {promptName} from './names';
 import {applyRecords,feedsSrs} from './practice';
 import {play} from '../sound';
@@ -25,12 +26,14 @@ export function AtlasQuizBridge({boot,engine,lang}:{boot:Bootstrap;engine:Viewer
   const names=new NameIndex(structures),lookup:Lookup={structure:id=>byId.get(id),names:s=>names.nameSetFor(s)};
   const layers=boot.layers.filter(l=>QUIZ_LAYERS.includes(l.id)).map(l=>({id:l.id,latin:l.latin,dutch:l.dutch,english:l.english,available:l.status==='ready'&&l.structures.length>0,count:l.structures.length}));
   const available=new Set<LayerId>(layers.filter(l=>l.available).map(l=>l.id));
-  const regions=boot.regions.map(r=>({id:r.id,latin:r.latin,dutch:r.dutch,english:r.english,layerIds:[...new Set(structures.filter(s=>s.region===r.id&&available.has(s.layer)).map(s=>s.layer))]})).filter(r=>r.layerIds.length);
+  const regionGroups=buildQuizRegionGroups(boot,available);
+  const legacyRegions=boot.regions.map(r=>({id:r.id,latin:r.latin,dutch:r.dutch,english:r.english,layerIds:[...new Set(structures.filter(s=>s.region===r.id&&available.has(s.layer)).map(s=>s.layer))]})).filter(r=>r.layerIds.length);
+  const regions=[...regionGroups.flatMap(({children,...g})=>[g,...children]),...legacyRegions];
   const hasMuscleData=structures.some(s=>s.layer==='muscles'&&(attrValue(s,'origin')||attrValue(s,'innervation')));
   const send=(type:string,payload:Record<string,unknown>={})=>window.parent.postMessage({channel:'anatavio-atlas-v1',type,...payload},origin);
   let progress:QuizData=defaultQuizData(),session:QuizSession|null=null,feedback:Feedback|null=null,result:SessionResult|null=null;
   let phase:Phase='setup',hint:string|null=null,initialized=false,alive=true,request=0,deadline=0,revealTimer=0,xray=false,error:string|undefined;
-  const ready=()=>{const payload={protocol:2,language:lang,layers,regions,defaultSettings:defaultQuizSettings(),hasMuscleData};send('ready',payload);if(!document.referrer&&!initialized&&origin!=='https://uselumora.pages.dev')window.parent.postMessage({channel:'anatavio-atlas-v1',type:'ready',...payload},'https://uselumora.pages.dev');};
+  const ready=()=>{const payload={protocol:2,language:lang,layers,regions,regionGroups,defaultSettings:defaultQuizSettings(),hasMuscleData};send('ready',payload);if(!document.referrer&&!initialized&&origin!=='https://uselumora.pages.dev')window.parent.postMessage({channel:'anatavio-atlas-v1',type:'ready',...payload},'https://uselumora.pages.dev');};
   const config=()=>send('config',{settings:progress.lastSettings??defaultQuizSettings(),active:progress.active?{index:progress.active.index,total:progress.active.questions.length}:null,stats:overall(progress.sessions)});
   const save=(next:QuizData)=>{progress=next;send('progress',{progress});};
   const clearReveal=()=>{window.clearTimeout(revealTimer);revealTimer=0;};
@@ -118,7 +121,7 @@ export function AtlasQuizBridge({boot,engine,lang}:{boot:Bootstrap;engine:Viewer
   const navigate=(a:unknown)=>{if(typeof a==='string'&&(cameraActions as readonly string[]).includes(a))engine.quizNavigate(a as CameraAction);};
   let lastActivity=0;
   const activity=()=>{const t=Date.now();if(initialized&&t-lastActivity>650){lastActivity=t;send('activity');}};
-  const keys=(event:KeyboardEvent)=>{if(!initialized||event.altKey||event.ctrlKey||event.metaKey||((event.target as HTMLElement|null)?.closest('input,textarea,select,button,[contenteditable=true]')))return;const directions:Record<string,string>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};const a=event.key==='+'||event.key==='='?'zoom-in':event.key==='-'||event.key==='_'?'zoom-out':directions[event.key]?(event.shiftKey?'orbit-':'pan-')+directions[event.key]:null;if(a){event.preventDefault();event.stopImmediatePropagation();navigate(a);activity();}};
+  const keys=(event:KeyboardEvent)=>{if(!initialized||event.altKey||event.ctrlKey||event.metaKey||((event.target as HTMLElement|null)?.closest?.('input,textarea,select,button,[contenteditable=true]')))return;const directions:Record<string,string>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};const a=event.key==='+'||event.key==='='?'zoom-in':event.key==='-'||event.key==='_'?'zoom-out':directions[event.key]?(event.shiftKey?'orbit-':'pan-')+directions[event.key]:null;if(a){event.preventDefault();event.stopImmediatePropagation();navigate(a);activity();}};
   const onMessage=(e:MessageEvent)=>{
    if(!allowedOrigins.has(e.origin)||e.source!==window.parent||e.data?.channel!=='lumora-atlas-v1'||(initialized&&e.origin!==origin))return;
    const m=e.data;if(m.type==='init'){

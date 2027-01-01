@@ -3,6 +3,7 @@
 import type { Structure } from '../../shared/types';
 import { ATTR_FIELDS, type AttrField, type Question, type QuizSettings } from '../../shared/quizModel';
 import { difficultyAllowed } from '../viewer/regionIndex';
+import { quizRegionMatches } from '../../shared/quizRegions';
 
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -22,7 +23,7 @@ export function attrValue(s: Structure, f: AttrField): string | null {
 
 /** Structures that match layer, region and difficulty. */
 export function poolFor(settings: QuizSettings, structures: Structure[]): Structure[] {
-  return structures.filter((s) => !s.members && settings.layers.includes(s.layer) && (settings.region === 'all' || s.region === settings.region) && difficultyAllowed(s.difficulty, settings.difficulty));
+  return structures.filter((s) => !s.members && settings.layers.includes(s.layer) && quizRegionMatches(s, settings.region) && difficultyAllowed(s.difficulty, settings.difficulty));
 }
 
 function shuffle<T>(list: T[], rng: () => number): T[] {

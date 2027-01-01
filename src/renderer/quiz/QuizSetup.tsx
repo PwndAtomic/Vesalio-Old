@@ -5,6 +5,7 @@ import { COUNTS, type AnswerLang, type QuizCount, type QuizData, type QuizSettin
 import { t, type Lang } from '../i18n';
 import { EmptyState } from '../ui/States';
 import { poolFor, attrValue } from './generate';
+import { buildQuizRegionGroups } from '../../shared/quizRegions';
 
 interface Props {
   lang: Lang; boot: Bootstrap; settings: QuizSettings; quiz: QuizData; busy: boolean; error: string | null;
@@ -23,10 +24,11 @@ export function QuizSetup({ lang, boot, settings, quiz, busy, error, onChange, o
   const usable = boot.layers.filter((l) => l.status !== 'not-available' && l.structures.length > 0);
   const all = useMemo(() => boot.layers.flatMap((l) => l.structures), [boot]);
   const pool = useMemo(() => poolFor(settings, all), [settings, all]);
-  const regions = useMemo(() => {
-    const ids = new Set(all.filter((s) => settings.layers.includes(s.layer)).map((s) => s.region));
-    return boot.regions.filter((r) => ids.has(r.id));
-  }, [boot, all, settings.layers]);
+  const regions = useMemo(() => buildQuizRegionGroups(boot, new Set(settings.layers)), [boot, settings.layers]);
+  const selectedGroup = regions.find(r=>r.id===settings.region||r.children.some(c=>c.id===settings.region));
+  const legacy = settings.region !== 'all' && !selectedGroup ? boot.regions.find(r=>r.id===settings.region) : undefined;
+  const groupValue = selectedGroup?.id ?? (legacy ? legacy.id : 'all');
+  const regionLabel = (r:{latin:string;dutch:string;english:string})=>`${r.latin} · ${lang==='nl'?r.dutch:r.english}`;
   const layerValue: string = settings.layers.length > 1 ? 'mix' : settings.layers[0];
   const hasMuscleData = settings.layers.includes('muscles') && all.some((s) => s.layer === 'muscles' && (attrValue(s, 'origin') || attrValue(s, 'innervation')));
   const set = (patch: Partial<QuizSettings>) => onChange({ ...settings, ...patch });
@@ -60,11 +62,20 @@ export function QuizSetup({ lang, boot, settings, quiz, busy, error, onChange, o
       </div>
 
       <label className="form-col">{t(lang, 'regionQ')}
-        <select value={settings.region} onChange={(e) => set({ region: e.target.value })}>
+        <select value={groupValue} onChange={(e) => set({ region: e.target.value })}>
           <option value="all">{t(lang, 'allRegions')}</option>
-          {regions.map((r) => <option key={r.id} value={r.id}>{r.latin}</option>)}
+          {regions.map((r) => <option key={r.id} value={r.id}>{regionLabel(r)}</option>)}
+          {legacy && <option value={legacy.id}>{regionLabel(legacy)}</option>}
         </select>
       </label>
+      {selectedGroup && selectedGroup.children.length > 0 && (
+        <label className="form-col">{lang==='nl'?'Subregio':'Subregion'}
+          <select value={settings.region} onChange={(e)=>set({region:e.target.value})}>
+            <option value={selectedGroup.id}>{lang==='nl'?'Gehele regio':'Entire region'}</option>
+            {selectedGroup.children.map(r=><option key={r.id} value={r.id}>{regionLabel(r)}</option>)}
+          </select>
+        </label>
+      )}
 
       <div className="form-col">{t(lang, 'countQ')}
         <Segmented<QuizCount> label={t(lang, 'countQ')} value={settings.count} options={COUNTS.map((c): [QuizCount, string] => [c, c === 'all' ? (settings.region === 'all' ? t(lang, 'all') : t(lang, 'countAllIn')) : String(c)])} onChange={(v) => set({ count: v })} />

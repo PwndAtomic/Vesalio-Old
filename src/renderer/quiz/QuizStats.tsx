@@ -1,6 +1,7 @@
 // Statistics: accuracy, streaks, trend, per layer / region / language, weak spots, session history, resets.
 import { useMemo, useState } from 'react';
 import type { Bootstrap, Structure } from '../../shared/types';
+import { buildQuizRegionGroups } from '../../shared/quizRegions';
 import { bucketKey, groupStats, overall, trend, weakSpots, type QuizData, type QuizSettings, type ResetScope, type Row } from '../../shared/quizModel';
 import { t, type Lang } from '../i18n';
 import { ConfirmDialog } from '../ui/Dialogs';
@@ -38,7 +39,7 @@ export function QuizStats({ lang, boot, quiz, settings, byId, onReset, onPractis
   const sessions = quiz.sessions;
   const lookup = useMemo(() => (id: string) => { const s = byId.get(id); return s ? { layer: s.layer, region: s.region } : undefined; }, [byId]);
   const o = useMemo(() => overall(sessions), [sessions]);
-  const regionName = useMemo(() => new Map(boot.regions.map((r) => [r.id, r.latin])), [boot]);
+  const regionName = useMemo(() => new Map([...boot.regions,...buildQuizRegionGroups(boot).flatMap(g=>[g,...g.children])].map((r) => [r.id, r.latin])), [boot]);
   const layerName = useMemo(() => new Map(boot.layers.map((l) => [l.id as string, l.latin])), [boot]);
   const weak = useMemo(() => weakSpots(sessions), [sessions]);
   const thisKey = bucketKey(settings.layers, settings.region, settings.lang);

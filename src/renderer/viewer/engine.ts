@@ -1915,6 +1915,9 @@ export class ViewerEngine {
       return;
     }
     const target: FocusTarget = opts.region && opts.region !== 'all' ? { kind: 'region', id: opts.region } : { kind: 'body' };
+    // A quiz region can span several body parts (e.g. the vertebral column).
+    // Do not let an earlier single-part view hide eligible click answers.
+    if (this.tools.bodyPart) this.tools = { ...this.tools, bodyPart: null };
     const key = target.kind === 'body' ? 'body' : target.id;
     if (saved) this.setFocus(target, { record: false, camera: saved }); // back to the view from before the answer was shown
     else if (this.quizFramed === key) this.setFocus(target, { record: false, keepCamera: true }); // the camera stays where you put it
