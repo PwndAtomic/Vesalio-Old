@@ -2,6 +2,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Bootstrap, LayerId, Settings, SmokeResult, Structure } from '../shared/types';
 import type { Progress, ProgressOp } from '../shared/progressModel';
+import { BODY_PARTS } from '../shared/bodyParts';
 import { defaultSession, type LeftTab, type Session } from '../shared/sessionModel';
 import {defaultQuizData,sanitizeQuizData,type QuizData} from '../shared/quizModel';
 import { t, type Lang } from './i18n';
@@ -59,7 +60,7 @@ export function App() {
   const embedded=embeddedStudy||embeddedAtlas||embeddedCard;
   const atlasOrigin=lumoraParentOrigin();
   const explicitStructure=initialParams.has('structure')||initialParams.has('q');
-  const explicitView=useRef(embedded||explicitStructure||initialParams.has('system')||initialParams.has('start')).current;
+  const explicitView=useRef(embedded||explicitStructure||initialParams.has('system')||initialParams.has('part')||initialParams.has('start')).current;
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -349,6 +350,7 @@ export function App() {
     if (!id && !q) {
       directLinkOpened.current = true;
       const start = params.get('start'), system = params.get('system') as LayerId | null;
+      const part = BODY_PARTS.find(p => p.id === params.get('part'))?.id ?? null;
       if (start === 'quiz') {
         enterQuiz();
       } else if (start === 'atlas-quiz') {
@@ -359,12 +361,16 @@ export function App() {
       } else if (system && ['skeleton','muscles','nerves','vessels','organs','joints','ligaments'].includes(system) && state.layers.some(l=>l.id===system && l.load!=='unavailable')) {
         setTour(false);
         engine.showAll();
-        engine.setTools({bodyPart:null});
+        engine.setTools({bodyPart:part});
         for (const l of state.layers) engine.setLayerVisible(l.id,l.id===system);
-        void engine.ensureLayer(system).then(()=>engine.backToBody()).catch(()=>undefined);
+        void engine.ensureLayer(system).then(()=>engine.setTools({bodyPart:part})).catch(()=>undefined);
+      } else if (part) {
+        setTour(false);
+        engine.showAll();
+        engine.setTools({bodyPart:part});
       }
-      if (start || system) {
-        params.delete('start'); params.delete('system');
+      if (start || system || part) {
+        params.delete('start');
         const search=params.toString();
         try { history.replaceState(null,'',location.pathname+(search?'?'+search:'')+location.hash); } catch { /* browser may block history update */ }
       }
