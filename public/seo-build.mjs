@@ -171,7 +171,51 @@ export function prepareSeo(root, rawCanonical = process.env.SITE_CANONICAL) {
   if (!html.includes('data-anatavio-app')) fs.writeFileSync(entryFile,html);
   const urls=[...new Set([canonical,...(landing?[href('nl/'),href('flashcards/'),href('nl/flashcards/')]:[]),...topics.flatMap(t=>[href(t.en),href(t.nl)]),...catalog.urls])];
   // The deployment date does not describe when each page's content changed.
-  const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(u=>'<url><loc>'+escape(u)+'</loc></url>').join('\n')+'\n</urlset>\n';
+  const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/css" href="sitemap.css"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(u=>'<url><loc>'+escape(u)+'</loc></url>').join('\n')+'\n</urlset>\n';
+  fs.writeFileSync(path.join(root, 'sitemap.css'), `@namespace sm url("http://www.sitemaps.org/schemas/sitemap/0.9");
+
+:root {
+  color-scheme: light dark;
+  color: CanvasText;
+  background: Canvas;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+sm|urlset {
+  display: block;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  counter-reset: page;
+}
+
+sm|urlset::before {
+  content: "Anatavio sitemap";
+  display: block;
+  margin-bottom: 1rem;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-weight: 700;
+}
+
+sm|url {
+  display: grid;
+  grid-template-columns: 5ch minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid GrayText;
+  counter-increment: page;
+}
+
+sm|url::before {
+  content: counter(page);
+  color: GrayText;
+  font-variant-numeric: tabular-nums;
+}
+
+sm|loc {
+  overflow-wrap: anywhere;
+}
+`, 'utf8');
   const sitemapFiles = ['sitemap.xml', 'sitemap.txt'];
   fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap, 'utf8');
   fs.writeFileSync(path.join(root, 'sitemap.txt'), urls.join('\n') + '\n', 'utf8');
