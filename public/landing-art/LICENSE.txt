@@ -19,3 +19,5 @@ BodyParts3D datasets supplied with Anatavio. Changes: selection of model
 layers or skeletal body regions, orthographic projection, lighting, colour
 and WebP compression. Z-Anatomy derivatives: CC BY-SA 4.0; BodyParts3D
 derivatives: CC BY-SA 2.1 Japan. See the upstream attributions above.
+
+The high-resolution detail-* anatomical plates on the homepage are derived from the supplied Z-Anatomy geometry, with selected individual structures or regions, smooth surface lighting, camera angles, colour adjustment and WebP export. These derivatives are made available under CC BY-SA 4.0. They are illustrative educational previews, not medical imaging.

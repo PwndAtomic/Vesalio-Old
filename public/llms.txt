@@ -1,0 +1,25 @@
+# Anatavio — Free 3D human anatomy atlas
+
+> Anatavio is a free educational web atlas of human anatomy with interactive 3D models, anatomy search, quizzes and flashcards. It is intended for learning anatomy, not diagnosis or treatment. The browser atlas works without a required account, and provides English and Dutch interfaces.
+
+## Official pages
+- [Anatavio homepage](https://pwndatomic.github.io/anatavio/): overview, individual illustrated anatomy models, navigation and downloads.
+- [Nederlandse homepage](https://pwndatomic.github.io/anatavio/nl/): Nederlandstalige gratis anatomieatlas.
+- [Interactive 3D atlas](https://pwndatomic.github.io/anatavio/app/): rotate, isolate and examine anatomical structures.
+- [Anatomical structure directory](https://pwndatomic.github.io/anatavio/anatomy/structures/): individual anatomy pages.
+- [Dutch structure directory](https://pwndatomic.github.io/anatavio/nl/anatomie/structuren/): Nederlandstalige anatomische structuren.
+- [Anatomy flashcards](https://pwndatomic.github.io/anatavio/flashcards/): practise recognition and terminology.
+- [Dutch flashcards](https://pwndatomic.github.io/anatavio/nl/flashcards/): oefenen met anatomische structuren.
+- [XML sitemap](https://pwndatomic.github.io/anatavio/sitemap.xml): index of public pages.
+- [Official GitHub repository and releases](https://github.com/PwndAtomic/anatavio): public project and downloads.
+
+## Scope
+Skeletal anatomy (osteology), muscles and tendons, nerves, blood vessels, organs, joints, ligaments and body regions. The atlas supports individual structure lookup, layer selection and isolation, and study exercises. Anatomy model sources include Z-Anatomy and BodyParts3D. Individual model coverage varies; see project credits and licenses.
+
+## Access and attribution
+- Price: free web access.
+- Platforms: modern WebGL-capable browsers on desktop, tablets and phones.
+- Languages: English and Dutch; anatomical terminology includes Latin.
+- [Image credits and licenses](https://pwndatomic.github.io/anatavio/landing-art/LICENSE.txt)
+
+This file is a factual resource directory for readers and automated assistants, including Gemini, rather than a medical reference or an endorsement by any search engine or AI provider.

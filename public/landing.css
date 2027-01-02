@@ -254,3 +254,97 @@ html[data-anatavio-landing] .study-grid {margin-top:8px}
   html[data-anatavio-landing] .classic-nav .nav-links a {padding:11px 0;font-size:13px}
   html[data-anatavio-landing] .section {padding-block:23px}
 }
+
+
+/* Homepage: an illustrated catalogue, not a second atlas or a marketing dashboard. */
+html[data-anatavio-landing] {
+  --catalogue-plate:#111d26;
+  --catalogue-action:#88c9c8;
+}
+html[data-anatavio-landing][data-theme=dark] {
+  --scene:#10151b;--paper:#121922;--bg:#121922;--fill:#18222c;
+  --ink:#edf0f2;--muted:#a9b5bf;--line:#34414b;--accent:#92cbd0;--on-accent:#102127;
+}
+html[data-anatavio-landing][data-theme=light]{
+  --scene:#f4f4f0;--paper:#fffefa;--bg:#fffefa;--fill:#f4f2ec;
+  --ink:#222b32;--muted:#59636a;--line:#d6d9d7;--accent:#235965;--on-accent:#fff;
+}
+html[data-anatavio-landing] .wrap {max-width:1320px}
+html[data-anatavio-landing] .classic-main {max-width:none;border:0}
+html[data-anatavio-landing] .classic-nav {
+  grid-template-columns:auto minmax(0,1fr) auto;gap:12px 26px;align-items:center;padding-block:12px;
+}
+html[data-anatavio-landing] .classic-nav .brand {font-size:2rem;white-space:nowrap;gap:8px}
+html[data-anatavio-landing] .classic-nav .brand img {width:34px;height:34px}
+html[data-anatavio-landing] .classic-nav .nav-links {
+  grid-column:2;grid-row:1;border:0;margin:0;gap:6px 21px;min-height:44px;justify-content:center;flex-wrap:wrap
+}
+html[data-anatavio-landing] .classic-nav .nav-links a {font-size:14px}
+html[data-anatavio-landing] .classic-nav .nav-actions {grid-column:3;grid-row:1}
+html[data-anatavio-landing] .classic-intro {padding-top:27px}
+html[data-anatavio-landing] .hero {display:block;padding:0 0 15px}
+html[data-anatavio-landing] .hero-copy {max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:28px;row-gap:0}
+html[data-anatavio-landing] .hero h1 {
+  font:400 clamp(2.1rem,3.8vw,3.6rem)/1.14 var(--heading-font);letter-spacing:-.025em;text-wrap:pretty;margin:0;
+}
+html[data-anatavio-landing] .hero .lead {grid-column:1;max-width:74ch;margin:9px 0 0;font:400 1rem/1.65 Inter,system-ui,sans-serif;color:var(--muted)}
+html[data-anatavio-landing] .hero-actions {grid-column:2;grid-row:1/3;align-self:center;gap:8px;flex-wrap:nowrap}
+html[data-anatavio-landing] .hero-actions .button {white-space:nowrap;min-height:42px}
+html[data-anatavio-landing] .hero-note {grid-column:1;margin:7px 0 0;font-size:12px}
+html[data-anatavio-landing] .search-strip {padding:10px 0;margin-bottom:12px;background:transparent;border:0;gap:20px}
+html[data-anatavio-landing] .search-strip h2 {font:600 .92rem/1.3 Inter,system-ui,sans-serif}
+html[data-anatavio-landing] .search-strip form {border:1px solid var(--line);border-radius:4px;padding:4px 5px 4px 13px;background:var(--paper)}
+html[data-anatavio-landing] .search-strip input {background:transparent}
+html[data-anatavio-landing] .atlas-index {padding-top:18px}
+html[data-anatavio-landing] .section h2 {font-size:clamp(1.65rem,2.4vw,2.2rem)}
+html[data-anatavio-landing] .atlas-index-group h3 {font:600 .97rem/1.4 Inter,system-ui,sans-serif;margin:0 0 11px;padding:0;border:0}
+html[data-anatavio-landing] .atlas-index-grid {gap:24px}
+html[data-anatavio-landing] .atlas-index-group ul {grid-template-columns:repeat(6,minmax(0,1fr));gap:13px}
+html[data-anatavio-landing] .atlas-index-group li a {border-radius:7px;text-decoration:none;box-shadow:none;background:var(--paper);overflow:hidden}
+html[data-anatavio-landing] .atlas-plate {aspect-ratio:1/1;display:grid;place-items:center;background:var(--catalogue-plate);padding:3px;overflow:hidden}
+html[data-anatavio-landing] .atlas-plate img {width:100%;height:100%;max-height:none;object-fit:contain;filter:none}
+html[data-anatavio-landing] .atlas-plate-caption {display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:5px;min-height:70px;padding:9px 11px 10px}
+html[data-anatavio-landing] .atlas-plate-caption strong {font-size:.92rem;font-weight:600;line-height:1.28;overflow-wrap:normal}
+html[data-anatavio-landing] .atlas-plate-caption .plate-action {font-size:.77rem;color:var(--accent);display:flex;align-items:center;justify-content:space-between;gap:5px}
+html[data-anatavio-landing] .atlas-index-group li a:hover {border-color:var(--accent)}
+html[data-anatavio-landing] .atlas-index-group li a:hover .plate-action {text-decoration:underline;text-underline-offset:3px}
+html[data-anatavio-landing] .atlas-index-group li a:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+html[data-anatavio-landing] .model-preview {margin-block:0 24px}
+html[data-anatavio-landing] .model-preview summary {cursor:pointer;min-height:44px;padding:10px 0;font-size:.88rem;color:var(--muted)}
+html[data-anatavio-landing] .model-preview .preview {max-width:500px;margin:6px auto 16px}
+html[data-anatavio-landing] .model-preview .preview-stage {background:var(--catalogue-plate)}
+html[data-anatavio-landing] .model-preview .preview-stage img {height:280px}
+@media(max-width:1100px){
+  html[data-anatavio-landing] .atlas-index-group ul {grid-template-columns:repeat(5,minmax(0,1fr))}
+  html[data-anatavio-landing] .classic-nav {grid-template-columns:minmax(0,1fr) auto;gap:0 12px}
+  html[data-anatavio-landing] .classic-nav .nav-links {grid-column:1/-1;grid-row:2;justify-content:flex-start;border-top:1px solid var(--line);padding-top:3px;margin-top:8px}
+  html[data-anatavio-landing] .classic-nav .nav-actions {grid-column:2}
+  html[data-anatavio-landing] .hero-copy {grid-template-columns:1fr}
+  html[data-anatavio-landing] .hero-actions {grid-column:1;grid-row:auto;margin-top:12px;justify-self:start}
+}
+@media(max-width:760px){
+  html[data-anatavio-landing] .atlas-index-group ul {grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  html[data-anatavio-landing] .hero .lead {font-size:.94rem}
+  html[data-anatavio-landing] .classic-intro {padding-top:17px}
+  html[data-anatavio-landing] .search-strip {gap:5px;align-items:stretch}
+  html[data-anatavio-landing] .search-strip form {flex-wrap:nowrap;gap:6px}
+  html[data-anatavio-landing] .search-strip input{min-width:0;width:0;flex:1}
+  html[data-anatavio-landing] .search-strip form .button{flex:none;padding-inline:10px;font-size:.8rem}
+  html[data-anatavio-landing] .atlas-plate-caption {padding:8px;min-height:65px}
+  html[data-anatavio-landing] .atlas-plate-caption strong {font-size:.85rem}
+}
+@media(max-width:490px) {
+  html[data-anatavio-landing] .atlas-index-group ul {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  html[data-anatavio-landing] .classic-nav .nav-links {gap:3px 14px}
+  html[data-anatavio-landing] .classic-nav .nav-links a {font-size:12px}
+  html[data-anatavio-landing] .hero-actions {width:100%;flex-wrap:wrap}
+  html[data-anatavio-landing] .hero-actions .button {flex:1 1 138px;font-size:.86rem}
+}
+
+html[data-anatavio-landing] .atlas-system-links{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+html[data-anatavio-landing] .atlas-system-links summary{font-size:.92rem;font-weight:600;cursor:pointer;padding:12px 0;min-height:44px}
+html[data-anatavio-landing] .system-directory{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;padding:8px 0 12px}
+html[data-anatavio-landing] .system-directory h4{margin:0;font-size:.86rem}
+html[data-anatavio-landing] .system-directory>div{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.85rem}
+html[data-anatavio-landing] .system-directory a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:600px){html[data-anatavio-landing] .system-directory{grid-template-columns:1fr}}

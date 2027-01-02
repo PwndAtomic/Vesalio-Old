@@ -9,7 +9,7 @@ const content = {
  en: {
   nav:['Anatomy guides','Study','Help'], open:'Open 3D atlas', lang:'Nederlands',
   eyebrow:'Anatavio · Human anatomy',
-  h1:'Free 3D anatomy atlas', lead:'Explore the human body in your browser. Rotate and isolate bones, muscles, nerves and organs. Practise anatomical names with quizzes and 3D flashcards.',
+  h1:'Free 3D anatomy atlas', lead:'Explore bones, muscles, nerves and organs in an interactive atlas with anatomy quizzes and 3D flashcards.',
   cta:'Open the 3D atlas', second:'Browse anatomy guides', tags:['No account required','Mobile, tablet & desktop','English and Dutch'],
   preview:'Explore the layers', previewNote:'Preview of the actual anatomical models', openLayer:'Explore this system in 3D',
   layers:[['skeleton','Skeleton','Explore bones, joints and landmarks.'],['muscles','Muscles','See superficial and deep muscle structures.'],['nerves','Nerves','Follow the course of nerves through the body.']],
@@ -28,7 +28,7 @@ const content = {
  nl: {
   nav:['Anatomiegidsen','Studeren','Help'], open:'Open 3D-atlas', lang:'English',
   eyebrow:'Anatavio · Menselijke anatomie',
-  h1:'Gratis 3D-anatomieatlas', lead:'Bekijk het menselijk lichaam in je browser. Draai het model, maak botten, spieren, zenuwen en organen afzonderlijk zichtbaar en oefen de namen met quizzen en 3D-flashcards.',
+  h1:'Gratis 3D-anatomieatlas', lead:'Bekijk botten, spieren, zenuwen en organen in een interactieve atlas met quizzen en 3D-flashcards.',
   cta:'Open de 3D-atlas', second:'Bekijk anatomiegidsen', tags:['Geen account nodig','Mobiel, tablet en pc','Nederlands en Engels'],
   preview:'Ontdek de lagen', previewNote:'Voorbeeld uit de atlas', openLayer:'Bekijk dit systeem in 3D',
   layers:[['skeleton','Skelet','Ontdek botten, gewrichten en oriëntatiepunten.'],['muscles','Spieren','Bekijk oppervlakkige en diepe spierstructuren.'],['nerves','Zenuwen','Volg het verloop van zenuwen door het lichaam.']],
@@ -126,28 +126,62 @@ ${webClipIcon}
     ['abdomen','Abdomen','Buik'],['pelvis','Pelvis','Bekken'],['membrum-superius','Upper limb','Bovenste lidmaat'],
     ['membrum-inferius','Lower limb','Onderste lidmaat']
   ];
-  const modelLink = (model, system, part) => {
+  const modelLink = (model, system, part, structure) => {
     const target = new URL(app);
     target.searchParams.set('model-set',model);
     if(system)target.searchParams.set('system',system);
     if(part)target.searchParams.set('part',part);
+    if(structure)target.searchParams.set('structure',structure);
     return esc(target.href);
   };
   const atlasTile = (url, filename, label) => {
     const source = href('landing-art/atlas/'+filename+'.webp');
-    return '<li><a href="'+url+'"><span class="atlas-plate"><img src="'+esc(source)+'" alt="" width="320" height="360" loading="lazy" decoding="async"></span><span class="atlas-plate-caption">'+esc(label)+' <span aria-hidden="true">↗</span></span></a></li>';
+    return '<li><a href="'+url+'"><span class="atlas-plate"><img src="'+esc(source)+'" alt="" width="760" height="760" loading="lazy" decoding="async"></span><span class="atlas-plate-caption"><strong>'+esc(label)+'</strong><span class="plate-action">'+(nl?'Bekijk in 3D':'Explore in 3D')+' <span aria-hidden="true">↗</span></span></span></a></li>';
   };
-  const collections = [['z-anatomy','Z-Anatomy','data'],['bodyparts3d','BodyParts3D','data-bp']].map(([model,label,folder])=>{
+  const anatomyPlates = [
+    ['heart','Heart and great vessels','Hart en grote bloedvaten','vessels','thorax',null],
+    ['brain','Brain','Hersenen','nerves','caput',null],
+    ['lungs','Lungs','Longen','organs','thorax',null],
+    ['liver','Liver','Lever','organs',null,'organs.liver'],
+    ['stomach','Stomach','Maag','organs',null,'organs.stomach'],
+    ['kidneys','Kidneys and ureters','Nieren en urineleiders','organs','abdomen',null],
+    ['biceps','Biceps brachii','Musculus biceps brachii','muscles',null,'muscles.long-head-of-biceps-brachii.dexter']
+  ];
+  const osteologyPlates = [
+    ['skull','Skull','Schedel','caput',null],
+    ['mandible','Mandible','Onderkaak',null,'mandible'],
+    ['atlas-c1','Atlas (C1)','Atlas (C1)',null,'atlas-c1'],
+    ['axis-c2','Axis (C2)','Axis (C2)',null,'axis-c2'],
+    ['lumbar-vertebra','Lumbar vertebra (L3)','Lendenwervel (L3)',null,'vertebra-l3'],
+    ['clavicle','Clavicle','Sleutelbeen',null,'clavicle.dexter'],
+    ['scapula','Scapula','Schouderblad',null,'scapula.dexter'],
+    ['sternum','Body of sternum','Corpus sterni',null,'body-of-sternum'],
+    ['rib','Sixth rib','Zesde rib',null,'sixth-rib.dexter'],
+    ['humerus','Humerus','Opperarmbeen',null,'humerus.dexter'],
+    ['radius','Radius','Spaakbeen',null,'radius.dexter'],
+    ['ulna','Ulna','Ellepijp',null,'ulna.dexter'],
+    ['hand','Hand bones','Handbeenderen','membrum-superius',null],
+    ['hip-bone','Hip bone','Heupbeen',null,'hip-bone.dexter'],
+    ['sacrum','Sacrum','Heiligbeen',null,'sacrum'],
+    ['femur','Femur','Dijbeen',null,'femur.dexter'],
+    ['patella','Patella','Knieschijf',null,'patella.dexter'],
+    ['tibia','Tibia','Scheenbeen',null,'tibia.dexter'],
+    ['fibula','Fibula','Kuitbeen',null,'fibula.dexter'],
+    ['talus','Talus','Sprongbeen',null,'talus.dexter'],
+    ['calcaneus','Calcaneus','Hielbeen',null,'calcaneus.dexter'],
+    ['foot','Foot bones','Voetbeenderen','membrum-inferius',null]
+  ].map(([name,en,nlName,part,id])=>[name,en,nlName,'skeleton',part,id?'skeleton.'+id:null]);
+  const plateLinks = list=>list.filter(([name])=>fs.existsSync(path.join(root,'landing-art','atlas','detail-'+name+'.webp'))).map(([name,en,nlName,system,part,structure])=>atlasTile(modelLink('z-anatomy',system,part,structure),'detail-'+name,nl?nlName:en)).join('');
+  const collectionLinks = [['z-anatomy','Z-Anatomy','data'],['bodyparts3d','BodyParts3D','data-bp']].map(([model,label,folder])=>{
     let available;
     try { available = JSON.parse(fs.readFileSync(path.join(root,folder,'layers.json'),'utf8')).layers; } catch { return ''; }
     const ids = new Set(available.filter(layer=>layer.availability!=='unavailable'&&layer.modelFile).map(layer=>layer.id));
-    const links = modelLabels.filter(([id])=>ids.has(id)&&fs.existsSync(path.join(root,'landing-art','atlas',model+'-'+id+'.webp'))).map(([id,en,nlName])=>atlasTile(modelLink(model,id),model+'-'+id,nl?nlName:en)).join('');
-    return '<div class="atlas-index-group"><h3>'+esc(label)+'</h3><ul>'+links+'</ul></div>';
+    const links = modelLabels.filter(([id])=>ids.has(id)).map(([id,en,nlName])=>'<a href="'+modelLink(model,id)+'">'+esc(nl?nlName:en)+'</a>').join('');
+    return '<div class="system-directory"><h4>'+esc(label)+'</h4><div>'+links+'</div></div>';
   }).join('');
-  const regionalLinks = regionLabels.map(([part,en,nlName])=>atlasTile(modelLink('z-anatomy','skeleton',part),'region-'+part,nl?nlName:en)).join('');
-  const atlasDirectory = '<section class="wrap section atlas-index" id="atlas"><div class="section-head"><div><h2>'+(nl?'3D-modellen':'3D anatomy models')+'</h2><p>'+(nl?'Kies een model om het in 3D te openen.':'Choose a model to open in 3D.')+'</p></div><a class="text-link" href="'+app+'">'+esc(t.open)+'</a></div><div class="atlas-index-grid">'+collections+'<div class="atlas-index-group"><h3>'+(nl?'Osteologie per regio':'Regional osteology')+'</h3><ul>'+regionalLinks+'</ul></div></div><p class="atlas-credits"><a href="'+href('landing-art/LICENSE.txt')+'">Z-Anatomy / BodyParts3D · '+(nl?'Beeldcredits':'Image credits')+'</a></p></section>';
-
-
+  const regionalLinks = regionLabels.map(([part,en,nlName])=>'<a href="'+modelLink('z-anatomy','skeleton',part)+'">'+esc(nl?nlName:en)+'</a>').join('');
+  const atlasDirectory = '<section class="wrap section atlas-index" id="atlas"><div class="section-head"><div><h2>'+(nl?'3D-modellen':'3D anatomy models')+'</h2><p>'+(nl?'Bekijk een anatomische structuur in de atlas.':'Explore an anatomical structure in the atlas.')+'</p></div><a class="text-link" href="'+app+'">'+esc(t.open)+'</a></div><div class="atlas-index-grid"><div class="atlas-index-group detail-plates"><h3>'+(nl?'Organen en andere structuren':'Organs and other structures')+'</h3><ul>'+plateLinks(anatomyPlates)+'</ul></div><div class="atlas-index-group detail-plates"><h3>'+(nl?'Osteologie':'Osteology')+'</h3><ul>'+plateLinks(osteologyPlates)+'</ul></div><details class="atlas-system-links"><summary>'+(nl?'Volledige stelsels en lichaamsregio’s':'Full systems and body regions')+'</summary>'+collectionLinks+'<div class="system-directory"><h4>'+(nl?'Osteologie per regio':'Regional osteology')+'</h4><div>'+regionalLinks+'</div></div></details></div><p class="atlas-credits"><a href="'+href('landing-art/LICENSE.txt')+'">Z-Anatomy / BodyParts3D · '+(nl?'Beeldcredits':'Image credits')+'</a></p></section>';
+  
   const regionGuide = region => href((nl?'nl/anatomie/regios/':'anatomy/regions/')+region+'/');
   const glossary = href(nl?'nl/anatomie/woordenboek/':'anatomy/glossary/');
   const anatomyNotes = nl ? [
@@ -172,11 +206,10 @@ ${webClipIcon}
   const guidePaths=nl?['skelet/','spieren/','zenuwstelsel/','bloedvaten/','organen/']:['skeletal-system/','muscular-system/','nervous-system/','blood-vessels/','organs/'];
   const systems=t.systems.map((s,i)=>{const target=href((nl?'nl/anatomie/':'learn/')+guidePaths[i]);const final=fs.existsSync(path.join(root,new URL(target).pathname.slice(base.pathname.length),'index.html'))?target:app+'?system='+['skeleton','muscles','nerves','vessels','organs'][i];return '<a class="system-card" href="'+final+'"><span class="system-icon system-'+i+'">'+ico(['skeleton','muscles','nerves','vascular','organs'][i])+'</span><strong>'+esc(s[1])+'</strong><span>'+esc(s[2])+'</span><span class="card-arrow" aria-hidden="true">↗</span></a>';}).join('');
   const studies=t.study.map(([id,name,description])=>'<a class="study-card" href="'+(id==='guides'?index:id==='flash'?flash:id==='quiz'?lumoraRoot+'#/atlas-quiz':app+'?start='+id)+'"><span class="study-icon">'+ico(id)+'</span><h3>'+esc(name)+'</h3><p>'+esc(description)+'</p><span class="card-arrow" aria-hidden="true">↗</span></a>').join('');
-  const schema={'@context':'https://schema.org','@type':'WebApplication',name:'Anatavio',url:href(),image:href('icon-512.png'),publisher:{'@type':'Organization',name:'Anatavio',url:href(),logo:href('icon-512.png')},description:content.en.lead,applicationCategory:'EducationalApplication',operatingSystem:'Web browser',offers:{'@type':'Offer',price:0,priceCurrency:'EUR'},inLanguage:['en','nl']};
-  const page='<!doctype html><html lang="'+lang+'" data-anatavio-landing data-app="'+esc(app)+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+'</title><meta name="description" content="'+esc(desc)+'"><link rel="canonical" href="'+esc(url)+'"><link rel="alternate" hreflang="en" href="'+href()+'"><link rel="alternate" hreflang="nl" href="'+href('nl/')+'"><link rel="alternate" hreflang="x-default" href="'+href()+'"><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:type" content="website"><meta property="og:site_name" content="Anatavio"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:url" content="'+url+'"><meta property="og:image" content="'+href('icon-512.png')+'"><meta name="theme-color" content="#fafafb"><script src="'+href('landing-theme.js')+'"></script>'+fontHead+'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playball&amp;display=swap"><link rel="icon" type="image/png" sizes="512x512" href="'+href('icon-512.png')+'"><link rel="apple-touch-icon" href="'+href('icon-512.png')+'"><link rel="stylesheet" href="'+href('landing.css')+'"><link rel="manifest" href="'+href('manifest.webmanifest')+'"><script type="application/ld+json">'+json(schema)+'</script><script type="application/ld+json">'+json({'@context':'https://schema.org','@type':'WebSite',name:'Anatavio',alternateName:'Anatavio 3D Anatomy Atlas',url:base.origin+'/'})+'</script><script src="'+href('landing.js')+'" defer></script></head><body>'+
+  const schema={'@context':'https://schema.org','@type':'WebApplication',name:'Anatavio',url:href(),image:href('icon-512.png'),publisher:{'@type':'Organization',name:'Anatavio',url:href(),logo:href('icon-512.png')},description:content.en.lead,applicationCategory:'EducationalApplication',isAccessibleForFree:true,operatingSystem:'Web browser',offers:{'@type':'Offer',price:0,priceCurrency:'EUR'},inLanguage:['en','nl']};
+  const page='<!doctype html><html lang="'+lang+'" data-anatavio-landing data-app="'+esc(app)+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+'</title><meta name="description" content="'+esc(desc)+'"><link rel="canonical" href="'+esc(url)+'"><link rel="alternate" hreflang="en" href="'+href()+'"><link rel="alternate" hreflang="nl" href="'+href('nl/')+'"><link rel="alternate" hreflang="x-default" href="'+href()+'"><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:type" content="website"><meta property="og:site_name" content="Anatavio"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:url" content="'+url+'"><meta property="og:image" content="'+href('icon-512.png')+'"><meta name="theme-color" content="#fafafb"><script src="'+href('landing-theme.js')+'"></script>'+fontHead+'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playball&amp;display=swap"><link rel="icon" type="image/png" sizes="512x512" href="'+href('icon-512.png')+'"><link rel="apple-touch-icon" href="'+href('icon-512.png')+'"><link rel="stylesheet" href="'+href('landing.css')+'"><link rel="manifest" href="'+href('manifest.webmanifest')+'"><link rel="alternate" type="text/plain" title="Anatavio resource index" href="'+href('llms.txt')+'"><script type="application/ld+json">'+json(schema)+'</script><script type="application/ld+json">'+json({'@context':'https://schema.org','@type':'WebSite',name:'Anatavio',alternateName:'Anatavio 3D Anatomy Atlas',url:base.origin+'/'})+'</script><script src="'+href('landing.js')+'" defer></script></head><body>'+
   '<a class="skip" href="#main">'+(nl?'Naar inhoud':'Skip to content')+'</a><header class="site-header"><nav class="wrap site-nav classic-nav" aria-label="'+(nl?'Hoofdnavigatie':'Main navigation')+'"><a class="brand" href="'+url+'"><img src="'+href('favicon.svg')+'" width="35" height="35" alt=""><span>Anatavio</span></a><div class="nav-links"><a href="#atlas">3D Atlas</a>'+[...t.nav,nl?'Downloads':'Downloads'].map((label,i)=>'<a href="#'+['explore','study','how','downloads'][i]+'">'+esc(label)+'</a>').join('')+'</div><div class="nav-actions"><button type="button" class="theme-toggle" data-theme-toggle aria-label="'+(nl?'Thema wijzigen':'Change theme')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path class="moon" d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2z"/><path class="sun" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></button><a class="language" lang="'+(nl?'en':'nl')+'" href="'+href(nl?'':'nl/')+'">'+t.lang+'</a><a class="button small primary" href="'+app+'">'+esc(t.open)+arrow+'</a></div></nav></header>'+
-  '<main id="main" class="classic-main"><div class="wrap classic-intro"><section class="hero"><div class="hero-copy"><h1>'+esc(t.h1)+'</h1><p class="lead">'+esc(t.lead)+'</p><div class="hero-actions"><a class="button primary" href="'+app+'">'+esc(t.cta)+arrow+'</a><a class="button secondary" href="#downloads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>'+(nl?'Download Anatavio':'Download Anatavio')+'</a></div><p class="hero-note">'+(nl?'Gratis, in je browser. Geen account nodig.':'Free in your browser. No account needed.')+'</p></div>'+
-  '<div class="preview"><div class="preview-top"><div class="preview-heading"><strong>'+esc(t.preview)+'</strong></div><a class="preview-atlas-link" href="'+app+'">'+(nl?'Open atlas':'Open atlas')+' ↗</a></div><div class="preview-stage"><div class="preview-grid" aria-hidden="true"></div><div class="preview-controls" role="group" aria-label="'+(nl?'Afbeelding vergroten':'Preview zoom')+'"><button type="button" data-zoom="in" aria-label="'+(nl?'Vergroten':'Zoom in')+'">+</button><button type="button" data-zoom="out" aria-label="'+(nl?'Verkleinen':'Zoom out')+'">−</button><button type="button" data-zoom="reset" aria-label="'+(nl?'Voorbeeld herstellen':'Reset preview')+'">↺</button></div><img id="preview-image" src="'+href('landing-art/skeleton.webp')+'" alt="'+esc(t.layers[0][1])+'" width="480" height="650" fetchpriority="high"><div class="preview-caption"><strong id="preview-name">'+esc(t.layers[0][1])+'</strong><p id="preview-description">'+esc(t.layers[0][2])+'</p><a id="preview-open" href="'+app+'?system=skeleton">'+esc(t.openLayer)+arrow+'</a></div></div><div class="layer-picker" role="group" aria-label="'+esc(t.preview)+'">'+t.layers.map(([id,name,text],i)=>'<button type="button" aria-pressed="'+(i===0)+'" data-system="'+id+'" data-image="'+href('landing-art/'+id+'.webp')+'" data-name="'+esc(name)+'" data-description="'+esc(text)+'"><i class="'+id+'"></i>'+esc(name)+'</button>').join('')+'</div><p class="preview-foot">'+esc(t.previewNote)+' · <a href="https://www.z-anatomy.com/">Z-Anatomy</a> / <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p></div></section></div>'+
+  '<main id="main" class="classic-main"><div class="wrap classic-intro"><section class="hero"><div class="hero-copy"><h1>'+esc(t.h1)+'</h1><p class="lead">'+esc(t.lead)+'</p><div class="hero-actions"><a class="button primary" href="'+app+'">'+esc(t.cta)+arrow+'</a><a class="button secondary" href="#downloads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>'+(nl?'Download Anatavio':'Download Anatavio')+'</a></div><p class="hero-note">'+(nl?'Gratis, in je browser. Geen account nodig.':'Free in your browser. No account needed.')+'</p></div></section></div>'+
   '<section class="wrap search-strip"><div><h2>'+esc(t.searchTitle)+'</h2></div><form action="'+app+'" method="get" role="search"><label class="sr-only" for="anatomy-search">'+esc(t.searchLabel)+'</label>'+ico('search')+'<input id="anatomy-search" type="search" name="q" placeholder="'+esc(t.searchPlaceholder)+'" required><button class="button primary" type="submit">'+esc(t.search)+'</button></form></section>'+
   atlasDirectory+
   '<section class="wrap section" id="explore"><div class="section-head"><div><h2>'+esc(t.exploreTitle)+'</h2><p>'+esc(t.exploreLead)+'</p></div><a class="text-link" href="'+index+'">'+esc(t.browse)+arrow+'</a></div><div class="system-grid">'+systems+'</div><div class="regions">'+t.regions.map((r,i)=>'<a href="'+href((nl?'nl/anatomie/regios/':'anatomy/regions/')+regionIds[i]+'/')+'">'+esc(r)+arrow+'</a>').join('')+'</div>'+anatomyReading+'</section>'+
