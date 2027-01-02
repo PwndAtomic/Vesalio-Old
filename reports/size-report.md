@@ -44,7 +44,7 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
 | new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-CsUc2J3K.js | +531.3 KiB |
+| new | www-web/assets/App-C88HA-6H.js | +531.3 KiB |
 | new | www-web/sitemap.html | +508.0 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
 | new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
