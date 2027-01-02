@@ -218,3 +218,39 @@ html[data-anatavio-landing] .quiz-demo { background: var(--fill); }
 @media (prefers-reduced-motion: reduce) {
   html[data-anatavio-landing] .atlas-plate img { transition: none; }
 }
+
+
+/* Compact reference layout: prioritize atlas and search over introductory copy. */
+html[data-anatavio-landing] .classic-intro {padding-top:24px}
+html[data-anatavio-landing] .hero {gap:clamp(20px,4vw,48px);padding-bottom:24px}
+html[data-anatavio-landing] .hero h1 {font-size:clamp(2.5rem,4.7vw,4.15rem)}
+html[data-anatavio-landing] .lead {font-size:1.13rem;max-width:48ch}
+html[data-anatavio-landing] .preview-stage img {height:clamp(230px,29vw,320px)}
+html[data-anatavio-landing] .preview-caption {padding:9px 13px}
+html[data-anatavio-landing] .preview-caption p {margin:3px 0}
+html[data-anatavio-landing] .section {padding-block:29px}
+html[data-anatavio-landing] .section-head {margin-bottom:15px}
+html[data-anatavio-landing] .atlas-index-grid {gap:20px}
+html[data-anatavio-landing] .reading-notes, html[data-anatavio-landing] .workspace {
+  display:block;border:0;border-top:1px solid var(--line);margin:18px 0 0;padding:0;background:transparent;
+}
+html[data-anatavio-landing] .reading-notes summary, html[data-anatavio-landing] .workspace summary,
+html[data-anatavio-landing] .quiz-demo summary {
+  cursor:pointer;font-weight:600;min-height:44px;padding:12px 0;color:var(--ink);
+}
+html[data-anatavio-landing] .reading-note-body {max-width:72ch;padding:5px 0}
+html[data-anatavio-landing] .reading-note-body h3 {font-size:1rem;margin:14px 0 4px}
+html[data-anatavio-landing] .reading-note-body p {font-size:.94rem;margin:0 0 12px;color:var(--muted)}
+html[data-anatavio-landing] .workspace ul {padding-bottom:10px}
+html[data-anatavio-landing] .study-layout {grid-template-columns: minmax(0,1.3fr) minmax(0,.7fr);align-items:start}
+html[data-anatavio-landing] .quiz-demo {padding:4px 15px;border:1px solid var(--line);align-self:start}
+html[data-anatavio-landing] .quiz-demo[open] {padding-bottom:15px}
+html[data-anatavio-landing] .study-grid {margin-top:8px}
+@media(max-width:800px){
+  html[data-anatavio-landing] .study-layout {grid-template-columns:1fr;gap:14px}
+  html[data-anatavio-landing] .hero h1 {font-size:clamp(2.35rem,8vw,3.55rem)}
+  html[data-anatavio-landing] .preview-stage img {height:235px}
+  html[data-anatavio-landing] .classic-nav .nav-links {gap:0 14px;min-height:40px}
+  html[data-anatavio-landing] .classic-nav .nav-links a {padding:11px 0;font-size:13px}
+  html[data-anatavio-landing] .section {padding-block:23px}
+}
