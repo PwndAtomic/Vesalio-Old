@@ -9,7 +9,7 @@
 | other | 2.69 MiB | 2.69 MiB | 0 B |
 | **total** (3014 files) | **130.09 MiB** | 130.09 MiB | 0 B |
 
-Baseline: 2027-01-02T12:14:36.553Z (v1.9.1).
+Baseline: 2027-01-02T12:18:30.728Z (v1.9.1).
 
 ## Biggest files
 
@@ -35,31 +35,31 @@ Baseline: 2027-01-02T12:14:36.553Z (v1.9.1).
 
 | | File | Change |
 |---|---|---:|
-| new | www-web/assets/App-fJ1KShsm.js | +531.3 KiB |
-| removed | www-web/assets/App-BV_PsAYm.js | -531.3 KiB |
-| new | www-web/assets/index-BdO2T0gE.js | +191.5 KiB |
-| removed | www-web/assets/index-KDNoXUk8.js | -191.5 KiB |
-| new | www-web/assets/ChapterCards-BFduacj3.js | +112.4 KiB |
-| removed | www-web/assets/ChapterCards-d8ez8Z-K.js | -112.4 KiB |
-| new | www-web/assets/QuizPanel-DCV_KJp-.js | +54.2 KiB |
-| removed | www-web/assets/QuizPanel-BRghy3cI.js | -54.2 KiB |
-| new | www-web/assets/flashRequest-DM1_4PC2.js | +37.6 KiB |
-| removed | www-web/assets/flashRequest-BmWU_eoz.js | -37.6 KiB |
-| new | www-web/assets/tour3d-Dz-HR0Gt.js | +29.8 KiB |
-| removed | www-web/assets/tour3d-C5RYgTO8.js | -29.8 KiB |
-| new | www-web/assets/v18-DojN5NDb.js | +26.0 KiB |
-| removed | www-web/assets/v18-Dl0FoE0R.js | -26.0 KiB |
-| new | www-web/assets/Flashcards-Dlj1VKvJ.js | +17.1 KiB |
-| removed | www-web/assets/Flashcards-BWDx9FAv.js | -17.1 KiB |
-| new | www-web/assets/StudyViewport-CcySuGlf.js | +10.7 KiB |
-| removed | www-web/assets/StudyViewport-Ld12o_JR.js | -10.7 KiB |
-| new | www-web/assets/practice-9ZhEZ_Pc.js | +9.4 KiB |
-| removed | www-web/assets/practice-8c6w0CjB.js | -9.4 KiB |
-| new | www-web/assets/AtlasQuizBridge-BEg49h5d.js | +9.3 KiB |
-| removed | www-web/assets/AtlasQuizBridge-CsIp52Ku.js | -9.3 KiB |
-| new | www-web/assets/PracticeRoom-bQIJfhOi.js | +8.9 KiB |
-| removed | www-web/assets/PracticeRoom-Dh_tuk8q.js | -8.9 KiB |
-| new | www-web/assets/offline-DnBsxHiz.js | +8.6 KiB |
+| new | www-web/assets/App-ltvEjJo9.js | +531.3 KiB |
+| removed | www-web/assets/App-fJ1KShsm.js | -531.3 KiB |
+| new | www-web/assets/index-DKBFn08N.js | +191.5 KiB |
+| removed | www-web/assets/index-BdO2T0gE.js | -191.5 KiB |
+| new | www-web/assets/ChapterCards-CEM8dNoL.js | +112.4 KiB |
+| removed | www-web/assets/ChapterCards-BFduacj3.js | -112.4 KiB |
+| new | www-web/assets/QuizPanel-CBKMYoSv.js | +54.2 KiB |
+| removed | www-web/assets/QuizPanel-DCV_KJp-.js | -54.2 KiB |
+| new | www-web/assets/flashRequest-BjBN33NB.js | +37.6 KiB |
+| removed | www-web/assets/flashRequest-DM1_4PC2.js | -37.6 KiB |
+| new | www-web/assets/tour3d-z9k1PuMj.js | +29.8 KiB |
+| removed | www-web/assets/tour3d-Dz-HR0Gt.js | -29.8 KiB |
+| new | www-web/assets/v18-XSe6P74Q.js | +26.0 KiB |
+| removed | www-web/assets/v18-DojN5NDb.js | -26.0 KiB |
+| new | www-web/assets/Flashcards-CbLi9ISu.js | +17.1 KiB |
+| removed | www-web/assets/Flashcards-Dlj1VKvJ.js | -17.1 KiB |
+| new | www-web/assets/StudyViewport-D7lf6d7R.js | +10.7 KiB |
+| removed | www-web/assets/StudyViewport-CcySuGlf.js | -10.7 KiB |
+| new | www-web/assets/practice-DlDfjuzD.js | +9.4 KiB |
+| removed | www-web/assets/practice-9ZhEZ_Pc.js | -9.4 KiB |
+| new | www-web/assets/AtlasQuizBridge-W9x-dyTT.js | +9.3 KiB |
+| removed | www-web/assets/AtlasQuizBridge-BEg49h5d.js | -9.3 KiB |
+| new | www-web/assets/PracticeRoom-Dmg6JWZf.js | +8.9 KiB |
+| removed | www-web/assets/PracticeRoom-bQIJfhOi.js | -8.9 KiB |
+| new | www-web/assets/offline-DE3fLEMP.js | +8.6 KiB |
 
 And 23 more.
 
