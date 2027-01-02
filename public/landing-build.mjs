@@ -9,7 +9,7 @@ const content = {
  en: {
   nav:['Explore anatomy','Study tools','How it works'], open:'Open 3D atlas', lang:'Nederlands',
   eyebrow:'Free · Open anatomy education',
-  h1:'Explore human anatomy in 3D.', lead:'Explore bones, muscles, nerves and organs. Isolate structures in the 3D atlas, work through anatomy labs and practise with quizzes and flashcards.',
+  h1:'Free 3D anatomy atlas', lead:'Explore the human body online. Rotate and isolate bones, muscles, nerves and organs, then practise with anatomy labs, quizzes and 3D flashcards.',
   cta:'Open the 3D atlas', second:'Browse anatomy guides', tags:['No account required','Mobile, tablet & desktop','English and Dutch'],
   preview:'Explore the layers', previewNote:'Preview of the actual anatomical models', openLayer:'Explore this system in 3D',
   layers:[['skeleton','Skeleton','Explore bones, joints and landmarks.'],['muscles','Muscles','See superficial and deep muscle structures.'],['nerves','Nerves','Follow the course of nerves through the body.']],
@@ -17,18 +17,18 @@ const content = {
   systems:[['skeletal-system','Skeleton','Bones, joints and anatomical landmarks.'],['muscular-system','Muscles','Muscle groups, attachments and movement.'],['nervous-system','Nervous system','Peripheral nerves and nervous structures.'],['vascular-system','Blood vessels','Arteries, veins and their paths.'],['organs','Organs','Internal organs and spatial relationships.']],
   regions:['Head & neck','Upper limb','Thorax, abdomen & pelvis','Lower limb'],
   searchTitle:'Looking for a specific structure?', searchLabel:'Search anatomy', searchPlaceholder:'e.g. femur, median nerve, heart', search:'Search in 3D',
-  studyTitle:'Study your way', studyLead:'Go from exploring a structure to recognising it without labels.',
+  studyTitle:'Study human anatomy', studyLead:'Go from exploring a structure to recognising it without labels.',
   study:[['quiz','3D atlas quiz','Select structures on the live anatomy model and practise terminology.'],['flash','3D flashcards','Rotate actual anatomical models, practise recognition and review text cards.'],['guides','Anatomy guides','Read individual descriptions and open the model at the relevant structure.']],
   demoTitle:'Try a quick anatomy question', question:'Which bone connects the sternum to the scapula?', options:['Humerus','Clavicle','Radius'], correct:'Correct. The clavicle connects the sternum and scapula.', incorrect:'Not quite. The clavicle connects the sternum and scapula.', tryQuiz:'Start a full quiz',
   howTitle:'From discovery to understanding', steps:[['Explore','Rotate the body, zoom in, choose layers or isolate a structure.'],['Inspect','Read Latin and translated names, anatomical information and available relationships.'],['Practise','Use quizzes, flashcards and study material to revise your knowledge.']],
   toolsTitle:'A complete anatomical workspace', tools:['3D anatomy and multiple model sets','Layer visibility, isolation and transparency','Cross-sections and exploded views','Nerve maps and study material','Move and inspect individual parts','Personal progress, saved views and sharing'],
   faqTitle:'Questions about Anatavio', faqs:[['Is Anatavio free?','Yes. The web atlas and study tools are free to use; there is no account requirement.'],['Does it work on a phone or tablet?','Yes. The interface adapts to touch screens. Modern browsers with WebGL support are recommended.'],['Can I use the atlas offline?','The atlas offers offline storage for models. Open the atlas and use its offline options while connected.'],['Where are my notes and progress stored?','Study data is saved locally in your browser. Export a backup from Settings before clearing your browser data or switching devices.'],['Can I use it for medical diagnosis?','No. Anatavio is an educational anatomy resource. Models may be simplified or incomplete. Use approved course materials and clinical references.']],
-  finalTitle:'See anatomy from every angle.', finalLead:'Open the interactive atlas and discover how anatomical structures fit together.', credits:'Models include Z-Anatomy and BodyParts3D. Credits and licenses are available in the atlas.', footer:'Educational use only. Not a medical device.', browse:'View all anatomy structures'
+  finalTitle:'See anatomy from every angle.', finalLead:'Open the interactive atlas and discover how anatomical structures fit together.', credits:'Models include Z-Anatomy and BodyParts3D. Credits and licenses are available in the atlas.', footer:'Educational use only. Not a medical device.', browse:'Browse the human anatomy atlas'
  },
  nl: {
   nav:['Ontdek anatomie','Studeren','Hoe het werkt'], open:'Open 3D-atlas', lang:'English',
   eyebrow:'Gratis · Open anatomieonderwijs',
-  h1:'Ontdek het menselijk lichaam in 3D.', lead:'Bekijk botten, spieren, zenuwen en organen. Isoleer structuren in de 3D-atlas, doorloop practica en oefen met quizzen en flashcards.',
+  h1:'Gratis 3D-anatomieatlas', lead:'Verken het menselijk lichaam online. Draai en isoleer botten, spieren, zenuwen en organen en oefen met practica, quizzen en 3D-flashcards.',
   cta:'Open de 3D-atlas', second:'Bekijk anatomiegidsen', tags:['Geen account nodig','Mobiel, tablet en pc','Nederlands en Engels'],
   preview:'Ontdek de lagen', previewNote:'Voorbeeld van de echte anatomische modellen', openLayer:'Bekijk dit systeem in 3D',
   layers:[['skeleton','Skelet','Ontdek botten, gewrichten en oriëntatiepunten.'],['muscles','Spieren','Bekijk oppervlakkige en diepe spierstructuren.'],['nerves','Zenuwen','Volg het verloop van zenuwen door het lichaam.']],
@@ -36,7 +36,7 @@ const content = {
   systems:[['skeletal-system','Skelet','Botten, gewrichten en anatomische oriëntatiepunten.'],['muscular-system','Spieren','Spiergroepen, aanhechtingen en beweging.'],['nervous-system','Zenuwstelsel','Perifere zenuwen en zenuwstructuren.'],['vascular-system','Bloedvaten','Arteriën, venen en hun verloop.'],['organs','Organen','Inwendige organen en ruimtelijke relaties.']],
   regions:['Hoofd en hals','Bovenste lidmaat','Thorax, buik en bekken','Onderste lidmaat'],
   searchTitle:'Zoek je een specifieke structuur?', searchLabel:'Zoek anatomie', searchPlaceholder:'bv. femur, nervus medianus, hart', search:'Zoek in 3D',
-  studyTitle:'Studeer op jouw manier', studyLead:'Ga van een structuur verkennen naar herkennen zonder labels.',
+  studyTitle:'Bestudeer de menselijke anatomie', studyLead:'Ga van een structuur verkennen naar herkennen zonder labels.',
   study:[['quiz','3D-atlasquiz','Duid structuren aan op het echte 3D-model en oefen terminologie.'],['flash','3D-flashcards','Draai echte anatomische modellen, oefen herkenning en herhaal tekstkaarten.'],['guides','Anatomiegidsen','Lees individuele beschrijvingen en open het model bij de juiste structuur.']],
   demoTitle:'Probeer een korte anatomievraag', question:'Welk bot verbindt het borstbeen met het schouderblad?', options:['Humerus','Clavicula','Radius'], correct:'Juist. De clavicula verbindt het borstbeen en het schouderblad.', incorrect:'Niet helemaal. De clavicula verbindt het borstbeen en het schouderblad.', tryQuiz:'Start een volledige quiz',
   howTitle:'Van ontdekken naar begrijpen', steps:[['Verken','Draai het lichaam, zoom in, kies lagen of isoleer een structuur.'],['Bestudeer','Lees Latijnse en vertaalde namen, anatomische informatie en beschikbare relaties.'],['Oefen','Gebruik quizzen, flashcards en studiemateriaal om je kennis te herhalen.']],
@@ -87,7 +87,7 @@ export function prepareLanding(root, rawCanonical = process.env.SITE_CANONICAL |
   const index=href(nl?'nl/anatomie/structuren/':'anatomy/structures/');
   const guide=href(nl?'nl/anatomie/':'learn/');
   const flash=href(nl?'nl/flashcards/':'flashcards/');
-  const title=nl?'Gratis 3D-anatomie – Interactieve atlas van het menselijk lichaam | Anatavio':'3D Anatomy – Free Interactive Human Anatomy Atlas | Anatavio';
+  const title=nl?'Gratis 3D-anatomieatlas van het menselijk lichaam | Anatavio':'Free 3D Anatomy Atlas of the Human Body | Anatavio';
   const desc=t.lead;
   const guidePaths=nl?['skelet/','spieren/','zenuwstelsel/','bloedvaten/','organen/']:['skeletal-system/','muscular-system/','nervous-system/','blood-vessels/','organs/'];
   const systems=t.systems.map((s,i)=>{const target=href((nl?'nl/anatomie/':'learn/')+guidePaths[i]);const final=fs.existsSync(path.join(root,new URL(target).pathname.slice(base.pathname.length),'index.html'))?target:app+'?system=organs';return '<a class="system-card" href="'+final+'"><span class="system-icon system-'+i+'">'+ico(['skeleton','muscles','nerves','vascular','organs'][i])+'</span><strong>'+esc(s[1])+'</strong><span>'+esc(s[2])+'</span><span class="card-arrow" aria-hidden="true">↗</span></a>';}).join('');
@@ -104,7 +104,7 @@ export function prepareLanding(root, rawCanonical = process.env.SITE_CANONICAL |
   renderDownloads(lang,app,downloads)+
   '<section class="wrap section faq"><h2>'+esc(t.faqTitle)+'</h2><div>'+t.faqs.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+'</div></section>'+
   '<section class="final"><div class="wrap final-inner"><div><h2>'+esc(t.finalTitle)+'</h2><p>'+esc(t.finalLead)+'</p></div><a class="button primary" href="'+app+'">'+esc(t.cta)+arrow+'</a></div></section></main>'+
-  '<footer class="wrap site-footer"><a class="brand" href="'+url+'"><img src="'+href('favicon.svg')+'" width="30" height="30" alt=""> Anatavio</a><p>'+esc(t.credits)+' '+esc(t.footer)+'</p><div><a href="'+guide+'">'+esc(t.second)+'</a><a href="'+flash+'">Flashcards</a><a href="#downloads">Downloads</a><a href="'+app+'">'+esc(t.open)+'</a><a href="https://github.com/PwndAtomic/Vesalio">GitHub ↗</a><a href="'+href(nl?'':'nl/')+'">'+esc(t.lang)+'</a></div></footer></body></html>';
+  '<footer class="wrap site-footer"><a class="brand" href="'+url+'"><img src="'+href('favicon.svg')+'" width="30" height="30" alt=""> Anatavio</a><p>'+esc(t.credits)+' '+esc(t.footer)+'</p><div><a href="'+guide+'">'+esc(t.second)+'</a><a href="'+flash+'">Flashcards</a><a href="#downloads">Downloads</a><a href="'+app+'">'+esc(t.open)+'</a><a href="https://github.com/PwndAtomic/anatavio">GitHub ↗</a><a href="'+href(nl?'':'nl/')+'">'+esc(t.lang)+'</a></div></footer></body></html>';
   const file=path.join(root,nl?'nl/index.html':'index.html');fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,page);
   const flashTitle=nl?'Gratis interactieve 3D-flashcards anatomie | Anatavio':'Free interactive 3D anatomy flashcards | Anatavio';
   const flashLead=nl?'Leer botten, spieren, zenuwen en andere anatomische structuren met interactieve 3D-kaarten in Anatavio. Draai, zoom en verplaats het model, gebruik X-ray en kies zelf je moeilijkheid.':'Learn bones, muscles, nerves and other anatomical structures with interactive 3D cards in Anatavio. Rotate, zoom and pan the model, use X-ray and choose your difficulty.';
