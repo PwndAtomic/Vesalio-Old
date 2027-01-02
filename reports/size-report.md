@@ -4,10 +4,10 @@
 |---|---:|---:|---:|
 | models | 81.31 MiB | 81.30 MiB | +516 B |
 | images | 1.46 MiB | 1.58 MiB | -122.1 KiB |
-| code | 33.94 MiB | 1.74 MiB | +32.20 MiB |
+| code | 34.44 MiB | 1.74 MiB | +32.69 MiB |
 | data | 10.15 MiB | 9.92 MiB | +226.6 KiB |
 | other | 2.69 MiB | 904.6 KiB | +1.81 MiB |
-| **total** (3013 files) | **129.54 MiB** | 95.43 MiB | +34.10 MiB |
+| **total** (3014 files) | **130.03 MiB** | 95.43 MiB | +34.60 MiB |
 
 Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
@@ -44,7 +44,8 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
 | new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-BANzpICS.js | +531.3 KiB |
+| new | www-web/assets/App-BFRP-n1_.js | +531.3 KiB |
+| new | www-web/sitemap.html | +508.0 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
 | new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
 | new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
@@ -59,9 +60,8 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 | new | www-web/sitemap.txt | +224.9 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
 | new | www-web/preview/lumora-skeleton.mp4 | +205.2 KiB |
-| new | www-web/assets/index-LqDqoE_H.js | +191.5 KiB |
 
-And 2634 more.
+And 2635 more.
 
 ## Identical files
 
@@ -69,4 +69,4 @@ None found.
 
 ## Budget
 
-- **ERROR**: The payload grew by 34.1 MiB since the baseline (limit 5 MiB).
+- **ERROR**: The payload grew by 34.6 MiB since the baseline (limit 5 MiB).

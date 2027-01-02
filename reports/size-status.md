@@ -1,6 +1,6 @@
 # Size report status
 
-Run 53276054206 on commit bcb759eac5cd5aaa43ffd5ff4adfd6da26326b05, 2027-01-02T09:06:00Z, started by push.
+Run 53276761892 on commit fd92e9210725085ab4d7eb0410a6b5d88bdfbd4a, 2027-01-02T09:12:39Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -21,11 +21,11 @@ npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
 npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
-npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 511 packages in 4s
+added 511 packages in 5s
 ```
 
 ## test (last lines)
@@ -83,7 +83,8 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
 | new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-BANzpICS.js | +531.3 KiB |
+| new | www-web/assets/App-BFRP-n1_.js | +531.3 KiB |
+| new | www-web/sitemap.html | +508.0 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
 | new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
 | new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
@@ -98,9 +99,8 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 | new | www-web/sitemap.txt | +224.9 KiB |
 | removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
 | new | www-web/preview/lumora-skeleton.mp4 | +205.2 KiB |
-| new | www-web/assets/index-LqDqoE_H.js | +191.5 KiB |
 
-And 2634 more.
+And 2635 more.
 
 ## Identical files
 
@@ -108,6 +108,6 @@ None found.
 
 ## Budget
 
-- **ERROR**: The payload grew by 34.1 MiB since the baseline (limit 5 MiB).
-::error title=Size budget::The payload grew by 34.1 MiB since the baseline (limit 5 MiB).
+- **ERROR**: The payload grew by 34.6 MiB since the baseline (limit 5 MiB).
+::error title=Size budget::The payload grew by 34.6 MiB since the baseline (limit 5 MiB).
 ```
