@@ -216,6 +216,37 @@ sm|loc {
   overflow-wrap: anywhere;
 }
 `, 'utf8');
+
+  const sitemapLinks = urls.map(url => '<li><a href="'+escape(url)+'">'+escape(url)+'</a></li>').join('\n');
+  const sitemapPage = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,follow">
+  <title>Sitemap | Anatavio</title>
+  <style>
+    :root { color-scheme: light dark; background: Canvas; color: CanvasText; font: 1rem/1.55 system-ui, sans-serif; }
+    body { max-width: 64rem; margin: auto; padding: clamp(1rem, 5vw, 3rem); }
+    header { border-bottom: 1px solid GrayText; margin-bottom: 1rem; padding-bottom: 1rem; }
+    h1 { font-size: clamp(1.75rem, 5vw, 2.75rem); margin: .6rem 0; }
+    p { margin: 0; }
+    a { color: LinkText; text-underline-offset: .2em; }
+    ol { padding-inline-start: 4ch; }
+    li { padding: .5rem 0; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="./">Anatavio</a>
+    <h1>Sitemap</h1>
+    <p>${urls.length} pages · <a href="sitemap.xml">XML sitemap</a></p>
+  </header>
+  <main><ol>${sitemapLinks}</ol></main>
+</body>
+</html>
+`;
+  fs.writeFileSync(path.join(root, 'sitemap.html'), sitemapPage, 'utf8');
   const sitemapFiles = ['sitemap.xml', 'sitemap.txt'];
   fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemap, 'utf8');
   fs.writeFileSync(path.join(root, 'sitemap.txt'), urls.join('\n') + '\n', 'utf8');
