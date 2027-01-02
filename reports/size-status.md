@@ -1,6 +1,6 @@
 # Size report status
 
-Run 53298082486 on commit 8e477947fd9e8ddb453dbf7d41a6b4b5c5067c66, 2027-01-02T12:35:13Z, started by push.
+Run 53298567101 on commit 2dacd8eff3a7106045b94f89b7890045e9eb5abf, 2027-01-02T12:39:48Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -15,17 +15,17 @@ Run 53298082486 on commit 8e477947fd9e8ddb453dbf7d41a6b4b5c5067c66, 2027-01-02T1
 npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
 npm warn deprecated npmlog@6.0.2: This package is no longer supported.
 npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
-npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
-npm warn deprecated gauge@4.0.4: This package is no longer supported.
-npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated gauge@4.0.4: This package is no longer supported.
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 511 packages in 5s
+added 511 packages in 6s
 ```
 
 ## test (last lines)
@@ -81,25 +81,25 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 
 ```
 | removed | www-web/assets/ChapterCards-BFduacj3.js | -112.4 KiB |
-| new | www-web/assets/QuizPanel-BSG6ye6O.js | +54.2 KiB |
+| new | www-web/assets/QuizPanel-BeXQlAhn.js | +54.2 KiB |
 | removed | www-web/assets/QuizPanel-DCV_KJp-.js | -54.2 KiB |
-| new | www-web/assets/flashRequest-C3n7bKiz.js | +37.6 KiB |
+| new | www-web/assets/flashRequest-Cfabd4_i.js | +37.6 KiB |
 | removed | www-web/assets/flashRequest-DM1_4PC2.js | -37.6 KiB |
-| new | www-web/assets/tour3d-C_I7-Uri.js | +29.8 KiB |
+| new | www-web/assets/tour3d-xrfgFNem.js | +29.8 KiB |
 | removed | www-web/assets/tour3d-Dz-HR0Gt.js | -29.8 KiB |
-| new | www-web/assets/v18-Bzkc3-KC.js | +26.0 KiB |
+| new | www-web/assets/v18-DlI502uL.js | +26.0 KiB |
 | removed | www-web/assets/v18-DojN5NDb.js | -26.0 KiB |
-| new | www-web/assets/Flashcards-Bt8VDg4A.js | +17.1 KiB |
+| new | www-web/assets/Flashcards-C9htOO7w.js | +17.1 KiB |
 | removed | www-web/assets/Flashcards-Dlj1VKvJ.js | -17.1 KiB |
-| new | www-web/assets/StudyViewport-Ddyv7Jf1.js | +10.7 KiB |
+| new | www-web/assets/StudyViewport-DekudKxx.js | +10.7 KiB |
 | removed | www-web/assets/StudyViewport-CcySuGlf.js | -10.7 KiB |
-| new | www-web/assets/practice--F8Zvd0X.js | +9.4 KiB |
+| new | www-web/assets/practice-BDJ6YKm8.js | +9.4 KiB |
 | removed | www-web/assets/practice-9ZhEZ_Pc.js | -9.4 KiB |
-| new | www-web/assets/AtlasQuizBridge-BNPv3rSx.js | +9.3 KiB |
+| new | www-web/assets/AtlasQuizBridge-Dw4sV8a7.js | +9.3 KiB |
 | removed | www-web/assets/AtlasQuizBridge-BEg49h5d.js | -9.3 KiB |
-| new | www-web/assets/PracticeRoom-DereIKPw.js | +8.9 KiB |
+| new | www-web/assets/PracticeRoom-BTHfIT5n.js | +8.9 KiB |
 | removed | www-web/assets/PracticeRoom-bQIJfhOi.js | -8.9 KiB |
-| new | www-web/assets/offline-D6NnFIV3.js | +8.6 KiB |
+| new | www-web/assets/offline-BMNy2OGt.js | +8.6 KiB |
 
 And 23 more.
 

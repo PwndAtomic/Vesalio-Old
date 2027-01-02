@@ -35,31 +35,31 @@ Baseline: 2027-01-02T12:18:30.728Z (v1.9.1).
 
 | | File | Change |
 |---|---|---:|
-| new | www-web/assets/App-DKvm6jAW.js | +531.4 KiB |
+| new | www-web/assets/App-CFKIDpTC.js | +531.4 KiB |
 | removed | www-web/assets/App-fJ1KShsm.js | -531.3 KiB |
-| new | www-web/assets/index-BkhO1xsW.js | +191.5 KiB |
+| new | www-web/assets/index-BnXsFx2A.js | +191.5 KiB |
 | removed | www-web/assets/index-BdO2T0gE.js | -191.5 KiB |
-| new | www-web/assets/ChapterCards-CXzcKkU4.js | +112.4 KiB |
+| new | www-web/assets/ChapterCards-BmecfQTC.js | +112.4 KiB |
 | removed | www-web/assets/ChapterCards-BFduacj3.js | -112.4 KiB |
-| new | www-web/assets/QuizPanel-BSG6ye6O.js | +54.2 KiB |
+| new | www-web/assets/QuizPanel-BeXQlAhn.js | +54.2 KiB |
 | removed | www-web/assets/QuizPanel-DCV_KJp-.js | -54.2 KiB |
-| new | www-web/assets/flashRequest-C3n7bKiz.js | +37.6 KiB |
+| new | www-web/assets/flashRequest-Cfabd4_i.js | +37.6 KiB |
 | removed | www-web/assets/flashRequest-DM1_4PC2.js | -37.6 KiB |
-| new | www-web/assets/tour3d-C_I7-Uri.js | +29.8 KiB |
+| new | www-web/assets/tour3d-xrfgFNem.js | +29.8 KiB |
 | removed | www-web/assets/tour3d-Dz-HR0Gt.js | -29.8 KiB |
-| new | www-web/assets/v18-Bzkc3-KC.js | +26.0 KiB |
+| new | www-web/assets/v18-DlI502uL.js | +26.0 KiB |
 | removed | www-web/assets/v18-DojN5NDb.js | -26.0 KiB |
-| new | www-web/assets/Flashcards-Bt8VDg4A.js | +17.1 KiB |
+| new | www-web/assets/Flashcards-C9htOO7w.js | +17.1 KiB |
 | removed | www-web/assets/Flashcards-Dlj1VKvJ.js | -17.1 KiB |
-| new | www-web/assets/StudyViewport-Ddyv7Jf1.js | +10.7 KiB |
+| new | www-web/assets/StudyViewport-DekudKxx.js | +10.7 KiB |
 | removed | www-web/assets/StudyViewport-CcySuGlf.js | -10.7 KiB |
-| new | www-web/assets/practice--F8Zvd0X.js | +9.4 KiB |
+| new | www-web/assets/practice-BDJ6YKm8.js | +9.4 KiB |
 | removed | www-web/assets/practice-9ZhEZ_Pc.js | -9.4 KiB |
-| new | www-web/assets/AtlasQuizBridge-BNPv3rSx.js | +9.3 KiB |
+| new | www-web/assets/AtlasQuizBridge-Dw4sV8a7.js | +9.3 KiB |
 | removed | www-web/assets/AtlasQuizBridge-BEg49h5d.js | -9.3 KiB |
-| new | www-web/assets/PracticeRoom-DereIKPw.js | +8.9 KiB |
+| new | www-web/assets/PracticeRoom-BTHfIT5n.js | +8.9 KiB |
 | removed | www-web/assets/PracticeRoom-bQIJfhOi.js | -8.9 KiB |
-| new | www-web/assets/offline-D6NnFIV3.js | +8.6 KiB |
+| new | www-web/assets/offline-BMNy2OGt.js | +8.6 KiB |
 
 And 23 more.
 
