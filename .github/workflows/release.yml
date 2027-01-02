@@ -91,6 +91,8 @@ jobs:
           name: file-exe
           path: |
             release/*.exe
+            release/*.blockmap
+            release/latest.yml
           if-no-files-found: error
           retention-days: 1
 
@@ -141,11 +143,11 @@ jobs:
       - name: Name the APK
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk out/Vesalio.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk out/Anatavio.apk
       - uses: actions/upload-artifact@v4
         with:
           name: file-apk
-          path: out/Vesalio.apk
+          path: out/Anatavio.apk
           if-no-files-found: error
           retention-days: 1
 
@@ -198,17 +200,55 @@ jobs:
           mkdir -p out/Payload
           cp -R build/Build/Products/Release-iphoneos/App.app out/Payload/
           cd out
-          zip -qry Vesalio.ipa Payload
+          zip -qry Anatavio.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: file-ipa
-          path: out/Vesalio.ipa
+          path: out/Anatavio.ipa
+          if-no-files-found: error
+          retention-days: 1
+
+  desktop-other:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            name: mac
+            args: --mac dmg --x64 --arm64
+            assets: release/*.dmg
+          - os: ubuntu-latest
+            name: linux
+            args: --linux AppImage --x64
+            assets: release/*.AppImage
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: www-web
+          path: www-web
+      - run: npm install --no-audit --no-fund
+      - run: node scripts/generate-icon.mjs && node scripts/generate-legal.mjs
+      - name: Package native desktop app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder ${{ matrix.args }} --config electron-builder.config.cjs --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: file-${{ matrix.name }}
+          path: ${{ matrix.assets }}
           if-no-files-found: error
           retention-days: 1
 
   release:
-    needs: [exe, apk, ipa]
-    if: ${{ always() && (needs.exe.result == 'success' || needs.apk.result == 'success' || needs.ipa.result == 'success') }}
+    needs: [exe, apk, ipa, desktop-other]
+    if: ${{ always() && (needs.exe.result == 'success' || needs.apk.result == 'success' || needs.ipa.result == 'success' || needs.desktop-other.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -222,16 +262,30 @@ jobs:
           merge-multiple: true
       - name: Show the files
         run: ls -lh files
-      - uses: softprops/action-gh-release@v2
+      - name: Publish binaries to the public Anatavio repository
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.ver.outputs.version }}-build${{ github.run_number }}
-          name: Vesalio ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
+          repository: PwndAtomic/anatavio
+          token: ${{ secrets.ANATAVIO_TOKEN }}
+          target_commitish: main
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Anatavio ${{ steps.ver.outputs.version }}
+          make_latest: true
           body: |
-            Vesalio, free 3D human anatomy atlas for study (education only).
-            - Windows: installer and portable EXE
-            - Android: Vesalio.apk (debug-signed, allow installing from this source)
-            - iPhone: Vesalio.ipa (unsigned: sign it yourself, for example with AltStore or Sideloadly)
+            Free interactive 3D human anatomy atlas for study.
+            Download the files available below for your platform.
+            - Windows x64: installer and portable EXE (unsigned).
+            - Android: debug-signed APK for manual installation.
+            - iPhone and iPad: unsigned IPA, requires signing before installation.
+            - macOS: unsigned DMG (Intel or Apple silicon).
+            - Linux x64: AppImage.
+            Browser edition: https://pwndatomic.github.io/anatavio/
           files: files/*
+      - name: Refresh the website download listings
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run web-pages.yml --ref main
       - name: Make this release the new baseline of the size report
         env:
           GH_TOKEN: ${{ github.token }}

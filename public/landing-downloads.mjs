@@ -7,6 +7,8 @@ function kind(name){
  if(/\.exe$/i.test(name)&&/setup|installer/i.test(name))return 'setup';
  if(/\.apk$/i.test(name))return 'apk';
  if(/\.ipa$/i.test(name))return 'ipa';
+ if(/\.dmg$/i.test(name))return /arm64|aarch64/i.test(name)?'macArm':'macIntel';
+ if(/\.appimage$/i.test(name))return 'linux';
  return null;
 }
 function officialUrl(value, path){
@@ -39,6 +41,8 @@ const icons={
  windows:svg('M3 4l8-1v9H3zm10-1l8-1v10h-8zM3 14h8v9l-8-1zm10 0h8v10l-8-1z'),
  android:svg('M5 10a7 7 0 0 1 14 0v7H5zM7 4 5 2m12 2 2-2M9 8h.01M15 8h.01M8 17v4m8-4v4'),
  apple:svg('M16 3H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM10 6h4M11 18h2'),
+ mac:svg('M3 4h18v13H3zM8 21h8m-4-4v4'),
+ linux:svg('M4 5h16v14H4zM7 9l4 3-4 3m6 0h4'),
  web:svg('M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2c5 5 5 15 0 20-5-5-5-15 0-20z'),
  down:svg('M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4')
 };
@@ -46,7 +50,7 @@ const formatSize=(n,lang)=>new Intl.NumberFormat(lang,{maximumFractionDigits:0})
 export function renderDownloads(lang,app,downloads=VERIFIED_DOWNLOADS){
  const nl=lang==='nl',T=(a,b)=>nl?a:b;
  const asset=(key,label,style='secondary')=>{
-  const d=downloads[key];if(!d)return '<p class="download-note">'+T('Nog geen bestand beschikbaar.','Download not available yet.')+'</p>';
+  const d=downloads[key];if(!d)return '<p class="download-note">'+T('Nog geen releasebestand gepubliceerd.','No release file published yet.')+'</p>';
   return '<a data-asset="'+key+'" class="download-asset '+style+'" href="'+esc(d.url)+'"><span>'+icons.down+'<strong>'+esc(label)+'</strong><small>'+esc(d.tag)+' · '+esc(formatSize(d.size,lang))+'</small></span><span aria-hidden="true">↓</span></a><a class="release-note" href="'+esc(d.release)+'">'+T('Release-informatie','Release details')+'</a>';
  };
  const card=(platform,name,caption,body,note)=>'<article class="download-card" data-platform="'+platform+'"><div class="download-card-head"><span class="download-icon">'+icons[platform]+'</span><div><h3>'+esc(name)+'</h3><p>'+esc(caption)+'</p></div></div><p class="device-recommendation" hidden>'+T('Aanbevolen voor jouw toestel','Recommended for your device')+'</p><div class="download-card-actions">'+body+'</div><p class="download-note">'+esc(note)+'</p></article>';
@@ -54,6 +58,8 @@ export function renderDownloads(lang,app,downloads=VERIFIED_DOWNLOADS){
  card('windows','Windows',T('Desktop · x64','Desktop · x64'),asset('setup',T('Installatiebestand (.exe)','Installer (.exe)'),'primary')+asset('portable',T('Portable versie (.exe)','Portable version (.exe)')),T('De portable versie vereist geen installatie. Beide zijn officiële GitHub-releasebestanden.','The portable version needs no installation. Both are official GitHub release assets.'))+
  card('android','Android',T('Telefoon en tablet','Phone and tablet'),asset('apk',T('Download APK','Download APK'),'primary'),T('Handmatige installatie buiten Google Play; de APK is debug-ondertekend. Sta installatie van deze vertrouwde bron alleen toe als je dit wilt.','Manual installation outside Google Play; the APK is debug-signed. Allow installation from this trusted source only if you choose to.'))+
  card('apple','iPhone & iPad',T('Webapp aanbevolen','Web app recommended'),'<a class="button primary" href="'+app+'">'+T('Open de webapp','Open web app')+' ↗</a>'+asset('ipa',T('Download IPA (unsigned)','Download IPA (unsigned)')),T('Het IPA-bestand is niet ondertekend en kan niet rechtstreeks worden geïnstalleerd; zelf ondertekenen is noodzakelijk. Safari kan de webapp op het beginscherm plaatsen.','The IPA is unsigned and cannot be installed directly; it requires self-signing. Safari can add the web app to your Home Screen.'))+
- card('web',T('Webapp','Web app'),'macOS · Linux · ChromeOS · '+T('alle apparaten','all devices'),'<a class="button primary" href="'+app+'">'+T('Start in browser','Open in browser')+' ↗</a><button type="button" class="button secondary install-pwa" hidden>'+T('Installeer webapp','Install web app')+'</button><a class="release-note" href="'+REPO+'">'+T('Open broncode','Open source code')+' ↗</a>',T('Geen native installatie nodig. Voeg Anatavio toe aan je beginscherm of installeer via het browsermenu als dit wordt ondersteund.','No native installation needed. Add Anatavio to your Home Screen or install via the browser menu where supported.'))+
+ card('mac','macOS',T('Mac · Intel en Apple silicon','Mac · Intel and Apple silicon'),asset('macArm','Apple silicon (.dmg)','primary')+asset('macIntel','Intel (.dmg)'),T('Het installatiebestand is niet door Apple genotariseerd.','The installer is not notarized by Apple.'))+
+ card('linux','Linux','Desktop · x64',asset('linux','AppImage','primary'),T('Maak het AppImage-bestand uitvoerbaar om de app te starten.','Mark the AppImage executable before opening it.'))+
+ card('web',T('Webapp','Web app'),'ChromeOS · '+T('alle apparaten','all devices'),'<a class="button primary" href="'+app+'">'+T('Start in browser','Open in browser')+' ↗</a><button type="button" class="button secondary install-pwa" hidden>'+T('Installeer webapp','Install web app')+'</button><a class="release-note" href="'+REPO+'">'+T('Open broncode','Open source code')+' ↗</a>',T('Geen native installatie nodig. Voeg Anatavio toe aan je beginscherm of installeer via het browsermenu als dit wordt ondersteund.','No native installation needed. Add Anatavio to your Home Screen or install via the browser menu where supported.'))+
  '</div><details class="install-help"><summary>'+T('Hoe installeer ik de webapp?','How do I install the web app?')+'</summary><div class="install-grid"><div><strong>iOS / iPadOS</strong><p>'+T('Open de atlas in Safari, kies Deel en vervolgens Zet op beginscherm.','Open the atlas in Safari, tap Share, then Add to Home Screen.')+'</p></div><div><strong>Android</strong><p>'+T('Open de atlas in Chrome en kies Installeren of Toevoegen aan startscherm in het menu.','Open the atlas in Chrome and choose Install or Add to Home screen from the menu.')+'</p></div><div><strong>PC / Mac / Linux</strong><p>'+T('Open de atlas in een geschikte browser. Kies indien beschikbaar Installeren via de adresbalk of het browsermenu.','Open the atlas in a compatible browser. If available, use Install in the address bar or browser menu.')+'</p></div></div></details><p class="download-foot">'+T('De browsereditie kan nieuwer zijn dan de gedownloade apps. De versies hierboven horen bij de daadwerkelijk gepubliceerde bestanden.','The browser edition may be newer than the downloadable apps. The versions above refer to the actual published files.')+'</p></section>';
 }

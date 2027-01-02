@@ -17,6 +17,17 @@ module.exports = {
   publish: [{ provider: 'github', owner: 'PwndAtomic', repo: 'Anatavio', releaseType: 'release' }],
   asar: true,
   compression: 'normal',
+  mac: {
+    target: ['dmg'],
+    category: 'public.app-category.education',
+    artifactName: cfg.fileSafeName + '-${version}-${arch}.${ext}',
+    identity: null,
+  },
+  linux: {
+    target: ['AppImage'],
+    category: 'Education',
+    artifactName: cfg.fileSafeName + '-${version}-${arch}.${ext}',
+  },
   win: {
     target: [{ target: 'nsis', arch: ['x64'] }, { target: 'portable', arch: ['x64'] }],
     icon: 'build/icon.ico',
