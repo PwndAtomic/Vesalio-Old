@@ -5,9 +5,9 @@
 | models | 81.31 MiB | 81.31 MiB | 0 B |
 | images | 1.46 MiB | 1.46 MiB | 0 B |
 | code | 34.49 MiB | 34.49 MiB | +112 B |
-| data | 10.15 MiB | 10.15 MiB | 0 B |
+| data | 10.15 MiB | 10.15 MiB | +2.2 KiB |
 | other | 2.69 MiB | 2.69 MiB | 0 B |
-| **total** (3014 files) | **130.09 MiB** | 130.09 MiB | +112 B |
+| **total** (3015 files) | **130.09 MiB** | 130.09 MiB | +2.3 KiB |
 
 Baseline: 2027-01-02T12:18:30.728Z (v1.9.1).
 
@@ -35,33 +35,33 @@ Baseline: 2027-01-02T12:18:30.728Z (v1.9.1).
 
 | | File | Change |
 |---|---|---:|
-| new | www-web/assets/App-CFKIDpTC.js | +531.4 KiB |
+| new | www-web/assets/App-QnkvubEo.js | +531.4 KiB |
 | removed | www-web/assets/App-fJ1KShsm.js | -531.3 KiB |
-| new | www-web/assets/index-BnXsFx2A.js | +191.5 KiB |
+| new | www-web/assets/index-Wq7AVCMa.js | +191.5 KiB |
 | removed | www-web/assets/index-BdO2T0gE.js | -191.5 KiB |
-| new | www-web/assets/ChapterCards-BmecfQTC.js | +112.4 KiB |
+| new | www-web/assets/ChapterCards-C07XgGVe.js | +112.4 KiB |
 | removed | www-web/assets/ChapterCards-BFduacj3.js | -112.4 KiB |
-| new | www-web/assets/QuizPanel-BeXQlAhn.js | +54.2 KiB |
+| new | www-web/assets/QuizPanel-Dz1VgVAi.js | +54.2 KiB |
 | removed | www-web/assets/QuizPanel-DCV_KJp-.js | -54.2 KiB |
-| new | www-web/assets/flashRequest-Cfabd4_i.js | +37.6 KiB |
+| new | www-web/assets/flashRequest-Obf7ypmI.js | +37.6 KiB |
 | removed | www-web/assets/flashRequest-DM1_4PC2.js | -37.6 KiB |
-| new | www-web/assets/tour3d-xrfgFNem.js | +29.8 KiB |
+| new | www-web/assets/tour3d-DYbwsLst.js | +29.8 KiB |
 | removed | www-web/assets/tour3d-Dz-HR0Gt.js | -29.8 KiB |
-| new | www-web/assets/v18-DlI502uL.js | +26.0 KiB |
+| new | www-web/assets/v18-Li8iHtIL.js | +26.0 KiB |
 | removed | www-web/assets/v18-DojN5NDb.js | -26.0 KiB |
-| new | www-web/assets/Flashcards-C9htOO7w.js | +17.1 KiB |
+| new | www-web/assets/Flashcards-B2u5pleD.js | +17.1 KiB |
 | removed | www-web/assets/Flashcards-Dlj1VKvJ.js | -17.1 KiB |
-| new | www-web/assets/StudyViewport-DekudKxx.js | +10.7 KiB |
+| new | www-web/assets/StudyViewport-D9crg6Nl.js | +10.7 KiB |
 | removed | www-web/assets/StudyViewport-CcySuGlf.js | -10.7 KiB |
-| new | www-web/assets/practice-BDJ6YKm8.js | +9.4 KiB |
+| new | www-web/assets/practice-odyCv6vx.js | +9.4 KiB |
 | removed | www-web/assets/practice-9ZhEZ_Pc.js | -9.4 KiB |
-| new | www-web/assets/AtlasQuizBridge-Dw4sV8a7.js | +9.3 KiB |
+| new | www-web/assets/AtlasQuizBridge-C1dy4K31.js | +9.3 KiB |
 | removed | www-web/assets/AtlasQuizBridge-BEg49h5d.js | -9.3 KiB |
-| new | www-web/assets/PracticeRoom-BTHfIT5n.js | +8.9 KiB |
+| new | www-web/assets/PracticeRoom-MswhnuPb.js | +8.9 KiB |
 | removed | www-web/assets/PracticeRoom-bQIJfhOi.js | -8.9 KiB |
-| new | www-web/assets/offline-BMNy2OGt.js | +8.6 KiB |
+| new | www-web/assets/offline-CZSytwXj.js | +8.6 KiB |
 
-And 23 more.
+And 24 more.
 
 ## Identical files
 
