@@ -2,14 +2,14 @@
 
 | Kind | Now | Baseline | Change |
 |---|---:|---:|---:|
-| models | 81.31 MiB | 81.30 MiB | +516 B |
-| images | 1.46 MiB | 1.58 MiB | -122.1 KiB |
-| code | 34.49 MiB | 1.74 MiB | +32.75 MiB |
-| data | 10.15 MiB | 9.92 MiB | +226.6 KiB |
-| other | 2.69 MiB | 904.6 KiB | +1.81 MiB |
-| **total** (3014 files) | **130.09 MiB** | 95.43 MiB | +34.66 MiB |
+| models | 81.31 MiB | 81.31 MiB | 0 B |
+| images | 1.46 MiB | 1.46 MiB | 0 B |
+| code | 34.49 MiB | 34.49 MiB | 0 B |
+| data | 10.15 MiB | 10.15 MiB | 0 B |
+| other | 2.69 MiB | 2.69 MiB | 0 B |
+| **total** (3014 files) | **130.09 MiB** | 130.09 MiB | 0 B |
 
-Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
+Baseline: 2027-01-02T12:14:36.553Z (v1.9.1).
 
 ## Biggest files
 
@@ -35,33 +35,33 @@ Baseline: 2026-12-29T20:57:51.360Z (v1.8.6).
 
 | | File | Change |
 |---|---|---:|
-| new | www-web/preview/lumora-head-hd.mp4 | +1.33 MiB |
-| new | www-web/models/bodyparts3d-set/skin.glb | +780.7 KiB |
-| smaller | www-web/models/bodyparts3d-set/organs.glb | -780.2 KiB |
-| new | www-web/nl/anatomie/woordenboek/index.html | +777.2 KiB |
-| new | www-web/anatomy/glossary/index.html | +772.7 KiB |
-| new | www-web/assets/three-BVMtLcXH.js | +771.1 KiB |
-| removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
-| new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
-| removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-BV_PsAYm.js | +531.3 KiB |
-| new | www-web/sitemap.html | +508.0 KiB |
-| new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
-| new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
-| new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
-| new | www-web/anatomy/regions/trunk/practice/index.html | +351.8 KiB |
-| new | www-web/sitemap.xml | +279.8 KiB |
-| new | www-web/nl/anatomie/regios/lower-limb/oefenen/index.html | +244.6 KiB |
-| new | www-web/nl/anatomie/regios/upper-limb/oefenen/index.html | +241.5 KiB |
-| new | www-web/anatomy/regions/lower-limb/practice/index.html | +236.6 KiB |
-| new | www-web/nl/anatomie/structuren/index.html | +235.8 KiB |
-| new | www-web/anatomy/regions/upper-limb/practice/index.html | +233.5 KiB |
-| new | www-web/anatomy/structures/index.html | +228.1 KiB |
-| new | www-web/sitemap.txt | +224.9 KiB |
-| removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
-| new | www-web/preview/lumora-skeleton.mp4 | +205.2 KiB |
+| new | www-web/assets/App-fJ1KShsm.js | +531.3 KiB |
+| removed | www-web/assets/App-BV_PsAYm.js | -531.3 KiB |
+| new | www-web/assets/index-BdO2T0gE.js | +191.5 KiB |
+| removed | www-web/assets/index-KDNoXUk8.js | -191.5 KiB |
+| new | www-web/assets/ChapterCards-BFduacj3.js | +112.4 KiB |
+| removed | www-web/assets/ChapterCards-d8ez8Z-K.js | -112.4 KiB |
+| new | www-web/assets/QuizPanel-DCV_KJp-.js | +54.2 KiB |
+| removed | www-web/assets/QuizPanel-BRghy3cI.js | -54.2 KiB |
+| new | www-web/assets/flashRequest-DM1_4PC2.js | +37.6 KiB |
+| removed | www-web/assets/flashRequest-BmWU_eoz.js | -37.6 KiB |
+| new | www-web/assets/tour3d-Dz-HR0Gt.js | +29.8 KiB |
+| removed | www-web/assets/tour3d-C5RYgTO8.js | -29.8 KiB |
+| new | www-web/assets/v18-DojN5NDb.js | +26.0 KiB |
+| removed | www-web/assets/v18-Dl0FoE0R.js | -26.0 KiB |
+| new | www-web/assets/Flashcards-Dlj1VKvJ.js | +17.1 KiB |
+| removed | www-web/assets/Flashcards-BWDx9FAv.js | -17.1 KiB |
+| new | www-web/assets/StudyViewport-CcySuGlf.js | +10.7 KiB |
+| removed | www-web/assets/StudyViewport-Ld12o_JR.js | -10.7 KiB |
+| new | www-web/assets/practice-9ZhEZ_Pc.js | +9.4 KiB |
+| removed | www-web/assets/practice-8c6w0CjB.js | -9.4 KiB |
+| new | www-web/assets/AtlasQuizBridge-BEg49h5d.js | +9.3 KiB |
+| removed | www-web/assets/AtlasQuizBridge-CsIp52Ku.js | -9.3 KiB |
+| new | www-web/assets/PracticeRoom-bQIJfhOi.js | +8.9 KiB |
+| removed | www-web/assets/PracticeRoom-Dh_tuk8q.js | -8.9 KiB |
+| new | www-web/assets/offline-DnBsxHiz.js | +8.6 KiB |
 
-And 2635 more.
+And 23 more.
 
 ## Identical files
 
@@ -69,4 +69,4 @@ None found.
 
 ## Budget
 
-- **ERROR**: The payload grew by 34.7 MiB since the baseline (limit 5 MiB).
+Within the budget.

@@ -1,13 +1,13 @@
 # Size report status
 
-Run 53295802040 on commit 1cd5a87493d45964f0769bc5478d7feeae996b7c, 2027-01-02T12:14:36Z, started by workflow_dispatch.
+Run 53296239369 on commit 03a95c42de2688c9725584276b965a4e629cf7a9, 2027-01-02T12:18:30Z, started by workflow_dispatch.
 
 | Step | Result |
 |---|---|
 | install | success |
 | test | success |
 | build | success |
-| report | failure |
+| report | success |
 
 ## install (last lines)
 
@@ -15,8 +15,8 @@ Run 53295802040 on commit 1cd5a87493d45964f0769bc5478d7feeae996b7c, 2027-01-02T1
 npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
 npm warn deprecated npmlog@6.0.2: This package is no longer supported.
 npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
-npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 npm warn deprecated are-we-there-yet@3.0.1: This package is no longer supported.
 npm warn deprecated @npmcli/move-file@2.0.1: This functionality has been moved to @npmcli/fs
 npm warn deprecated gauge@4.0.4: This package is no longer supported.
@@ -80,27 +80,28 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 ## report (last lines)
 
 ```
-| removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
-| new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
-| removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-BV_PsAYm.js | +531.3 KiB |
-| new | www-web/sitemap.html | +508.0 KiB |
-| new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
-| new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
-| new | www-web/nl/anatomie/regios/trunk/oefenen/index.html | +364.5 KiB |
-| new | www-web/anatomy/regions/trunk/practice/index.html | +351.8 KiB |
-| new | www-web/sitemap.xml | +279.8 KiB |
-| new | www-web/nl/anatomie/regios/lower-limb/oefenen/index.html | +244.6 KiB |
-| new | www-web/nl/anatomie/regios/upper-limb/oefenen/index.html | +241.5 KiB |
-| new | www-web/anatomy/regions/lower-limb/practice/index.html | +236.6 KiB |
-| new | www-web/nl/anatomie/structuren/index.html | +235.8 KiB |
-| new | www-web/anatomy/regions/upper-limb/practice/index.html | +233.5 KiB |
-| new | www-web/anatomy/structures/index.html | +228.1 KiB |
-| new | www-web/sitemap.txt | +224.9 KiB |
-| removed | www-web/assets/index-DpFVNwCY.css | -217.0 KiB |
-| new | www-web/preview/lumora-skeleton.mp4 | +205.2 KiB |
+| removed | www-web/assets/ChapterCards-d8ez8Z-K.js | -112.4 KiB |
+| new | www-web/assets/QuizPanel-DCV_KJp-.js | +54.2 KiB |
+| removed | www-web/assets/QuizPanel-BRghy3cI.js | -54.2 KiB |
+| new | www-web/assets/flashRequest-DM1_4PC2.js | +37.6 KiB |
+| removed | www-web/assets/flashRequest-BmWU_eoz.js | -37.6 KiB |
+| new | www-web/assets/tour3d-Dz-HR0Gt.js | +29.8 KiB |
+| removed | www-web/assets/tour3d-C5RYgTO8.js | -29.8 KiB |
+| new | www-web/assets/v18-DojN5NDb.js | +26.0 KiB |
+| removed | www-web/assets/v18-Dl0FoE0R.js | -26.0 KiB |
+| new | www-web/assets/Flashcards-Dlj1VKvJ.js | +17.1 KiB |
+| removed | www-web/assets/Flashcards-BWDx9FAv.js | -17.1 KiB |
+| new | www-web/assets/StudyViewport-CcySuGlf.js | +10.7 KiB |
+| removed | www-web/assets/StudyViewport-Ld12o_JR.js | -10.7 KiB |
+| new | www-web/assets/practice-9ZhEZ_Pc.js | +9.4 KiB |
+| removed | www-web/assets/practice-8c6w0CjB.js | -9.4 KiB |
+| new | www-web/assets/AtlasQuizBridge-BEg49h5d.js | +9.3 KiB |
+| removed | www-web/assets/AtlasQuizBridge-CsIp52Ku.js | -9.3 KiB |
+| new | www-web/assets/PracticeRoom-bQIJfhOi.js | +8.9 KiB |
+| removed | www-web/assets/PracticeRoom-Dh_tuk8q.js | -8.9 KiB |
+| new | www-web/assets/offline-DnBsxHiz.js | +8.6 KiB |
 
-And 2635 more.
+And 23 more.
 
 ## Identical files
 
@@ -108,6 +109,5 @@ None found.
 
 ## Budget
 
-- **ERROR**: The payload grew by 34.7 MiB since the baseline (limit 5 MiB).
-::error title=Size budget::The payload grew by 34.7 MiB since the baseline (limit 5 MiB).
+Within the budget.
 ```
