@@ -86,6 +86,21 @@ export function prepareLanding(root, rawCanonical = process.env.SITE_CANONICAL |
   const nl=lang==='nl', t=content[lang], url=href(nl?'nl/':'');
   const index=href(nl?'nl/anatomie/structuren/':'anatomy/structures/');
   const guide=href(nl?'nl/anatomie/':'learn/');
+
+  const regionGuide = region => href((nl?'nl/anatomie/regios/':'anatomy/regions/')+region+'/');
+  const glossary = href(nl?'nl/anatomie/woordenboek/':'anatomy/glossary/');
+  const anatomyNotes = nl ? [
+    ['Schouder en arm', 'Draai de schouder in 3D en bekijk hoe de kop van het opperarmbeen in de kom van het schouderblad past. Volg daarna het verloop van een zenuw naar de hand.', 'Anatomie van het bovenste lidmaat', regionGuide('upper-limb')],
+    ['Borstkas en buik', 'Begin bij de ribben en het borstbeen. Bekijk waar het hart en de longen liggen en hoe het middenrif de borstholte van de buikholte scheidt.', 'Anatomie van de romp', regionGuide('trunk')],
+    ['Van Nederlandse naam naar Latijn', 'Zoek op dijbeen, femur of een andere term uit je cursus. Het anatomisch woordenboek brengt de Nederlandse, Latijnse en Engelse benamingen samen.', 'Anatomisch woordenboek', glossary]
+  ] : [
+    ['Shoulder and arm', 'Turn the shoulder joint to see where the head of the humerus meets the glenoid cavity. Then follow a peripheral nerve from the arm towards the hand.', 'Upper limb anatomy', regionGuide('upper-limb')],
+    ['Chest and abdomen', 'Start with the ribs and sternum. Find the heart and lungs, then look at how the diaphragm separates the thoracic and abdominal cavities.', 'Thorax and abdomen anatomy', regionGuide('trunk')],
+    ['Look up an anatomy term', 'Search for thigh bone, femur or another term from your course. The anatomy glossary brings together English, Latin and Dutch names with links to the corresponding 3D structures.', 'Anatomy glossary', glossary]
+  ];
+  const anatomyReading = '<section class="wrap section" aria-labelledby="anatomy-examples"><h2 id="anatomy-examples">'+(nl?'Een paar dingen om op te zoeken':'What can you look up in the atlas?')+'</h2><div style="max-width:70ch">'+anatomyNotes.map(([heading,paragraph,label,link])=>
+    '<h3>'+esc(heading)+'</h3><p>'+esc(paragraph)+' <a href="'+esc(link)+'" style="text-decoration:underline;text-underline-offset:.2em">'+esc(label)+'</a></p>').join('')+'</div></section>';
+
   const flash=href(nl?'nl/flashcards/':'flashcards/');
   const title=nl?'Gratis 3D-anatomieatlas van het menselijk lichaam | Anatavio':'Free 3D Anatomy Atlas of the Human Body | Anatavio';
   const desc=nl?'Gratis online 3D-atlas van het menselijk lichaam. Bestudeer skelet, spieren, zenuwen en organen. Oefen anatomie met quizzen en flashcards.':'Free interactive human anatomy atlas. Explore the skeleton, muscles, nerves and organs in 3D, and revise for anatomy practicals with quizzes and flashcards.';
@@ -103,6 +118,7 @@ export function prepareLanding(root, rawCanonical = process.env.SITE_CANONICAL |
   '<section class="wrap section" id="how"><h2>'+esc(t.howTitle)+'</h2><div class="steps">'+t.steps.map(([name,detail],i)=>'<article><span class="step-number" aria-hidden="true">'+(i+1)+'</span><h3>'+esc(name)+'</h3><p>'+esc(detail)+'</p></article>').join('')+'</div><div class="workspace"><h3>'+esc(t.toolsTitle)+'</h3><ul>'+t.tools.map(x=>'<li><span aria-hidden="true">✓</span>'+esc(x)+'</li>').join('')+'</ul><a href="'+app+'" class="button primary">'+esc(t.open)+arrow+'</a></div></section>'+
   renderDownloads(lang,app,downloads)+
   '<section class="wrap section faq"><h2>'+esc(t.faqTitle)+'</h2><div>'+t.faqs.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+'</div></section>'+
+  anatomyReading+
   '<section class="final"><div class="wrap final-inner"><div><h2>'+esc(t.finalTitle)+'</h2><p>'+esc(t.finalLead)+'</p></div><a class="button primary" href="'+app+'">'+esc(t.cta)+arrow+'</a></div></section></main>'+
   '<footer class="wrap site-footer"><a class="brand" href="'+url+'"><img src="'+href('favicon.svg')+'" width="30" height="30" alt=""> Anatavio</a><p>'+esc(t.credits)+' '+esc(t.footer)+'</p><div><a href="'+guide+'">'+esc(t.second)+'</a><a href="'+flash+'">Flashcards</a><a href="#downloads">Downloads</a><a href="'+app+'">'+esc(t.open)+'</a><a href="https://github.com/PwndAtomic/anatavio">GitHub ↗</a><a href="'+href(nl?'':'nl/')+'">'+esc(t.lang)+'</a></div></footer></body></html>';
   const file=path.join(root,nl?'nl/index.html':'index.html');fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,page);
