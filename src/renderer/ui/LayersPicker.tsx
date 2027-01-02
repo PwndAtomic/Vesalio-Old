@@ -17,7 +17,7 @@ interface Row { info: LayerInfo; st: LayerState }
 const layerName = (info: LayerInfo, lang: Lang): string => SHORT[info.id]?.[lang === 'nl' ? 0 : 1] ?? (lang === 'nl' ? info.dutch : info.english);
 const normalize = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-export function LayersPicker({ lang, boot, vs, engine, onChoose }: { lang: Lang; boot: Bootstrap; vs: ViewerState | null; engine: ViewerEngine; onChoose: () => void }) {
+export function LayersPicker({ lang, boot, vs, engine, onChoose, compact = false }: { lang: Lang; boot: Bootstrap; vs: ViewerState | null; engine: ViewerEngine; onChoose: () => void; compact?: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [released,setReleased]=useState<number|null>(null);
@@ -66,14 +66,16 @@ export function LayersPicker({ lang, boot, vs, engine, onChoose }: { lang: Lang;
           <KitIcon name="chevron" size={15}/>
         </button>
       </div>
+      {r.st.load === 'error' && <button type="button" className="vs-layer-retry vs-layer-action" onClick={()=>void engine.ensureLayer(r.info.id)}>{nl?'Opnieuw proberen':'Retry loading'}</button>}
     </li>;
   };
+  const presets = <div className="vs-pick-presets">{PRESETS.map(([id,key]) => <button key={id} type="button" onClick={() => { engine.applyPreset(id); onChoose(); }}>{t(lang,key)}</button>)}</div>;
   return <div className="vs-layer-overview">
     <div className="vs-layer-summary"><span>{active} / {rows.length} {nl ? 'zichtbaar' : 'visible'}</span><button type="button" className="vs-layer-action" aria-pressed={activeOnly} onClick={() => setActiveOnly(v => !v)}>{nl ? 'Actieve lagen' : 'Active only'}</button></div>
     <input className="vs-layer-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={nl ? 'Zoek lagen…' : 'Find layers…'} aria-label={nl ? 'Zoek lagen' : 'Find layers'}/>
-    {!query.trim() && !activeOnly && <><h3 className="vs-layer-section-title">{t(lang, 'presets')}</h3><div className="vs-pick-presets">{PRESETS.map(([id,key]) => <button key={id} type="button" onClick={() => { engine.applyPreset(id); onChoose(); }}>{t(lang,key)}</button>)}</div></>}
+    {!query.trim() && !activeOnly && (compact ? <details className="vs-layer-fold"><summary>{t(lang, 'presets')}</summary>{presets}</details> : <><h3 className="vs-layer-section-title">{t(lang, 'presets')}</h3>{presets}</>)}
     {main.length > 0 && <><h3 className="vs-layer-section-title">{nl ? 'Anatomische systemen' : 'Anatomical systems'}</h3><ul className="vs-pick-list">{main.map(render)}</ul></>}
-    {extra.length > 0 && <><h3 className="vs-layer-section-title">{nl ? 'Overige lagen' : 'Additional layers'}</h3><ul className="vs-pick-list">{extra.map(render)}</ul></>}
+    {extra.length > 0 && (compact && !query.trim() && !activeOnly ? <details className="vs-layer-fold"><summary>{nl ? 'Overige lagen' : 'Additional layers'} ({extra.length})</summary><ul className="vs-pick-list">{extra.map(render)}</ul></details> : <><h3 className="vs-layer-section-title">{nl ? 'Overige lagen' : 'Additional layers'}</h3><ul className="vs-pick-list">{extra.map(render)}</ul></>)}
     <button className="vs-layer-action" type="button" onClick={()=>setReleased(engine.releaseHiddenLayers())}>{nl?'Geheugen van verborgen lagen vrijmaken':'Free hidden layer memory'}</button>
     {released!==null && <p className="vs-layer-empty" role="status">{released} {nl?'lagen vrijgegeven. Je offlinebestanden blijven bewaard.':'layers released. Offline files are preserved.'}</p>}
     {!filtered.length && <p className="vs-layer-empty">{nl ? 'Geen lagen gevonden.' : 'No layers found.'}</p>}

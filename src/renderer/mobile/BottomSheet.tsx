@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { sideWorkspace } from './layout';
 import { buzz } from './haptics';
-const snaps=[.32,.56,.84];
+const snaps=[.36,.56,.84];
 const viewport=()=>window.visualViewport?.height??window.innerHeight;
-const px=(i:number)=>{const top=document.querySelector('.m2-top')?.getBoundingClientRect().height??62;const nav=document.querySelector('.m2-tabs')?.getBoundingClientRect().height??65;const available=Math.max(80,viewport()-top-nav-4);return Math.round(Math.min(available,Math.max(124,viewport()*snaps[Math.max(0,Math.min(2,i))])));};
+const px=(i:number)=>{const top=document.querySelector('.m2-top')?.getBoundingClientRect().height??62;const nav=document.querySelector('.m2-tabs')?.getBoundingClientRect().height??65;const available=Math.max(48,viewport()-top-nav-4);return Math.round(Math.min(available,Math.max(124,viewport()*snaps[Math.max(0,Math.min(2,i))])));};
 interface Props{title:string;full?:boolean;snap:number;onSnap:(i:number)=>void;onClose:()=>void;onHeight?:(h:number)=>void;children:ReactNode;language?:'nl'|'en'}
 export function BottomSheet({title,snap,onSnap,onClose,onHeight,children,language='nl',full=false}:Props){
  const [side,setSide]=useState(sideWorkspace);const [height,setHeight]=useState(()=>px(snap)),[drag,setDrag]=useState(false);

@@ -43,10 +43,6 @@ function models(): Promise<ModelList> {
   }
   return modelList;
 }
-async function exists(rel: string): Promise<boolean> {
-  return (await models()).present.has(rel);
-}
-
 // ---- once, on first start of this version: a strong computer on a good connection loads every layer in the background, so switching layers on is instant.
 // Phones and weak or slow setups keep loading on demand. The setting can be changed in Settings at any time.
 function performanceDefaults(): void {
@@ -147,18 +143,17 @@ interface LayerDef {
 
 async function loadLayers(): Promise<LayerInfo[]> {
   const dutch = read<Record<string, string>>(KEY.dutch, {});
+  const manifestPromise = models();
   const defs = (await json<{ layers: LayerDef[] }>('data/layers.json')).layers.sort((a, b) => a.order - b.order);
-  const { base } = await models();
   return Promise.all(defs.map(async (def): Promise<LayerInfo> => {
-    let structures: Structure[] = [];
-    try { structures = (await json<{ structures: Structure[] }>(`data/${def.dataFile}`)).structures; } catch { /* layer without data */ }
+    const [{ base, present }, structures] = await Promise.all([manifestPromise, json<{ structures: Structure[] }>(`data/${def.dataFile}`).then(d=>d.structures).catch(()=>[] as Structure[])]);
     for (const st of structures) { const own = dutch[st.id]; if (own) st.dutch = own; }
     const rel = `models/${def.modelFolder}/${def.modelFile}`;
     const url = base + rel;
-    const there = await exists(rel);
+    const there = present.has(rel);
     const status: LayerStatus = there ? 'ready' : def.availability === 'not-available' ? 'not-available' : 'models-missing';
     const extra: string[] = [];
-    if (there) for (const f of def.extraModelFiles ?? []) { const r = `models/${def.modelFolder}/${f}`; if (await exists(r)) extra.push(base + r); }
+    if (there) for (const f of def.extraModelFiles ?? []) { const r = `models/${def.modelFolder}/${f}`; if (present.has(r)) extra.push(base + r); }
     return {
       id: def.id, latin: def.latin, dutch: def.dutch, english: def.english, order: def.order, modelFile: def.modelFile, modelFolder: def.modelFolder,
       availability: def.availability, unavailableReason: def.unavailableReason, status, modelUrl: there ? url : null, extraModelUrls: extra, structures,
@@ -170,19 +165,19 @@ export function installWebShim(): void {
   const api: OsteoApi = {
     async bootstrap(): Promise<Bootstrap> {
       if(!studyEmbed())performanceDefaults();
-      const [config, layers, regions, landmarks, defaults] = await Promise.all([
+      const [config, layers, regions, landmarks, defaults, manifest, anatomyStandard] = await Promise.all([
         json<Bootstrap['config']>('app.config.json'),
         loadLayers(),
         json<{ regions: Bootstrap['regions'] }>('data/regions.json').then((r) => r.regions),
         json<{ landmarks: Bootstrap['landmarks'] }>('data/landmarks.json').then((r) => r.landmarks).catch(() => []),
         json<Record<string, LandmarkAnchor>>('data/landmark-anchors.default.json').catch(() => ({})),
+        models(),
+        studyEmbed()?null:json<NonNullable<Bootstrap['anatomyStandard']>>('data/anatomy-standard.json').then((d) => (d.pages.length > 0 ? d : null)).catch(() => null),
       ]);
       const anchors = { ...(defaults as Record<string, LandmarkAnchor>), ...read<Record<string, LandmarkAnchor>>(KEY.anchors, {}) };
-      const manifest=await models();
       if(deckEmbed()&&!manifest.valid)throw new Error('The model manifest is temporarily unavailable. Please retry the import.');
       const modelSignatures:Record<string,string>={};
       for(const layer of layers){const paths=[layer.modelUrl,...layer.extraModelUrls].filter((v):v is string=>!!v);for(const value of paths){const rel=value.includes('/models/')?value.slice(value.lastIndexOf('/models/')+1):value;modelSignatures[rel]=manifest.revs[rel]??manifest.rev;}}
-      const anatomyStandard = studyEmbed()?null:await json<NonNullable<Bootstrap['anatomyStandard']>>('data/anatomy-standard.json').then((d) => (d.pages.length > 0 ? d : null)).catch(() => null);
       const none = 'none' as const;
       return {
         config, settings: { ...DEFAULT_SETTINGS, ...read<Partial<Settings>>(KEY.settings, {}) }, layers, regions,

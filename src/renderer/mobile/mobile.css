@@ -186,3 +186,48 @@ html.vesalio-mobile .m2-sheet-body :is(.vs-layer-detail,.vs-sublayers) {overflow
 @media(max-width:360px){html.vesalio-mobile .m2-grid{grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr))}}
 
 .m2-top .m2-flash-entry{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;flex:0 0 auto;min-width:44px;min-height:44px;padding:3px 4px}.m2-flash-entry span{font-size:9px;white-space:nowrap;line-height:1.1}
+
+
+/* Compact atlas controls: one surface system, explicit search and unobstructed model area. */
+html.vesalio-mobile {
+  --m2-control-radius:9px;--m2-surface:var(--bg,#16181c);--m2-border:var(--line,#444);
+  --m2-nav:calc(58px + var(--m2-safe-bottom));
+  --m2-top:calc(56px + env(safe-area-inset-top,0px));
+}
+html.vesalio-mobile .m2-top{padding-block:calc(env(safe-area-inset-top,0px) + 6px) 6px}
+html.vesalio-mobile :is(.m2-top button,.m2-grid button,.m2-wide,.m2-pad input:not([type=range]),.m2-pad select,.m2-results button,.vs-mw button,.vs-mw select){border-radius:var(--m2-control-radius)}
+html.vesalio-mobile .m2-search-trigger{gap:8px;min-width:0}
+html.vesalio-mobile .m2-search-trigger .icon{flex-shrink:0}
+html.vesalio-mobile .m2-tabs{padding-block:3px calc(3px + var(--m2-safe-bottom))}
+html.vesalio-mobile .m2-tabs button.active::before{left:28%;right:28%}
+html.vesalio-mobile .m2-sheet{border-radius:14px 14px 0 0;box-shadow:0 -4px 18px #0002}
+html.vesalio-mobile .m2-sheet-head{min-height:54px}
+html.vesalio-mobile .m2-sheet-body{scroll-padding-bottom:24px}
+html.vesalio-mobile .m2-peek{border-radius:12px}
+html.vesalio-mobile .m2-peek .m2-actions,
+html.vesalio-mobile .m2-peek.compact .m2-actions{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px!important;padding:3px 5px 5px;
+}
+html.vesalio-mobile .m2-peek.compact .m2-action-extra{display:none!important}
+html.vesalio-mobile .m2-peek .m2-action{flex-direction:row;gap:6px;min-height:44px;font-size:12px;border-radius:var(--m2-control-radius);padding:4px}
+html.vesalio-mobile .m2-peek-main{padding:2px 4px}
+html.vesalio-mobile .m2-selection{min-height:44px;padding-block:4px}
+html.vesalio-mobile .m2-selection strong{font-size:14px;line-height:1.2}
+html.vesalio-mobile .m2-search-filters{border:1px solid var(--m2-border);border-radius:var(--m2-control-radius);padding:0 10px}
+html.vesalio-mobile .m2-search-filters summary{min-height:44px;padding:12px 0;font-size:14px;font-weight:600;cursor:pointer}
+html.vesalio-mobile .m2-search-filters[open]>*:not(summary){margin-bottom:8px}
+html.vesalio-mobile .m2-search-row{position:sticky;top:0;background:var(--m2-surface);z-index:2;padding:2px 0}
+html.vesalio-mobile .m2-results button:active,html.vesalio-mobile .m2-list button:active{background:var(--m2-border)}
+html.vesalio-mobile .m2-layer-browser .vs-layer-section-title{font-size:13px;font-weight:600}
+html.vesalio-mobile .m2-layer-browser .vs-layer-fold{border:1px solid var(--m2-border);border-radius:var(--m2-control-radius);padding:0 8px}
+html.vesalio-mobile .m2-layer-browser .vs-layer-fold>summary{min-height:44px;padding:12px 3px;cursor:pointer;font-size:14px;font-weight:600}
+html.vesalio-mobile .m2-layer-browser .vs-layer-fold[open]>*:not(summary){margin-bottom:8px}
+html.vesalio-mobile .m2-layer-browser .vs-layer-retry{min-height:44px;margin:2px 6px 6px;width:calc(100% - 12px);font-size:13px}
+html.vesalio-mobile.m2-keyboard-open{--m2-bottom:var(--m2-keyboard-inset)}
+html.vesalio-mobile.m2-keyboard-open .m2-tabs{display:none!important}
+html.vesalio-mobile.m2-keyboard-open .m2-sheet-full{bottom:var(--m2-keyboard-inset)!important}
+@media(max-height:500px) and (orientation:landscape){
+ html.vesalio-mobile {--m2-nav:calc(52px + var(--m2-safe-bottom));--m2-top:calc(52px + env(safe-area-inset-top,0px))}
+ html.vesalio-mobile .m2-top{padding-block:calc(env(safe-area-inset-top) + 3px) 3px}
+}
+@media(max-width:350px){html.vesalio-mobile .m2-peek .m2-action{gap:3px;font-size:11px}}

@@ -299,7 +299,8 @@ export class ViewerEngine {
     }
     const loaded = [...this.layers.values()].filter((l) => l.state.load === 'loaded').map((l) => l.info.id);
     const triangles = [...this.layers.values()].reduce((a, l) => a + l.state.triangles, 0) + (this.fallbackGroup ? this.countTriangles(this.fallbackGroup) : 0);
-    void this.preloadAll();
+    if (window.matchMedia('(pointer:coarse)').matches) window.setTimeout(()=>{if(!this.disposed)void this.preloadAll();},10000);
+    else void this.preloadAll();
     return { rendered, modelsLoaded: loaded, fallbackSkeleton: !!this.fallbackGroup, triangles, error };
   }
 
@@ -1434,7 +1435,9 @@ export class ViewerEngine {
     const mobile = document.documentElement.classList.contains('m2');
     const diffOk = (d: Difficulty) => difficultyAllowed(d, this.tools.difficulty);
     const off = new Set(this.tools.labelCategoriesOff);
-    for (const e of this.entries.values()) {
+    const candidates = mobile ? (this.selectionId ? [this.entries.get(this.selectionId)] : []) : this.entries.values();
+    for (const e of candidates) {
+      if (!e) continue;
       const s = e.structure;
       if (e.effective < 0.5 || this.tools.labelLayers[e.layer] === false || off.has(`${e.layer}|${s.category}`) || !diffOk(s.difficulty)) continue;
       if (e.meshes.length === 0) continue; // joints have no mesh; their parts carry the labels

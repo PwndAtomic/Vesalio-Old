@@ -8,6 +8,7 @@ import type { ViewerEngine } from '../viewer/engine';
 import type { ViewerState } from '../viewer/state';
 import { Icon } from '../ui/States';
 import './workbench.css';
+import { mobileInsets } from './layout';
 import { openStructureFlash } from '../lab/flashRequest';
 
 type Page = 'quick' | 'move' | 'all';
@@ -47,6 +48,7 @@ export function MobileWorkbench({lang, boot, vs, engine, selectionId, selectionI
   const visibleLayers=useMemo(()=>new Set(vs.layers.filter(l=>l.visible).map(l=>l.id)),[visibleKey]);
   const target = selected ? byId.get(selected) : undefined;
   const ids = useMemo(() => {
+    if(scope==='any'||(!page&&!moving))return [];
     const matches = (s: Structure): boolean => {
       if (scope === 'selected') return selectionIds?.length ? selectionIds.includes(s.id) : s.id === selected;
       if (scope === 'region') return (includeHidden||visibleLayers.has(s.layer)) && s.region === region && (side === 'all' || s.side === side);
@@ -56,7 +58,7 @@ export function MobileWorkbench({lang, boot, vs, engine, selectionId, selectionI
     const out = new Set<string>(); const seen = new Set<string>();
     const expand = (id: string): void => { if (seen.has(id)) return; seen.add(id); const members = byId.get(id)?.members; if (members?.length) members.forEach(expand); else {const item=byId.get(id);if(item&&(scope==='selected'||includeHidden||visibleLayers.has(item.layer)))out.add(id);} };
     all.filter(matches).forEach(s=>expand(s.id)); return [...out];
-  }, [all, byId, scope, selected, region, part, side, selectionIds, includeHidden, visibleLayers]);
+  }, [all, byId, scope, selected, region, part, side, selectionIds, includeHidden, visibleLayers, page, moving]);
 
   const open = (next: Page): void => {
     onOpen(); request.current++;setBusy(false);setNotice(''); setPage(next);
@@ -109,6 +111,7 @@ export function MobileWorkbench({lang, boot, vs, engine, selectionId, selectionI
   };
   const restore = () => { api.resetMoves?.(); setNotice(T('Alle onderdelen zijn teruggezet.','All parts restored.')); };
   const reveal = () => { engine.showAll(); engine.setTools({bodyPart:null}); setNotice(''); };
+  const afterPanel = (fn:()=>void) => requestAnimationFrame(()=>requestAnimationFrame(()=>{const insets=mobileInsets();engine.setViewInsets(insets.top,insets.bottom);fn();}));
   const go = (fn:()=>void) => { stop(); setPage(null); fn(); };
   const extra = (name: string) => go(()=>window.setTimeout(()=>window.dispatchEvent(new Event(name)),80));
   const moveBy = (x:number,y:number,z:number) => {if(!busy)void withGroup(loaded=>api.moveBy?.(loaded,x*step,y*step,z*step));};
@@ -139,8 +142,8 @@ export function MobileWorkbench({lang, boot, vs, engine, selectionId, selectionI
               <button type="button" aria-pressed={vs.tools.explode>0} onClick={()=>engine.setTools({explode:vs.tools.explode>0?0:0.65})}>{T('Uit elkaar','Exploded view')}</button>
               <button type="button" onClick={()=>{setPage('move'); if(selectionId)setScope('selected');}}>{T('Onderdelen verplaatsen','Move parts')}</button>
               <button type="button" onClick={reveal}>{T('Alles tonen','Show all')}</button>
-              <button type="button" disabled={!selectionId} onClick={()=>go(()=>engine.focusDetail(selectionId!))}>{T('Focus op selectie','Focus selection')}</button>
-              <button type="button" disabled={!selectionId} onClick={()=>go(()=>engine.openApart(selectionId!))}>{T('Isoleer selectie','Isolate selection')}</button>
+              <button type="button" disabled={!selectionId} onClick={()=>go(()=>afterPanel(()=>engine.focusDetail(selectionId!)))}>{T('Focus op selectie','Focus selection')}</button>
+              <button type="button" disabled={!selectionId} onClick={()=>go(()=>afterPanel(()=>engine.openApart(selectionId!)))}>{T('Isoleer selectie','Isolate selection')}</button>
               <button type="button" disabled={!vs.canBack} onClick={()=>engine.goBack()}>{T('Vorige weergave','Previous view')}</button>
               <button type="button" disabled={!vs.canForward} onClick={()=>engine.goForward()}>{T('Volgende weergave','Next view')}</button>
             </div>
@@ -170,7 +173,7 @@ export function MobileWorkbench({lang, boot, vs, engine, selectionId, selectionI
             {hasGroup && <>
               <div className="vs-mw-grid">
                 <button type="button" disabled={busy||!api.isolateMoveGroup} onClick={()=>{stop();void withGroup(loaded=>{setPage(null);api.isolateMoveGroup?.(loaded);});}}>{T('Alleen dit tonen','Isolate group')}</button>
-                <button type="button" disabled={busy} onClick={()=>{stop();void withGroup(loaded=>{setPage(null);requestAnimationFrame(()=>api.frameMoveGroup?.(loaded));});}}>{T('Centreer groep','Center group')}</button>
+                <button type="button" disabled={busy} onClick={()=>{stop();void withGroup(loaded=>{setPage(null);afterPanel(()=>{api.frameMoveGroup?.(loaded);});});}}>{T('Centreer groep','Center group')}</button>
               </div>
               <label>{T('Stapgrootte','Step size')}<select value={step} onChange={e=>setStep(Number(e.target.value))}><option value={0.01}>1 cm</option><option value={0.02}>2 cm</option><option value={0.05}>5 cm</option><option value={0.1}>10 cm</option></select></label>
               <div className="vs-mw-grid vs-mw-nudge">
