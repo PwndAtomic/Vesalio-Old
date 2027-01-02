@@ -1,6 +1,6 @@
 # Size report status
 
-Run 53294039471 on commit bf79c58f148cfc382db76009b938dfcfa1ba9ca5, 2027-01-02T11:58:26Z, started by push.
+Run 53294247585 on commit cd3c99c92f0cdf89f4e4324688b3c56f2e3345d7, 2027-01-02T12:00:28Z, started by push.
 
 | Step | Result |
 |---|---|
@@ -25,7 +25,7 @@ npm warn deprecated glob@8.1.0: Old versions of glob are not supported, and cont
 npm warn deprecated tar@6.2.1: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 511 packages in 7s
+added 511 packages in 6s
 ```
 
 ## test (last lines)
@@ -83,7 +83,7 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
 | new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-DI0AFrV4.js | +531.3 KiB |
+| new | www-web/assets/App-DBB-rQUm.js | +531.3 KiB |
 | new | www-web/sitemap.html | +508.0 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
 | new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
