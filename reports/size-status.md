@@ -1,6 +1,6 @@
 # Size report status
 
-Run 53295371487 on commit 968c92c017eddf66c6d5e395aed99fc59ec94c15, 2027-01-02T12:10:39Z, started by push.
+Run 53295802040 on commit 1cd5a87493d45964f0769bc5478d7feeae996b7c, 2027-01-02T12:14:36Z, started by workflow_dispatch.
 
 | Step | Result |
 |---|---|
@@ -83,7 +83,7 @@ Browser folder ready: 17 data files, 11 BodyParts3D data files, 1 Anatomy Standa
 | removed | www-web/assets/three-CwIhSHmP.js | -719.2 KiB |
 | new | www-web/assets/uberon-human-nA4LOeUV.js | +568.2 KiB |
 | removed | www-web/assets/index-cQlXAmNs.js | -546.4 KiB |
-| new | www-web/assets/App-D79rlXMm.js | +531.3 KiB |
+| new | www-web/assets/App-BV_PsAYm.js | +531.3 KiB |
 | new | www-web/sitemap.html | +508.0 KiB |
 | new | www-web/nl/anatomie/regios/head-neck/oefenen/index.html | +404.3 KiB |
 | new | www-web/anatomy/regions/head-neck/practice/index.html | +390.5 KiB |
