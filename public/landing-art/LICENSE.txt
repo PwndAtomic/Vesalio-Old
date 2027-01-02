@@ -13,3 +13,9 @@ Changes: studio camera/lighting, anatomical layer colors, exclusion of
 non-anatomical labels, rendering and WebP compression.
 The adapted illustrations are released under CC BY-SA 4.0.
 See the repository's CREDITS.md and MODEL_SOURCES.md for further attribution.
+
+The atlas/ thumbnails were rendered from the corresponding Z-Anatomy and
+BodyParts3D datasets supplied with Anatavio. Changes: selection of model
+layers or skeletal body regions, orthographic projection, lighting, colour
+and WebP compression. Z-Anatomy derivatives: CC BY-SA 4.0; BodyParts3D
+derivatives: CC BY-SA 2.1 Japan. See the upstream attributions above.

@@ -133,15 +133,19 @@ ${webClipIcon}
     if(part)target.searchParams.set('part',part);
     return esc(target.href);
   };
+  const atlasTile = (url, filename, label) => {
+    const source = href('landing-art/atlas/'+filename+'.webp');
+    return '<li><a href="'+url+'"><span class="atlas-plate"><img src="'+esc(source)+'" alt="" width="320" height="360" loading="lazy" decoding="async"></span><span class="atlas-plate-caption">'+esc(label)+' <span aria-hidden="true">↗</span></span></a></li>';
+  };
   const collections = [['z-anatomy','Z-Anatomy','data'],['bodyparts3d','BodyParts3D','data-bp']].map(([model,label,folder])=>{
     let available;
     try { available = JSON.parse(fs.readFileSync(path.join(root,folder,'layers.json'),'utf8')).layers; } catch { return ''; }
     const ids = new Set(available.filter(layer=>layer.availability!=='unavailable'&&layer.modelFile).map(layer=>layer.id));
-    const links = modelLabels.filter(([id])=>ids.has(id)).map(([id,en,nlName])=>'<li><a href="'+modelLink(model,id)+'">'+esc(nl?nlName:en)+' <span aria-hidden="true">↗</span></a></li>').join('');
+    const links = modelLabels.filter(([id])=>ids.has(id)&&fs.existsSync(path.join(root,'landing-art','atlas',model+'-'+id+'.webp'))).map(([id,en,nlName])=>atlasTile(modelLink(model,id),model+'-'+id,nl?nlName:en)).join('');
     return '<div class="atlas-index-group"><h3>'+esc(label)+'</h3><ul>'+links+'</ul></div>';
   }).join('');
-  const regionalLinks = regionLabels.map(([part,en,nlName])=>'<li><a href="'+modelLink('z-anatomy','skeleton',part)+'">'+esc(nl?nlName:en)+' <span aria-hidden="true">↗</span></a></li>').join('');
-  const atlasDirectory = '<section class="wrap section atlas-index" id="atlas"><div class="section-head"><div><h2>'+(nl?'3D-modellen':'3D anatomy models')+'</h2><p>'+(nl?'Open een anatomisch stelsel of bekijk het skelet per lichaamsregio.':'Open a body system in 3D or study the skeleton by body region.')+'</p></div><a class="text-link" href="'+app+'">'+esc(t.open)+'</a></div><div class="atlas-index-grid">'+collections+'<div class="atlas-index-group"><h3>'+(nl?'Osteologie per regio':'Regional osteology')+'</h3><ul>'+regionalLinks+'</ul></div></div></section>';
+  const regionalLinks = regionLabels.map(([part,en,nlName])=>atlasTile(modelLink('z-anatomy','skeleton',part),'region-'+part,nl?nlName:en)).join('');
+  const atlasDirectory = '<section class="wrap section atlas-index" id="atlas"><div class="section-head"><div><h2>'+(nl?'3D-modellen':'3D anatomy models')+'</h2><p>'+(nl?'Kies een model om het in 3D te openen.':'Choose a model to open in 3D.')+'</p></div><a class="text-link" href="'+app+'">'+esc(t.open)+'</a></div><div class="atlas-index-grid">'+collections+'<div class="atlas-index-group"><h3>'+(nl?'Osteologie per regio':'Regional osteology')+'</h3><ul>'+regionalLinks+'</ul></div></div><p class="atlas-credits"><a href="'+href('landing-art/LICENSE.txt')+'">Z-Anatomy / BodyParts3D · '+(nl?'Beeldcredits':'Image credits')+'</a></p></section>';
 
 
   const regionGuide = region => href((nl?'nl/anatomie/regios/':'anatomy/regions/')+region+'/');
@@ -181,7 +185,7 @@ ${webClipIcon}
   renderDownloads(lang,app,downloads)+
   '<section class="wrap section faq"><h2>'+esc(t.faqTitle)+'</h2><div>'+t.faqs.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+'</div></section>'+
   anatomyReading+
-  '<section class="final"><div class="wrap final-inner"><div><h2>'+esc(t.finalTitle)+'</h2><p>'+esc(t.finalLead)+'</p></div><a class="button primary" href="'+app+'">'+esc(t.cta)+arrow+'</a></div></section></main>'+
+  '</main>'+
   '<footer class="wrap site-footer"><a class="brand" href="'+url+'"><img src="'+href('favicon.svg')+'" width="30" height="30" alt=""> Anatavio</a><p>'+esc(t.credits)+' '+esc(t.footer)+'</p><div><a href="'+guide+'">'+esc(t.second)+'</a><a href="'+flash+'">Flashcards</a><a href="#downloads">Downloads</a><a href="'+app+'">'+esc(t.open)+'</a><a href="https://github.com/PwndAtomic/anatavio">GitHub ↗</a><a href="'+href(nl?'':'nl/')+'">'+esc(t.lang)+'</a></div></footer></body></html>';
   const file=path.join(root,nl?'nl/index.html':'index.html');fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,page);
   const flashTitle=nl?'Gratis interactieve 3D-flashcards anatomie | Anatavio':'Free interactive 3D anatomy flashcards | Anatavio';
